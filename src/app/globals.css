@@ -1,0 +1,153 @@
+@import "tailwindcss";
+
+/* ---------------------------------------------------------------------------
+   Design tokens
+   ---------------------------------------------------------------------------
+   The artwork is the interface. The palette is deliberately near-neutral so
+   that nothing on the page competes with the paintings: warm paper, soft ink,
+   and a single gold accent used sparingly for emphasis and interaction.
+
+   Tailwind v4 is CSS-first, so these tokens ARE the config. Each one maps
+   one-to-one onto a Figma variable, which is what keeps the design system and
+   the implementation from drifting apart after handover.
+--------------------------------------------------------------------------- */
+
+@theme {
+  /* Surfaces — warm rather than pure white, so that white areas within a
+     painting still read as white against the page. */
+  --color-paper: #fdfcfa;
+  --color-paper-sunk: #f5f2ed;
+  --color-paper-deep: #ebe6de;
+
+  /* Ink */
+  --color-ink: #1c1917;
+  --color-ink-muted: #57534e;
+  --color-ink-faint: #8a8279;
+
+  /* Lines and edges */
+  --color-line: #e2ddd4;
+  --color-line-strong: #c9c2b6;
+
+  /* Accent — gold, for interaction and emphasis only. */
+  --color-accent: #a8812c;
+  --color-accent-soft: #c9a227;
+  --color-accent-wash: #faf5e8;
+
+  /* Depth — used for the artist identity and headers, never large areas. */
+  --color-deep: #5c2634;
+
+  /* Status */
+  --color-available: #0f7b6c;
+  --color-sold: #8a8279;
+  --color-danger: #b3261e;
+
+  /* Type families. The Devanagari stacks list the Nepali face FIRST so that a
+     Nepali glyph never falls back to a Latin face that has no coverage. */
+  --font-display: var(--font-display-latin), Georgia, serif;
+  --font-body: var(--font-body-latin), system-ui, sans-serif;
+  --font-display-ne: var(--font-display-devanagari), var(--font-display-latin), serif;
+  --font-body-ne: var(--font-body-devanagari), var(--font-body-latin), sans-serif;
+
+  /* Type scale — a 1.25 ratio, held deliberately short. A gallery needs few
+     sizes, used consistently. */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: 2.25rem;
+  --text-4xl: 3rem;
+  --text-5xl: 4rem;
+
+  /* Layout */
+  --spacing-gutter: 1rem;
+  --radius-none: 0;
+  --radius-sm: 2px;
+}
+
+/* ---------------------------------------------------------------------------
+   Script-aware typography
+   ---------------------------------------------------------------------------
+   Devanagari occupies roughly 15–20% more vertical space than Latin at the
+   same point size, because of the shirorekha above and the matras below. Set
+   on :lang() rather than on a wrapper class, so it follows the `lang`
+   attribute wherever a Nepali string appears — including a Nepali artwork
+   title sitting inside an otherwise English page.
+--------------------------------------------------------------------------- */
+
+:root {
+  --leading-display: 1.1;
+  --leading-body: 1.6;
+}
+
+/* These rules are deliberately UNLAYERED so they win against Tailwind's
+   utility layer. Devanagari must always get the Devanagari face and the looser
+   leading, whatever `leading-*` utility a component happens to carry —
+   otherwise the shirorekha above and the matras below are clipped.
+
+   Font SIZE is deliberately not set here. An earlier version scaled it with
+   `font-size: calc(1em * ...)`, which overrode every `text-*` utility and
+   compounded on each nested element, collapsing a 64px heading to 19px. Size
+   belongs to Tailwind; only family and leading belong to the script. */
+:lang(ne) {
+  --leading-display: 1.35;
+  --leading-body: 1.85;
+  font-family: var(--font-body-ne);
+  line-height: var(--leading-body);
+
+  /* Devanagari must never be hyphenated or letter-spaced: both break the
+     shirorekha and the conjunct forms. */
+  hyphens: none;
+  letter-spacing: normal;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+:lang(ne) :is(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--font-display-ne);
+  line-height: var(--leading-display);
+}
+
+/* ---------------------------------------------------------------------------
+   Base
+--------------------------------------------------------------------------- */
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  line-height: var(--leading-body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-display);
+  line-height: var(--leading-display);
+  font-weight: 500;
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+/* Visible, high-contrast focus ring — required for WCAG 2.2 AA and easy to
+   lose accidentally once component styling starts. */
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* Respect a user's reduced-motion preference globally rather than per
+   component, so no later animation can forget to. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
