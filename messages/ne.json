@@ -1,7 +1,8 @@
 {
   "site": {
     "name": "बिष्णु श्री",
-    "tagline": "नेपाल ललितकला ग्यालरी",
+    "_tagline_note": "Brand name — a proper noun, kept in Latin script in every locale and never transliterated.",
+    "tagline": "Nepal Fine Art Gallery",
     "description": "बिष्णु श्रीका मौलिक चित्र, स्केच र ललितकला — नेपालका हिमाल, चाडपर्व, सम्पदा र परम्पराको सम्मानमा।"
   },
   "nav": {

@@ -21,7 +21,15 @@ export async function SiteHeader() {
       <div className="mx-auto max-w-7xl px-4 py-5 flex items-center justify-between gap-6">
         <Link href="/" className="group">
           <span className="block text-xl text-ink">{site("name")}</span>
-          <span className="block text-xs tracking-wider uppercase text-ink-faint">
+          {/* The gallery name is a proper noun and stays in Latin script in
+              every locale. It is marked lang="en" so the :lang(ne) rules do
+              not apply Devanagari typography and looser leading to Latin
+              text, and so screen readers do not announce it with Nepali
+              pronunciation. */}
+          <span
+            lang="en"
+            className="block text-xs tracking-wider uppercase text-ink-faint font-body"
+          >
             {site("tagline")}
           </span>
         </Link>
