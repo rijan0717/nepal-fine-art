@@ -1,8 +1,12 @@
 "use client";
 
 import { useActionState } from "react";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import type { AuthState } from "@/lib/auth/actions";
 import { Field, FormError, fieldAria, inputClass } from "@/components/ui/field";
+import { PasswordInput } from "@/components/ui/password-input";
+import { AuthDivider, GoogleButton } from "./google-button";
 
 type Mode = "login" | "register";
 
@@ -14,74 +18,109 @@ type Mode = "login" | "register";
 export function CredentialsForm({
   mode,
   action,
+  googleEnabled = false,
+  notice,
 }: {
   mode: Mode;
   action: (state: AuthState, formData: FormData) => Promise<AuthState>;
+  /** False when the deployment has no Google credentials, in which case the
+   *  button is hidden rather than offered and then failing. */
+  googleEnabled?: boolean;
+  /** A message from a redirect, e.g. a cancelled or failed Google sign-in. */
+  notice?: string;
 }) {
+  const t = useTranslations("auth");
   const [state, formAction, pending] = useActionState(action, {});
   const err = (name: string) => state.fieldErrors?.[name];
 
   const isRegister = mode === "register";
 
   return (
-    <form action={formAction} className="space-y-6">
-      <FormError message={state.error} />
+    <div className="space-y-6">
+      <FormError message={notice ?? state.error} />
 
-      {isRegister && (
-        <Field label="Your name" htmlFor="name" errors={err("name")}>
-          <input
-            id="name"
-            name="name"
-            autoComplete="name"
-            required
-            className={inputClass}
-            {...fieldAria("name", Boolean(err("name")))}
-          />
-        </Field>
+      {googleEnabled && (
+        <>
+          <GoogleButton label={t("continueWithGoogle")} />
+          <AuthDivider label={t("or")} />
+        </>
       )}
 
-      <Field label="Email" htmlFor="email" errors={err("email")}>
-        <input
-          id="email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          required
-          className={inputClass}
-          {...fieldAria("email", Boolean(err("email")))}
-        />
-      </Field>
+      <form action={formAction} className="space-y-6">
+        {isRegister && (
+          <Field label={t("name")} htmlFor="name" errors={err("name")}>
+            <input
+              id="name"
+              name="name"
+              autoComplete="name"
+              required
+              className={inputClass}
+              {...fieldAria("name", Boolean(err("name")))}
+            />
+          </Field>
+        )}
 
-      <Field
-        label="Password"
-        htmlFor="password"
-        errors={err("password")}
-        hint={isRegister ? "At least 10 characters." : undefined}
-      >
-        <input
-          id="password"
-          name="password"
-          type="password"
-          autoComplete={isRegister ? "new-password" : "current-password"}
-          required
-          className={inputClass}
-          {...fieldAria("password", Boolean(err("password")), isRegister)}
-        />
-      </Field>
+        <Field label={t("email")} htmlFor="email" errors={err("email")}>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            required
+            className={inputClass}
+            {...fieldAria("email", Boolean(err("email")))}
+          />
+        </Field>
 
-      <button
-        type="submit"
-        disabled={pending}
-        className="w-full bg-ink text-paper px-6 py-3 text-sm hover:bg-deep transition-colors disabled:opacity-50"
-      >
-        {pending
-          ? isRegister
-            ? "Creating account…"
-            : "Signing in…"
-          : isRegister
-            ? "Create account"
-            : "Sign in"}
-      </button>
-    </form>
+        <Field
+          label={t("password")}
+          htmlFor="password"
+          errors={err("password")}
+          hint={isRegister ? t("passwordHint") : undefined}
+        >
+          <PasswordInput
+            id="password"
+            autoComplete={isRegister ? "new-password" : "current-password"}
+            hasError={Boolean(err("password"))}
+            hasHint={isRegister}
+          />
+        </Field>
+
+        {!isRegister && (
+          <p className="-mt-3 text-right">
+            <Link
+              href="/forgot-password"
+              className="text-xs text-ink-muted hover:text-ink underline underline-offset-4"
+            >
+              {t("forgotPassword")}
+            </Link>
+          </p>
+        )}
+
+        <button
+          type="submit"
+          disabled={pending}
+          className="w-full bg-ink text-paper px-6 py-3 text-sm hover:bg-deep transition-colors disabled:opacity-50"
+        >
+          {pending
+            ? isRegister
+              ? t("creating")
+              : t("signingIn")
+            : isRegister
+              ? t("createAccount")
+              : t("signIn")}
+        </button>
+      </form>
+
+      <p className="text-sm text-ink-muted">
+        {isRegister ? t("haveAccount") : t("noAccount")}{" "}
+        <Link
+          href={isRegister ? "/login" : "/register"}
+          className="text-ink underline underline-offset-4"
+        >
+          {isRegister ? t("signIn") : t("createAccount")}
+        </Link>
+      </p>
+    </div>
   );
 }

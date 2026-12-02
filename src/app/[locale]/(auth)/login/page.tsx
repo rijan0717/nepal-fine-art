@@ -1,29 +1,44 @@
 import { redirect } from "next/navigation";
-import { Link } from "@/i18n/navigation";
+import { getTranslations } from "next-intl/server";
 import { loginAction, getSession } from "@/lib/auth/actions";
+import { isGoogleEnabled } from "@/lib/auth/google";
 import { CredentialsForm } from "@/components/auth/credentials-form";
 
 export const metadata = { title: "Sign in" };
 
-export default async function LoginPage() {
+/** Reason codes the Google callback redirects back with, mapped to copy. An
+ *  unknown code shows nothing rather than echoing the query string back into
+ *  the page. */
+const ERRORS: Record<string, string> = {
+  cancelled: "errorCancelled",
+  google_failed: "errorGoogleFailed",
+  state_mismatch: "errorStateMismatch",
+  google_unavailable: "errorGoogleUnavailable",
+  account_closed: "errorAccountClosed",
+};
+
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
   if (await getSession()) redirect("/");
+
+  const { error } = await searchParams;
+  const t = await getTranslations("auth");
+  const key = error ? ERRORS[error] : undefined;
 
   return (
     <div className="mx-auto max-w-sm px-4 py-20">
-      <h1 className="text-3xl text-ink mb-2">Sign in</h1>
-      <p className="text-sm text-ink-muted mb-8">
-        You do not need an account to buy. Signing in keeps your order history,
-        wishlist and addresses together.
-      </p>
+      <h1 className="text-3xl text-ink mb-2">{t("loginTitle")}</h1>
+      <p className="text-sm text-ink-muted mb-8">{t("loginLead")}</p>
 
-      <CredentialsForm mode="login" action={loginAction} />
-
-      <p className="mt-6 text-sm text-ink-muted">
-        No account yet?{" "}
-        <Link href="/register" className="text-ink underline underline-offset-4">
-          Create one
-        </Link>
-      </p>
+      <CredentialsForm
+        mode="login"
+        action={loginAction}
+        googleEnabled={isGoogleEnabled()}
+        notice={key ? t(key) : undefined}
+      />
     </div>
   );
 }

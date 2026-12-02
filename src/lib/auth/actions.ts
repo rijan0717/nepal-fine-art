@@ -30,6 +30,12 @@ const registerSchema = z.object({
   password: passwordSchema,
 });
 
+/** One wording for every failed sign-in. Distinguishing "no such account"
+ *  from "wrong password" from "that account uses Google" would let anyone
+ *  enumerate which addresses are registered. */
+const NO_MATCH =
+  "Those details did not match an account. If you signed up with Google, use the Google button above.";
+
 const loginSchema = z.object({
   email: emailSchema,
   password: z.string().min(1, "Password is required"),
@@ -115,11 +121,19 @@ export async function loginAction(
     // Spend comparable time to a real verify so the response time does not
     // reveal whether the address exists.
     await wasteTimeLikeAVerify();
-    return { error: "Those details did not match an account." };
+    return { error: NO_MATCH };
+  }
+
+  // An account created through Google has no password hash at all. The
+  // wording is identical to a wrong password on purpose: a distinct message
+  // here would confirm that the address is registered.
+  if (!user.passwordHash) {
+    await wasteTimeLikeAVerify();
+    return { error: NO_MATCH };
   }
 
   if (!(await verifyPassword(user.passwordHash, password))) {
-    return { error: "Those details did not match an account." };
+    return { error: NO_MATCH };
   }
 
   await createSession(

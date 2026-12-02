@@ -30,7 +30,18 @@ const addressSchema = new Schema(
 const userSchema = new Schema(
   {
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
-    passwordHash: { type: String, required: true },
+
+    // Optional: an account created through Google has no password at all.
+    // Requiring one here would mean inventing a hash nobody can use, which
+    // is worse than the field being absent and the login path saying so.
+    passwordHash: { type: String, default: null },
+
+    // Google's stable subject claim. Sparse so the unique index only covers
+    // accounts that actually have one — without it every password account
+    // would collide on null.
+    googleId: { type: String, default: null, unique: true, sparse: true },
+    avatarUrl: { type: String, default: null },
+
     name: { type: String, required: true, trim: true },
     role: { type: String, enum: ROLES, default: "CUSTOMER", index: true },
     emailVerifiedAt: { type: Date, default: null },

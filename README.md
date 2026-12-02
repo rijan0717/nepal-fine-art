@@ -34,7 +34,13 @@ Set these in `.env.local`:
 |---|---|
 | `MONGODB_URI` | Connection string. Defaults to `mongodb://127.0.0.1:27017/nepal_fine_art`, so a local `mongod` needs no configuration at all. |
 | `AUTH_SECRET` | Signs session tokens. Minimum 16 characters — `openssl rand -base64 32`. |
-| `NEXT_PUBLIC_SITE_URL` | Absolute origin for canonical URLs, sitemap and Open Graph. |
+| `NEXT_PUBLIC_SITE_URL` | Absolute origin for canonical URLs, sitemap and Open Graph. Also builds the Google redirect URI. |
+| `GOOGLE_CLIENT_ID` | Optional. Google OAuth client. Leave unset and the "Continue with Google" button is simply not rendered. |
+| `GOOGLE_CLIENT_SECRET` | Optional, as above. |
+
+For Google sign-in, register `<NEXT_PUBLIC_SITE_URL>/api/auth/google/callback`
+as an authorised redirect URI in the Google Cloud console. It must match
+exactly, scheme included.
 
 A standalone `mongod` is enough: the data model is deliberately designed not
 to require multi-document transactions, which MongoDB only offers on a

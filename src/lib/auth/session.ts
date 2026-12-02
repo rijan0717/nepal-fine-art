@@ -224,4 +224,21 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
   return refreshSession();
 }
 
+/**
+ * The signed-in user, read only — never rotates.
+ *
+ * `getCurrentUser` falls back to `refreshSession`, which writes cookies, and
+ * a cookie write during a Server Component render throws. Anything that only
+ * needs to *display* who is signed in (the header, say) must use this
+ * instead: it reads the access token and stops there. The cost is that the
+ * header shows a signed-out state for the gap between the access token
+ * expiring and the next request that can legitimately rotate it.
+ */
+export async function peekSessionUser(): Promise<SessionUser | null> {
+  const jar = await cookies();
+  const access = jar.get(ACCESS_COOKIE)?.value;
+  if (!access) return null;
+  return verifyAccessToken(access);
+}
+
 export { ACCESS_COOKIE, REFRESH_COOKIE, User };

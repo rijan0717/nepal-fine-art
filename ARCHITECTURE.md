@@ -50,6 +50,8 @@ src/
 │   │   ├── password.ts           Argon2id hashing
 │   │   ├── session.ts            Access and refresh tokens, rotation
 │   │   ├── guards.ts             Role hierarchy and route guards
+│   │   ├── google.ts             Google OIDC: PKCE, id_token verification
+│   │   ├── reset.ts              Password reset request and redemption
 │   │   └── actions.ts            Server actions: register, login, logout
 │   ├── inquiries/                Enquiries, offers, commissions, waitlist
 │   ├── orders/                   Reservations, state machine, order types
@@ -105,6 +107,36 @@ someone trusted with language without also granting access to orders.
 
 Unauthorised access returns **404, not 403** — a 403 confirms to a prober
 that the path exists and is worth attacking.
+
+## Sign-in
+
+Three ways in, one session out. Google and the password form both end at
+`createSession`, so every guard downstream sees the same rotating refresh
+token and nothing has to ask *how* a visitor signed in.
+
+Google is wired directly to its OIDC endpoints (`lib/auth/google.ts`, routes
+under `app/api/auth/google/`) rather than through an auth framework. Adding
+one would mean running two session systems side by side and choosing which
+the admin guards trust. The flow is authorization code + PKCE, with `state`
+and the PKCE verifier held in short-lived httpOnly cookies; the `id_token` is
+verified against Google's published keys, and an unverified Google email is
+refused outright — accepting one would let anyone who can register that
+address at Google take over the matching account here.
+
+Linking an existing password account to a Google identity happens only on a
+verified email match, for the same reason.
+
+**Every failed sign-in says the same thing.** "No such account", "wrong
+password" and "that account uses Google" are one message (`NO_MATCH`), and
+the password reset form confirms identically whether or not the address
+exists. Distinguishing them would turn either form into an account
+enumeration oracle.
+
+Password reset tokens are 256 bits of random stored as a SHA-256 hash, live
+for an hour, and are claimed with a conditional `findOneAndUpdate` so a
+double submission cannot redeem one twice. Redeeming a reset revokes every
+existing session for that user. **Delivery is not implemented** — there is no
+transactional email yet, so the link is logged in development only.
 
 ## Where integrity is enforced
 

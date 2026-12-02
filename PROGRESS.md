@@ -12,7 +12,8 @@ What is built, what is not, and what is blocked. Tracked against
 | # | Blocker | Impact | Owner |
 |---|---|---|---|
 | 1 | **No `.env` in the repo.** Permission settings block writing it. | App will not start without it. The variables are listed in the README. | Create locally |
-| 2 | **No payment gateway credentials.** Khalti / eSewa / Fonepay merchant onboarding. | Payment cannot be integrated beyond sandbox stubs. §13 flags this as long-lead. | Gallery |
+| 2 | **No transactional email.** Password reset tokens are issued correctly but the link is only logged in development. | Nobody can actually complete a reset in production. Email verification is also unsent. | Needs the §10.5 outbox |
+| 3 | **No payment gateway credentials.** Khalti / eSewa / Fonepay merchant onboarding. | Payment cannot be integrated beyond sandbox stubs. §13 flags this as long-lead. | Gallery |
 
 ---
 
@@ -58,6 +59,11 @@ What is built, what is not, and what is blocked. Tracked against
 - [x] Access JWT (15 min) + rotating refresh token, hashed in database
 - [x] Refresh reuse detection revokes the session family
 - [x] Login/registration do not reveal which emails are registered
+- [x] Google sign-in (OIDC, authorization code + PKCE, id_token verified against Google JWKS)
+- [x] Unverified Google emails refused; account linking only on a verified match
+- [x] Password reset: hashed single-use token, one hour, atomic redemption, revokes all sessions
+- [x] Show/hide password toggle, keyboard reachable and announced
+- [x] Sign in / Create account in the header on every page, signed-in state server-rendered
 - [x] Roles `CUSTOMER < TRANSLATOR < EDITOR < ADMIN`
 - [x] Guards in layout **and** in every server action
 - [x] Unauthorised returns 404, not 403
@@ -159,6 +165,8 @@ What is built, what is not, and what is blocked. Tracked against
 |---|---|---|
 | Nepali copy is unreviewed | **High** | All Nepali strings were written during development and have **not** been checked by a Nepali speaker. §6.4 makes artist review a mandatory gate before publishing. |
 | No artwork images | Medium | Cards and detail pages show placeholder tones. Needs the media pipeline and real photography. |
+| Google sign-in untested end to end | Medium | The flow builds and typechecks but has never been run against real Google credentials — none are configured. Needs a console client and one manual pass before release. |
+| Nepali auth copy is machine-written | Medium | The new `auth` namespace in `messages/ne.json` was written during development like the rest and needs the same artist review (§6.4). |
 | Rate limiter is in-process | Medium | Will not survive a restart or span instances. Must move to a shared store before scaling. |
 | Admin area is English only | Low | Deliberate — it is an internal tool. The content edited through it is bilingual. |
 | No `Suspense` around some admin reads | Low | Admin pages are `instant = false`, so they render per request. Fine for an internal tool. |

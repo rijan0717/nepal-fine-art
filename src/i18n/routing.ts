@@ -59,6 +59,8 @@ export const routing = defineRouting({
     "/login": { en: "/login", ne: "/pravesh" },
     "/register": { en: "/register", ne: "/darta" },
     "/account": { en: "/account", ne: "/khata" },
+    "/forgot-password": { en: "/forgot-password", ne: "/password-birsiyo" },
+    "/reset-password": { en: "/reset-password", ne: "/naya-password" },
 
     // Internal. The admin area is monolingual English and noindex, so its
     // path is identical in both locales rather than romanised.

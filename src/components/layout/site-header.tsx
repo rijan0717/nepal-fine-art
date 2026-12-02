@@ -1,7 +1,9 @@
+import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { SiteLanguageSwitcher } from "./language-switcher";
 import { CartIndicator } from "@/components/cart/add-to-cart-button";
+import { AccountMenu, AccountMenuFallback } from "./account-menu";
 
 /** Routes shown in the main navigation. Hrefs are the INTERNAL pathnames from
  *  routing.ts; the Link component resolves each to the localised path. */
@@ -53,6 +55,11 @@ export async function SiteHeader() {
 
         <div className="flex items-center gap-5">
           <CartIndicator />
+          {/* Reads the session cookie. Suspended so the rest of the layout
+              still prerenders — see the note in account-menu.tsx. */}
+          <Suspense fallback={<AccountMenuFallback />}>
+            <AccountMenu />
+          </Suspense>
           <SiteLanguageSwitcher />
         </div>
       </div>
