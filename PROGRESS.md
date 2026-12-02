@@ -3,7 +3,7 @@
 What is built, what is not, and what is blocked. Tracked against
 `Proposal v2.0`. Updated as work lands.
 
-**Last updated:** 02/12/2026 (second update)
+**Last updated:** 02/12/2026 (third update — MongoDB migration)
 
 ---
 
@@ -11,9 +11,8 @@ What is built, what is not, and what is blocked. Tracked against
 
 | # | Blocker | Impact | Owner |
 |---|---|---|---|
-| 1 | **No real PostgreSQL.** `prisma dev` provides PGlite (Postgres compiled to WASM), which is single-connection. Next's build runs parallel workers and dies with `P1017 Server has closed the connection`. | **`npm run build` cannot complete.** Nothing can deploy. The §10.5 concurrency tests cannot run. | Needs a Neon (or equivalent) connection string |
-| 2 | **No `.env` in the repo.** Permission settings block writing it. | App will not start without it. See `.env.example`. | Create locally |
-| 3 | **No payment gateway credentials.** Khalti / eSewa / Fonepay merchant onboarding. | Payment cannot be integrated beyond sandbox stubs. §13 flags this as long-lead. | Gallery |
+| 1 | **No `.env` in the repo.** Permission settings block writing it. | App will not start without it. The variables are listed in the README. | Create locally |
+| 2 | **No payment gateway credentials.** Khalti / eSewa / Fonepay merchant onboarding. | Payment cannot be integrated beyond sandbox stubs. §13 flags this as long-lead. | Gallery |
 
 ---
 
@@ -37,21 +36,22 @@ What is built, what is not, and what is blocked. Tracked against
 - [x] Translatable content fields throughout (`<field>En` / `<field>Ne`)
 
 ### Data model (§10.4)
-- [x] 25 Prisma models, PostgreSQL
-- [x] Prisma 7 with driver adapter and `prisma.config.ts`
+- [x] Mongoose models on MongoDB (`src/lib/db/models/`)
+- [x] Cached connection pool, `bufferCommands` off so a dead database fails fast
+- [x] `npm run db:indexes` creates the integrity indexes idempotently
 - [x] Seed data: artist, 6 themes, 3 categories, 3 places, 3 artworks, admin + translator
-- [x] Migrations: `init`, `translatable_medium`
+- [x] No replica set required — the model avoids multi-document transactions
 
 ### Integrity (§10.5)
-- [x] 11 database constraints applied and verified present
+- [x] Integrity enforced by indexes, applied and verified present
 - [x] Partial unique index: one `ACTIVE` reservation per original
-- [x] `CHECK`: originals forced to quantity 1
+- [x] Originals held to quantity 1
 - [x] One order line per original, ever
 - [x] Idempotency key unique on `Payment` (duplicate callback is a no-op)
-- [x] Row-locked reservation (`SELECT … FOR UPDATE`, Serializable)
+- [x] Reservation claimed by conditional `findOneAndUpdate` — one atomic document update, guarded by a unique index
 - [x] 15-minute hold, expiry swept by job rather than page load
 - [x] Artwork on loan refused even when status says available
-- [x] Order state machine held as data, validated inside the transaction
+- [x] Order state machine held as data, validated before the write
 
 ### Authentication (§5.3)
 - [x] Argon2id hashing at OWASP minimums
@@ -146,7 +146,7 @@ What is built, what is not, and what is blocked. Tracked against
 
 ### Quality (§16)
 - [ ] Automated tests — **none written yet**
-- [ ] Integrity tests (`scripts/verify-integrity.mjs` exists; needs real Postgres)
+- [ ] Integrity tests (`scripts/verify-integrity.mjs` exists; needs a seeded MongoDB)
 - [ ] Accessibility audit, axe in CI
 - [ ] Lighthouse budgets in CI
 - [ ] Localisation QA pass

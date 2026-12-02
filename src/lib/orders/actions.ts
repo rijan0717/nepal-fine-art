@@ -1,9 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { prisma } from "@/lib/db";
+import { connectDb, AuditLog, Order, Payment, Reservation } from "@/lib/db";
 import { requireRole } from "@/lib/auth/guards";
-import type { OrderStatus } from "@/generated/prisma/client";
+import type { OrderStatus } from "./types";
 import {
   IllegalTransitionError,
   NOTIFIES_CUSTOMER,
@@ -36,79 +36,76 @@ export async function advanceOrderAction(
   if (!to) return { error: "No status was given." };
 
   try {
-    await prisma.$transaction(async (tx) => {
-      const order = await tx.order.findUnique({
-        where: { id: orderId },
-        include: { reservations: true },
-      });
-      if (!order) throw new Error("That order no longer exists.");
+    await connectDb();
 
-      if (!canTransition(order.status, to)) {
-        throw new IllegalTransitionError(order.status, to);
-      }
+    // Read the CURRENT status rather than trusting what the form was
+    // rendered with, so two administrators with the same page open cannot
+    // both advance the same order.
+    const order = await Order.findById(orderId);
+    if (!order) throw new Error("That order no longer exists.");
 
-      // Shipping requires a courier and tracking number, otherwise the
-      // customer gets a "shipped" email with nothing to track.
-      if (to === "SHIPPED" && !(courier ?? order.courier)) {
-        throw new Error(
-          "Add a courier and tracking number before marking this shipped.",
-        );
-      }
+    if (!canTransition(order.status as OrderStatus, to)) {
+      throw new IllegalTransitionError(order.status as OrderStatus, to);
+    }
 
-      await tx.order.update({
-        where: { id: orderId },
-        data: {
+    // Shipping requires a courier, otherwise the customer gets a "shipped"
+    // email with nothing to track.
+    if (to === "SHIPPED" && !(courier ?? order.courier)) {
+      throw new Error(
+        "Add a courier and tracking number before marking this shipped.",
+      );
+    }
+
+    const from = order.status as OrderStatus;
+
+    // The status is in the FILTER, so this is an atomic compare-and-set: a
+    // second administrator advancing the same order matches nothing.
+    const advanced = await Order.findOneAndUpdate(
+      { _id: orderId, status: from },
+      {
+        $set: {
           status: to,
           ...(courier ? { courier } : {}),
           ...(trackingNo ? { trackingNo } : {}),
-          ...(to === "PAYMENT_CONFIRMED"
-            ? { paymentStatus: "CONFIRMED" as const }
-            : {}),
-          ...(to === "REFUNDED"
-            ? { paymentStatus: "REFUNDED" as const }
-            : {}),
+          ...(to === "PAYMENT_CONFIRMED" ? { paymentStatus: "CONFIRMED" } : {}),
+          ...(to === "REFUNDED" ? { paymentStatus: "REFUNDED" } : {}),
         },
-      });
-
-      await tx.orderStatusEvent.create({
-        data: { orderId, status: to, note, actorId: user.id },
-      });
-
-      await tx.auditLog.create({
-        data: {
-          actorId: user.id,
-          action: `order.${to.toLowerCase()}`,
-          entityType: "Order",
-          entityId: orderId,
-          before: { status: order.status },
-          after: { status: to },
+        $push: {
+          statusEvents: { status: to, note, actor: user.id, createdAt: new Date() },
         },
-      });
+      },
+      { new: true },
+    );
+
+    if (!advanced) {
+      throw new Error(
+        "This order was changed by someone else a moment ago. Reload and try again.",
+      );
+    }
+
+    await AuditLog.create({
+      actor: user.id,
+      action: `order.${to.toLowerCase()}`,
+      entityType: "Order",
+      entityId: orderId,
+      before: { status: from },
+      after: { status: to },
     });
 
-    // Stock movements sit outside the status transaction on purpose: they
-    // touch Artwork rows and must not hold a lock on them for the duration of
-    // the order update.
-    const order = await prisma.order.findUnique({
-      where: { id: orderId },
-      include: { reservations: true },
-    });
+    // Stock movements are separate single-document updates. They touch
+    // Artwork rows and must not be bundled into the order write.
+    const holds = await Reservation.find({
+      order: orderId,
+      status: "ACTIVE",
+    })
+      .select("_id")
+      .lean();
 
-    if (order) {
-      if (to === "PAYMENT_CONFIRMED") {
-        for (const r of order.reservations.filter(
-          (x) => x.status === "ACTIVE",
-        )) {
-          await confirmReservation(r.id, orderId);
-        }
-      }
-      if (to === "CANCELLED") {
-        for (const r of order.reservations.filter(
-          (x) => x.status === "ACTIVE",
-        )) {
-          await releaseReservation(r.id);
-        }
-      }
+    if (to === "PAYMENT_CONFIRMED") {
+      for (const r of holds) await confirmReservation(String(r._id), orderId);
+    }
+    if (to === "CANCELLED") {
+      for (const r of holds) await releaseReservation(String(r._id));
     }
 
     // TODO: queue the customer email through the transactional outbox once it
@@ -142,23 +139,24 @@ export async function verifyBankTransferAction(
 ): Promise<OrderActionState> {
   const user = await requireRole("ADMIN");
 
-  const payment = await prisma.payment.findUnique({
-    where: { id: paymentId },
-  });
+  await connectDb();
+  const payment = await Payment.findById(paymentId);
   if (!payment) return { error: "That payment no longer exists." };
   if (payment.status === "CONFIRMED") {
     return { error: "This payment has already been confirmed." };
   }
 
-  await prisma.payment.update({
-    where: { id: paymentId },
-    data: {
-      status: approve ? "CONFIRMED" : "FAILED",
-      verifiedAt: new Date(),
-      verifiedById: user.id,
+  await Payment.updateOne(
+    { _id: paymentId },
+    {
+      $set: {
+        status: approve ? "CONFIRMED" : "FAILED",
+        verifiedAt: new Date(),
+        verifiedBy: user.id,
+      },
     },
-  });
+  );
 
-  revalidatePath(`/admin/orders/${payment.orderId}`);
+  revalidatePath(`/admin/orders/${payment.order}`);
   return { ok: true };
 }

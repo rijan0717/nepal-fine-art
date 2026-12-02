@@ -2,26 +2,25 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { SignJWT, jwtVerify, type JWTPayload } from "jose";
-import { prisma } from "@/lib/db";
-import type { Role } from "@/generated/prisma/client";
+import { connectDb, Session, User } from "@/lib/db";
 
 /**
- * Session handling per proposal section 5.3: a short-lived access token,
- * plus a rotating refresh token held in an httpOnly cookie with reuse
- * detection.
+ * Session handling per proposal section 5.3: a short-lived access token plus
+ * a rotating refresh token in an httpOnly cookie, with reuse detection.
  *
- * Why both: the access token is a stateless JWT so that a page render does
- * not need a database round trip, while the refresh token is stored (hashed)
- * in the database so that a session can actually be revoked. A JWT alone
- * cannot be revoked; a database session alone costs a query on every
- * request.
+ * Why both: the access token is a stateless JWT so a page render needs no
+ * database round trip, while the refresh token is stored hashed so a session
+ * can actually be revoked. A JWT alone cannot be revoked; a database session
+ * alone costs a query on every request.
  */
 
 const ACCESS_COOKIE = "nfa_access";
 const REFRESH_COOKIE = "nfa_refresh";
 
-const ACCESS_TTL_SECONDS = 15 * 60; // 15 minutes
+const ACCESS_TTL_SECONDS = 15 * 60;
 const REFRESH_TTL_DAYS = 30;
+
+export type Role = "CUSTOMER" | "TRANSLATOR" | "EDITOR" | "ADMIN";
 
 export type SessionUser = {
   id: string;
@@ -41,16 +40,12 @@ function secret(): Uint8Array {
 }
 
 /** Refresh tokens are stored hashed, so a database leak does not hand an
- *  attacker usable sessions. SHA-256 is right here rather than Argon2: the
+ *  attacker usable sessions. SHA-256 rather than Argon2 is right here: the
  *  token is already 256 bits of entropy, so there is nothing to brute force
  *  and the lookup needs to be fast. */
 function hashToken(raw: string): string {
   return createHash("sha256").update(raw).digest("hex");
 }
-
-// ---------------------------------------------------------------------------
-// Access token
-// ---------------------------------------------------------------------------
 
 async function signAccessToken(user: SessionUser): Promise<string> {
   return new SignJWT({ email: user.email, name: user.name, role: user.role })
@@ -72,40 +67,13 @@ export async function verifyAccessToken(
       role?: Role;
     };
     if (!p.sub || !p.email || !p.role) return null;
-    return {
-      id: p.sub,
-      email: p.email,
-      name: p.name ?? "",
-      role: p.role,
-    };
+    return { id: p.sub, email: p.email, name: p.name ?? "", role: p.role };
   } catch {
     return null;
   }
 }
 
-// ---------------------------------------------------------------------------
-// Creating and ending sessions
-// ---------------------------------------------------------------------------
-
-export async function createSession(
-  user: SessionUser,
-  meta: { userAgent?: string; ipAddress?: string } = {},
-): Promise<void> {
-  const rawRefresh = randomBytes(32).toString("base64url");
-  const expiresAt = new Date(
-    Date.now() + REFRESH_TTL_DAYS * 24 * 60 * 60 * 1000,
-  );
-
-  await prisma.session.create({
-    data: {
-      userId: user.id,
-      refreshTokenHash: hashToken(rawRefresh),
-      expiresAt,
-      userAgent: meta.userAgent,
-      ipAddress: meta.ipAddress,
-    },
-  });
-
+async function setCookies(user: SessionUser, rawRefresh: string, expiresAt: Date) {
   const jar = await cookies();
   const secure = process.env.NODE_ENV === "production";
 
@@ -126,31 +94,51 @@ export async function createSession(
   });
 }
 
+export async function createSession(
+  user: SessionUser,
+  meta: { userAgent?: string; ipAddress?: string } = {},
+): Promise<void> {
+  await connectDb();
+
+  const rawRefresh = randomBytes(32).toString("base64url");
+  const expiresAt = new Date(Date.now() + REFRESH_TTL_DAYS * 86_400_000);
+
+  await Session.create({
+    user: user.id,
+    refreshTokenHash: hashToken(rawRefresh),
+    expiresAt,
+    userAgent: meta.userAgent,
+    ipAddress: meta.ipAddress,
+  });
+
+  await setCookies(user, rawRefresh, expiresAt);
+}
+
 /**
  * Exchanges a refresh token for a new pair, rotating it.
  *
- * Reuse detection: if a token is presented that has already been rotated
- * away (`replacedById` set) or revoked, the whole session family for that
- * user is revoked. A rotated refresh token should never be seen twice, so
- * seeing one means it leaked.
+ * Reuse detection: a token already rotated away (`replacedBy` set) or revoked
+ * should never be seen again, so seeing one means the chain leaked and the
+ * whole family for that user is revoked.
  */
 export async function refreshSession(): Promise<SessionUser | null> {
   const jar = await cookies();
   const raw = jar.get(REFRESH_COOKIE)?.value;
   if (!raw) return null;
 
-  const session = await prisma.session.findUnique({
-    where: { refreshTokenHash: hashToken(raw) },
-    include: { user: true },
-  });
+  await connectDb();
+
+  const session = await Session.findOne({
+    refreshTokenHash: hashToken(raw),
+  }).populate("user");
 
   if (!session) return null;
 
-  if (session.revokedAt || session.replacedById) {
-    await prisma.session.updateMany({
-      where: { userId: session.userId, revokedAt: null },
-      data: { revokedAt: new Date() },
-    });
+  if (session.revokedAt || session.replacedBy) {
+    await Session.updateMany(
+      { user: session.user, revokedAt: null },
+      { $set: { revokedAt: new Date() } },
+    );
     await clearSessionCookies();
     return null;
   }
@@ -160,49 +148,37 @@ export async function refreshSession(): Promise<SessionUser | null> {
     return null;
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const u = session.user as any;
+  if (!u || u.deletedAt) {
+    await clearSessionCookies();
+    return null;
+  }
+
   const user: SessionUser = {
-    id: session.user.id,
-    email: session.user.email,
-    name: session.user.name,
-    role: session.user.role,
+    id: String(u._id),
+    email: u.email,
+    name: u.name,
+    role: u.role,
   };
 
   const newRaw = randomBytes(32).toString("base64url");
-  const expiresAt = new Date(
-    Date.now() + REFRESH_TTL_DAYS * 24 * 60 * 60 * 1000,
+  const expiresAt = new Date(Date.now() + REFRESH_TTL_DAYS * 86_400_000);
+
+  const replacement = await Session.create({
+    user: user.id,
+    refreshTokenHash: hashToken(newRaw),
+    expiresAt,
+    userAgent: session.userAgent,
+    ipAddress: session.ipAddress,
+  });
+
+  await Session.updateOne(
+    { _id: session._id },
+    { $set: { replacedBy: replacement._id, revokedAt: new Date() } },
   );
 
-  const replacement = await prisma.session.create({
-    data: {
-      userId: user.id,
-      refreshTokenHash: hashToken(newRaw),
-      expiresAt,
-      userAgent: session.userAgent,
-      ipAddress: session.ipAddress,
-    },
-  });
-
-  await prisma.session.update({
-    where: { id: session.id },
-    data: { replacedById: replacement.id, revokedAt: new Date() },
-  });
-
-  const secure = process.env.NODE_ENV === "production";
-  jar.set(ACCESS_COOKIE, await signAccessToken(user), {
-    httpOnly: true,
-    secure,
-    sameSite: "lax",
-    path: "/",
-    maxAge: ACCESS_TTL_SECONDS,
-  });
-  jar.set(REFRESH_COOKIE, newRaw, {
-    httpOnly: true,
-    secure,
-    sameSite: "lax",
-    path: "/",
-    expires: expiresAt,
-  });
-
+  await setCookies(user, newRaw, expiresAt);
   return user;
 }
 
@@ -212,36 +188,31 @@ export async function clearSessionCookies(): Promise<void> {
   jar.delete(REFRESH_COOKIE);
 }
 
-/** Ends the current session. */
 export async function destroySession(): Promise<void> {
   const jar = await cookies();
   const raw = jar.get(REFRESH_COOKIE)?.value;
   if (raw) {
-    await prisma.session
-      .updateMany({
-        where: { refreshTokenHash: hashToken(raw), revokedAt: null },
-        data: { revokedAt: new Date() },
-      })
-      .catch(() => {});
+    await connectDb();
+    await Session.updateMany(
+      { refreshTokenHash: hashToken(raw), revokedAt: null },
+      { $set: { revokedAt: new Date() } },
+    ).catch(() => {});
   }
   await clearSessionCookies();
 }
 
 /** "Log out of all devices" (proposal section 5.3). */
 export async function destroyAllSessions(userId: string): Promise<void> {
-  await prisma.session.updateMany({
-    where: { userId, revokedAt: null },
-    data: { revokedAt: new Date() },
-  });
+  await connectDb();
+  await Session.updateMany(
+    { user: userId, revokedAt: null },
+    { $set: { revokedAt: new Date() } },
+  );
   await clearSessionCookies();
 }
 
-// ---------------------------------------------------------------------------
-// Reading the current user
-// ---------------------------------------------------------------------------
-
 /** The signed-in user, or null. Falls back to a refresh when the short-lived
- *  access token has expired, so a session lasts the full 30 days without the
+ *  access token has expired, so a session lasts its full 30 days without the
  *  visitor noticing the 15-minute rotation. */
 export async function getCurrentUser(): Promise<SessionUser | null> {
   const jar = await cookies();
@@ -253,4 +224,4 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
   return refreshSession();
 }
 
-export { ACCESS_COOKIE, REFRESH_COOKIE };
+export { ACCESS_COOKIE, REFRESH_COOKIE, User };

@@ -11,6 +11,7 @@ const NAV = [
   { href: "/map", key: "map" },
   { href: "/artist", key: "artist" },
   { href: "/journal", key: "journal" },
+  { href: "/contact", key: "contact" },
 ] as const;
 
 export async function SiteHeader() {

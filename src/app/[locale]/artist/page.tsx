@@ -1,7 +1,8 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { prisma } from "@/lib/db";
+import { getArtist } from "@/lib/artist/queries";
 import { routing, type Locale } from "@/i18n/routing";
 import { localise } from "@/lib/content/localise";
 import { listFeatured } from "@/lib/artworks/queries";
@@ -19,9 +20,7 @@ export default async function ArtistPage({
   const l = locale as Locale;
   const nav = await getTranslations("nav");
 
-  const artist = await prisma.artist.findFirst({
-    include: { exhibitions: { orderBy: { startsAt: "desc" } } },
-  });
+  const artist = await getArtist();
   if (!artist) notFound();
 
   const works = await listFeatured(6);
@@ -70,7 +69,7 @@ export default async function ArtistPage({
                       {title.value}
                     </p>
                     <p className="text-sm text-ink-faint">
-                      {[e.venue, e.startsAt?.getFullYear()]
+                      {[e.venue, e.year]
                         .filter(Boolean)
                         .join(" · ")}
                     </p>

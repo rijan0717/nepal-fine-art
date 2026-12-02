@@ -1,79 +1,63 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
-import { prisma } from "@/lib/db";
-import type { Prisma } from "@/generated/prisma/client";
-
-/**
- * Public queries are cached and tagged rather than rendered per request.
- *
- * The catalogue changes when an editor saves, not when a visitor arrives, so
- * these pages should be served from cache and regenerated on edit. That is
- * what makes the SEO strategy viable: a crawler gets a fast static response,
- * and Core Web Vitals are not hostage to database latency
- * (proposal sections 8.1 and 12).
- *
- * Artwork mutations call `updateTag(ARTWORKS_TAG)`, which gives the editor
- * read-your-own-writes, so an edit is visible
- * immediately instead of waiting for the cache to lapse.
- */
-export const ARTWORKS_TAG = "artworks";
+import type { SortOrder } from "mongoose";
+import { connectDb, Artwork, Category, Place, Theme } from "@/lib/db";
 
 /**
  * Read queries for the public storefront.
  *
- * Every query here filters on `deletedAt: null` and `publishedAt not null`.
- * Note that SOLD pieces are deliberately still returned: the sold archive
- * stays online permanently because it keeps its search rankings and proves
- * the gallery sells (proposal section 5.1). Only DRAFT and ARCHIVED are
- * hidden from the public.
+ * Every query filters on `deletedAt: null` and a set `publishedAt`. SOLD
+ * pieces are deliberately still returned: the sold archive stays online
+ * permanently because it keeps its search rankings and proves the gallery
+ * sells (proposal section 5.1). Only DRAFT and ARCHIVED are hidden.
+ *
+ * Results come back `.lean()` and ids are stringified here. A Mongoose
+ * document cannot cross from a Server Component into a Client Component —
+ * it is not serialisable — so converting at this boundary rather than at
+ * each call site keeps that mistake impossible to make.
  */
+
+export const ARTWORKS_TAG = "artworks";
 
 const PUBLIC_WHERE = {
   deletedAt: null,
-  publishedAt: { not: null },
-  status: { notIn: ["DRAFT", "ARCHIVED"] as const },
-} satisfies Prisma.ArtworkWhereInput;
+  publishedAt: { $ne: null },
+  status: { $nin: ["DRAFT", "ARCHIVED"] },
+} as const;
 
-const LIST_SELECT = {
-  id: true,
-  slugEn: true,
-  slugNe: true,
-  titleEn: true,
-  titleNe: true,
-  status: true,
-  type: true,
-  priceNpr: true,
-  mediumEn: true,
-  mediumNe: true,
-  widthCm: true,
-  heightCm: true,
-  year: true,
-  sizeBand: true,
+const LIST_FIELDS =
+  "slugEn slugNe titleEn titleNe status type priceNpr mediumEn mediumNe widthCm heightCm year sizeBand images themes";
+
+export type ArtworkListItem = {
+  id: string;
+  slugEn: string;
+  slugNe: string;
+  titleEn: string;
+  titleNe: string | null;
+  status: string;
+  type: string;
+  priceNpr: number | null;
+  mediumEn: string | null;
+  mediumNe: string | null;
+  widthCm: number | null;
+  heightCm: number | null;
+  year: number | null;
+  sizeBand: string | null;
   images: {
-    select: {
-      url: true,
-      altEn: true,
-      altNe: true,
-      blurDataUrl: true,
-      width: true,
-      height: true,
-    },
-    orderBy: { position: "asc" },
-    take: 1,
-  },
-  category: { select: { nameEn: true, nameNe: true, slugEn: true, slugNe: true } },
+    url: string;
+    altEn: string | null;
+    altNe: string | null;
+    blurDataUrl: string | null;
+    width: number | null;
+    height: number | null;
+  }[];
   themes: {
-    select: {
-      theme: { select: { nameEn: true, nameNe: true, slugEn: true, slugNe: true } },
-    },
-    orderBy: { position: "asc" },
-    take: 2,
-  },
-} satisfies Prisma.ArtworkSelect;
-
-export type ArtworkListItem = Prisma.ArtworkGetPayload<{
-  select: typeof LIST_SELECT;
-}>;
+    nameEn: string;
+    nameNe: string | null;
+    slugEn: string;
+    slugNe: string;
+  }[];
+};
 
 export type GalleryFilters = {
   theme?: string;
@@ -84,35 +68,82 @@ export type GalleryFilters = {
   sort?: "newest" | "price-asc" | "price-desc";
 };
 
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+/** Strips Mongo internals and stringifies ids so the result is serialisable. */
+function toListItem(doc: any): ArtworkListItem {
+  return {
+    id: String(doc._id),
+    slugEn: doc.slugEn,
+    slugNe: doc.slugNe,
+    titleEn: doc.titleEn,
+    titleNe: doc.titleNe ?? null,
+    status: doc.status,
+    type: doc.type,
+    priceNpr: doc.priceNpr ?? null,
+    mediumEn: doc.mediumEn ?? null,
+    mediumNe: doc.mediumNe ?? null,
+    widthCm: doc.widthCm ?? null,
+    heightCm: doc.heightCm ?? null,
+    year: doc.year ?? null,
+    sizeBand: doc.sizeBand ?? null,
+    images: (doc.images ?? []).slice(0, 1).map((i: any) => ({
+      url: i.url,
+      altEn: i.altEn ?? null,
+      altNe: i.altNe ?? null,
+      blurDataUrl: i.blurDataUrl ?? null,
+      width: i.width ?? null,
+      height: i.height ?? null,
+    })),
+    themes: (doc.themes ?? [])
+      .filter((t: any) => t && typeof t === "object" && "nameEn" in t)
+      .map((t: any) => ({
+        nameEn: t.nameEn,
+        nameNe: t.nameNe ?? null,
+        slugEn: t.slugEn,
+        slugNe: t.slugNe,
+      })),
+  };
+}
+
 /**
- * Builds the gallery `where` clause.
+ * Builds the gallery filter.
  *
  * Filters match on EITHER locale's slug, so /en/artworks?theme=himalaya and
  * /ne/kalakriti?theme=himal-ra-parvat both resolve. A visitor who switches
  * language mid-browse keeps their filter rather than silently losing it.
  */
-function filterWhere(filters: GalleryFilters): Prisma.ArtworkWhereInput {
-  const where: Prisma.ArtworkWhereInput = { ...PUBLIC_WHERE };
+async function buildFilter(filters: GalleryFilters): Promise<Record<string, any>> {
+  const where: Record<string, any> = { ...PUBLIC_WHERE };
 
   if (filters.theme) {
-    where.themes = {
-      some: {
-        theme: {
-          OR: [{ slugEn: filters.theme }, { slugNe: filters.theme }],
-        },
-      },
-    };
+    const theme = await Theme.findOne({
+      $or: [{ slugEn: filters.theme }, { slugNe: filters.theme }],
+    })
+      .select("_id")
+      .lean();
+    // A slug matching nothing must return nothing, not everything.
+    where.themes = theme ? theme._id : { $in: [] };
   }
+
   if (filters.category) {
-    where.category = {
-      OR: [{ slugEn: filters.category }, { slugNe: filters.category }],
-    };
+    const category = await Category.findOne({
+      $or: [{ slugEn: filters.category }, { slugNe: filters.category }],
+    })
+      .select("_id")
+      .lean();
+    where.category = category ? category._id : { $in: [] };
   }
+
   if (filters.place) {
-    where.place = {
-      OR: [{ slugEn: filters.place }, { slugNe: filters.place }],
-    };
+    const place = await Place.findOne({
+      $or: [{ slugEn: filters.place }, { slugNe: filters.place }],
+    })
+      .select("_id")
+      .lean();
+    where.place = place ? place._id : { $in: [] };
   }
+
   if (filters.sizeBand) where.sizeBand = filters.sizeBand;
   if (filters.availability === "available") where.status = "AVAILABLE";
   if (filters.availability === "sold") where.status = "SOLD";
@@ -120,18 +151,14 @@ function filterWhere(filters: GalleryFilters): Prisma.ArtworkWhereInput {
   return where;
 }
 
-function orderBy(
-  sort: GalleryFilters["sort"],
-): Prisma.ArtworkOrderByWithRelationInput[] {
+function sortFor(sort: GalleryFilters["sort"]): Record<string, SortOrder> {
   switch (sort) {
     case "price-asc":
-      // Nulls last: a "price on request" piece should not head a cheapest-first
-      // list, because it has no price to compare.
-      return [{ priceNpr: { sort: "asc", nulls: "last" } }, { publishedAt: "desc" }];
+      return { priceNpr: 1, publishedAt: -1 };
     case "price-desc":
-      return [{ priceNpr: { sort: "desc", nulls: "last" } }, { publishedAt: "desc" }];
+      return { priceNpr: -1, publishedAt: -1 };
     default:
-      return [{ publishedAt: "desc" }];
+      return { publishedAt: -1 };
   }
 }
 
@@ -143,31 +170,37 @@ export async function listArtworks(
   cacheTag(ARTWORKS_TAG);
   cacheLife("hours");
 
-  const where = filterWhere(filters);
-  const [items, total] = await Promise.all([
-    prisma.artwork.findMany({
-      where,
-      select: LIST_SELECT,
-      orderBy: orderBy(filters.sort),
-      skip,
-      take,
-    }),
-    prisma.artwork.count({ where }),
+  await connectDb();
+  const where = await buildFilter(filters);
+
+  const [docs, total] = await Promise.all([
+    Artwork.find(where)
+      .select(LIST_FIELDS)
+      .populate("themes", "nameEn nameNe slugEn slugNe")
+      .sort(sortFor(filters.sort))
+      .skip(skip)
+      .limit(take)
+      .lean(),
+    Artwork.countDocuments(where),
   ]);
-  return { items, total };
+
+  return { items: docs.map(toListItem), total };
 }
 
-export async function listFeatured(take = 6) {
+export async function listFeatured(take = 6): Promise<ArtworkListItem[]> {
   "use cache";
   cacheTag(ARTWORKS_TAG);
   cacheLife("hours");
 
-  return prisma.artwork.findMany({
-    where: { ...PUBLIC_WHERE, status: "AVAILABLE" },
-    select: LIST_SELECT,
-    orderBy: { publishedAt: "desc" },
-    take,
-  });
+  await connectDb();
+  const docs = await Artwork.find({ ...PUBLIC_WHERE, status: "AVAILABLE" })
+    .select(LIST_FIELDS)
+    .populate("themes", "nameEn nameNe slugEn slugNe")
+    .sort({ publishedAt: -1 })
+    .limit(take)
+    .lean();
+
+  return docs.map(toListItem);
 }
 
 /** Resolves a slug from EITHER locale, so an English link shared with a
@@ -177,44 +210,96 @@ export async function getArtworkBySlug(slug: string) {
   cacheTag(ARTWORKS_TAG);
   cacheLife("hours");
 
-  return prisma.artwork.findFirst({
-    where: {
-      ...PUBLIC_WHERE,
-      OR: [{ slugEn: slug }, { slugNe: slug }],
+  await connectDb();
+  const doc: any = await Artwork.findOne({
+    ...PUBLIC_WHERE,
+    $or: [{ slugEn: slug }, { slugNe: slug }],
+  })
+    .populate("artist")
+    .populate("place")
+    .populate("themes")
+    .lean();
+
+  if (!doc) return null;
+
+  return {
+    id: String(doc._id),
+    slugEn: doc.slugEn as string,
+    slugNe: doc.slugNe as string,
+    titleEn: doc.titleEn as string,
+    titleNe: (doc.titleNe ?? null) as string | null,
+    storyEn: (doc.storyEn ?? null) as string | null,
+    storyNe: (doc.storyNe ?? null) as string | null,
+    mediumEn: (doc.mediumEn ?? null) as string | null,
+    mediumNe: (doc.mediumNe ?? null) as string | null,
+    seoTitleEn: (doc.seoTitleEn ?? null) as string | null,
+    seoTitleNe: (doc.seoTitleNe ?? null) as string | null,
+    seoDescEn: (doc.seoDescEn ?? null) as string | null,
+    seoDescNe: (doc.seoDescNe ?? null) as string | null,
+    status: doc.status as string,
+    type: doc.type as string,
+    physicalLocation: doc.physicalLocation as string,
+    priceNpr: (doc.priceNpr ?? null) as number | null,
+    widthCm: (doc.widthCm ?? null) as number | null,
+    heightCm: (doc.heightCm ?? null) as number | null,
+    year: (doc.year ?? null) as number | null,
+    artist: {
+      nameEn: (doc.artist?.nameEn ?? "") as string,
+      nameNe: (doc.artist?.nameNe ?? null) as string | null,
+      slug: (doc.artist?.slug ?? "") as string,
     },
-    include: {
-      artist: true,
-      category: true,
-      place: true,
-      images: { orderBy: { position: "asc" } },
-      variants: { orderBy: { priceNpr: "asc" } },
-      themes: { include: { theme: true }, orderBy: { position: "asc" } },
-    },
-  });
+    place: doc.place
+      ? {
+          nameEn: doc.place.nameEn as string,
+          nameNe: (doc.place.nameNe ?? null) as string | null,
+        }
+      : null,
+    themes: (doc.themes ?? []).map((t: any) => ({
+      id: String(t._id),
+      nameEn: t.nameEn as string,
+      nameNe: (t.nameNe ?? null) as string | null,
+      slugEn: t.slugEn as string,
+      slugNe: t.slugNe as string,
+    })),
+    images: (doc.images ?? []).map((i: any) => ({
+      id: String(i._id),
+      url: i.url as string,
+      altEn: (i.altEn ?? null) as string | null,
+      altNe: (i.altNe ?? null) as string | null,
+      blurDataUrl: (i.blurDataUrl ?? null) as string | null,
+      width: (i.width ?? null) as number | null,
+      height: (i.height ?? null) as number | null,
+    })),
+  };
 }
 
-/** Related works: same themes first, then same category. Excludes itself. */
+export type ArtworkDetail = NonNullable<
+  Awaited<ReturnType<typeof getArtworkBySlug>>
+>;
+
+/** Related works: same themes first. Excludes itself. */
 export async function listRelated(
   artworkId: string,
   themeIds: string[],
   take = 4,
-) {
+): Promise<ArtworkListItem[]> {
   "use cache";
   cacheTag(ARTWORKS_TAG);
   cacheLife("hours");
 
-  return prisma.artwork.findMany({
-    where: {
-      ...PUBLIC_WHERE,
-      id: { not: artworkId },
-      ...(themeIds.length
-        ? { themes: { some: { themeId: { in: themeIds } } } }
-        : {}),
-    },
-    select: LIST_SELECT,
-    orderBy: { publishedAt: "desc" },
-    take,
-  });
+  await connectDb();
+  const docs = await Artwork.find({
+    ...PUBLIC_WHERE,
+    _id: { $ne: artworkId },
+    ...(themeIds.length ? { themes: { $in: themeIds } } : {}),
+  })
+    .select(LIST_FIELDS)
+    .populate("themes", "nameEn nameNe slugEn slugNe")
+    .sort({ publishedAt: -1 })
+    .limit(take)
+    .lean();
+
+  return docs.map(toListItem);
 }
 
 export async function listThemes() {
@@ -222,7 +307,18 @@ export async function listThemes() {
   cacheTag(ARTWORKS_TAG);
   cacheLife("hours");
 
-  return prisma.theme.findMany({ orderBy: { position: "asc" } });
+  await connectDb();
+  const docs = await Theme.find().sort({ position: 1 }).lean();
+
+  return docs.map((t) => ({
+    id: String(t._id),
+    slugEn: t.slugEn,
+    slugNe: t.slugNe,
+    nameEn: t.nameEn,
+    nameNe: t.nameNe ?? null,
+    descriptionEn: t.descriptionEn ?? null,
+    descriptionNe: t.descriptionNe ?? null,
+  }));
 }
 
 /** Every published slug in both locales, for sitemap generation. */
@@ -231,10 +327,16 @@ export async function listAllSlugs() {
   cacheTag(ARTWORKS_TAG);
   cacheLife("hours");
 
-  return prisma.artwork.findMany({
-    where: PUBLIC_WHERE,
-    select: { slugEn: true, slugNe: true, updatedAt: true },
-  });
+  await connectDb();
+  const docs: any[] = await Artwork.find(PUBLIC_WHERE)
+    .select("slugEn slugNe updatedAt")
+    .lean();
+
+  return docs.map((d) => ({
+    slugEn: d.slugEn as string,
+    slugNe: d.slugNe as string,
+    updatedAt: d.updatedAt as Date,
+  }));
 }
 
 export { PUBLIC_WHERE };

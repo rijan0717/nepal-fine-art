@@ -5,7 +5,9 @@ import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { locales, routing, type Locale } from "@/i18n/routing";
-import { getArtworkBySlug, listAllSlugs, listRelated } from "@/lib/artworks/queries";
+import { getArtworkBySlug, listAllSlugs, listRelated, type ArtworkDetail } from "@/lib/artworks/queries";
+
+type ArtworkImage = ArtworkDetail["images"][number];
 import {
   formatDimensions,
   formatNpr,
@@ -97,7 +99,7 @@ export default async function ArtworkPage({ params }: Props) {
 
   const related = await listRelated(
     artwork.id,
-    artwork.themes.map((x) => x.themeId),
+    artwork.themes.map((x: { id: string }) => x.id),
   );
 
   const specs = [
@@ -132,7 +134,7 @@ export default async function ArtworkPage({ params }: Props) {
           {/* Images */}
           <div className="space-y-4">
             {artwork.images.length > 0 ? (
-              artwork.images.map((image, i) => {
+              artwork.images.map((image: ArtworkImage, i: number) => {
                 const alt = localise(image, "alt", l).value;
                 return (
                   <div
@@ -167,7 +169,7 @@ export default async function ArtworkPage({ params }: Props) {
           <div className="lg:sticky lg:top-8 lg:self-start">
             {artwork.themes[0] && (
               <p className="text-xs uppercase tracking-wider text-ink-faint mb-3">
-                {localise(artwork.themes[0].theme, "name", l).value}
+                {localise(artwork.themes[0], "name", l).value}
               </p>
             )}
 

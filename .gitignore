@@ -43,5 +43,3 @@ next-env.d.ts
 # playwright mcp artefacts
 .playwright-mcp/
 
-# generated prisma client
-/src/generated

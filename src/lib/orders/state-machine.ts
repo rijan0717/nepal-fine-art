@@ -1,4 +1,4 @@
-import type { OrderStatus } from "@/generated/prisma/client";
+import type { OrderStatus } from "./types";
 
 /**
  * Order state machine — proposal section 10.5, rule 6.

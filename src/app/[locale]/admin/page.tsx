@@ -1,22 +1,24 @@
 import Link from "next/link";
-import { prisma } from "@/lib/db";
+import { connectDb, Artwork, Inquiry } from "@/lib/db";
 import { requireRole } from "@/lib/auth/guards";
 
 export const metadata = { title: "Dashboard", robots: { index: false } };
 
 export default async function AdminDashboard() {
   await requireRole("TRANSLATOR");
+  await connectDb();
 
   const [total, available, sold, drafts, awaitingTranslation, inquiries] =
     await Promise.all([
-      prisma.artwork.count({ where: { deletedAt: null } }),
-      prisma.artwork.count({ where: { deletedAt: null, status: "AVAILABLE" } }),
-      prisma.artwork.count({ where: { deletedAt: null, status: "SOLD" } }),
-      prisma.artwork.count({ where: { deletedAt: null, status: "DRAFT" } }),
-      prisma.artwork.count({
-        where: { deletedAt: null, OR: [{ titleNe: null }, { storyNe: null }] },
+      Artwork.countDocuments({ deletedAt: null }),
+      Artwork.countDocuments({ deletedAt: null, status: "AVAILABLE" }),
+      Artwork.countDocuments({ deletedAt: null, status: "SOLD" }),
+      Artwork.countDocuments({ deletedAt: null, status: "DRAFT" }),
+      Artwork.countDocuments({
+        deletedAt: null,
+        $or: [{ titleNe: null }, { storyNe: null }],
       }),
-      prisma.inquiry.count({ where: { status: "NEW" } }),
+      Inquiry.countDocuments({ status: "NEW" }),
     ]);
 
   const tiles = [

@@ -1,12 +1,13 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from "next/link";
-import { prisma } from "@/lib/db";
+import { connectDb, Order } from "@/lib/db";
 import { requireRole } from "@/lib/auth/guards";
 import { STATUS_LABEL } from "@/lib/orders/state-machine";
-import type { OrderStatus } from "@/generated/prisma/client";
+import type { OrderStatus } from "@/lib/orders/types";
 
 export const metadata = { title: "Orders", robots: { index: false } };
 
-const STATUS_STYLE: Partial<Record<OrderStatus, string>> = {
+const STATUS_STYLE: Record<string, string> = {
   PLACED: "text-accent border-accent",
   PAYMENT_CONFIRMED: "text-available border-available",
   SHIPPED: "text-ink border-ink",
@@ -21,14 +22,16 @@ export default async function AdminOrdersPage({
   searchParams: Promise<{ status?: string }>;
 }) {
   await requireRole("ADMIN");
+  await connectDb();
   const { status } = await searchParams;
 
-  const orders = await prisma.order.findMany({
-    where: status ? { status: status as OrderStatus } : {},
-    include: { items: true, user: true, payments: true },
-    orderBy: { placedAt: "desc" },
-    take: 100,
-  });
+  const orders: any[] = await Order.find(
+    status ? { status: status as OrderStatus } : {},
+  )
+    .populate("user", "email")
+    .sort({ placedAt: -1 })
+    .limit(100)
+    .lean();
 
   return (
     <div>
@@ -56,11 +59,11 @@ export default async function AdminOrdersPage({
               </tr>
             </thead>
             <tbody>
-              {orders.map((o) => (
-                <tr key={o.id} className="border-b border-line last:border-0">
+              {orders.map((o: any) => (
+                <tr key={String(o._id)} className="border-b border-line last:border-0">
                   <td className="px-4 py-3">
                     <Link
-                      href={`/admin/orders/${o.id}`}
+                      href={`/admin/orders/${String(o._id)}`}
                       className="text-ink hover:underline underline-offset-4 tabular-nums"
                     >
                       {o.orderNo}
@@ -85,11 +88,11 @@ export default async function AdminOrdersPage({
                     <span
                       className={`text-xs border px-2 py-1 ${STATUS_STYLE[o.status] ?? "text-ink-muted border-line"}`}
                     >
-                      {STATUS_LABEL[o.status]}
+                      {STATUS_LABEL[o.status as OrderStatus]}
                     </span>
                   </td>
                   <td className="px-4 py-3 text-xs text-ink-faint">
-                    {o.placedAt.toLocaleDateString("en-GB")}
+                    {new Date(o.placedAt).toLocaleDateString("en-GB")}
                   </td>
                 </tr>
               ))}

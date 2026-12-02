@@ -31,7 +31,10 @@ src/
 ├── components/
 │   ├── admin/                    Admin-only components
 │   ├── auth/                     Sign in and sign up
-│   ├── layout/                   Site header, language switcher
+│   ├── cart/                     Cart contents, add-to-cart, indicator
+│   ├── forms/                    Contact and commission form
+│   ├── gallery/                  Artwork card, grid, actions
+│   ├── layout/                   Site header, footer, language switcher
 │   └── ui/                       Shared primitives (Field, FormError)
 │
 ├── i18n/
@@ -48,22 +51,23 @@ src/
 │   │   ├── session.ts            Access and refresh tokens, rotation
 │   │   ├── guards.ts             Role hierarchy and route guards
 │   │   └── actions.ts            Server actions: register, login, logout
-│   └── db.ts                     Prisma client singleton
+│   ├── inquiries/                Enquiries, offers, commissions, waitlist
+│   ├── orders/                   Reservations, state machine, order types
+│   └── db/
+│       ├── mongoose.ts           Cached connection, transaction capability
+│       ├── models/               Mongoose schemas — the data model
+│       └── index.ts              Re-exports: connectDb and every model
 │
 ├── styles/
 │   ├── globals.css               Design tokens (@theme) and script-aware type
 │   └── fonts.ts                  Four families across two scripts
 │
-├── generated/prisma/             Generated client — gitignored, never edited
 └── middleware.ts                 Locale detection and routing
 
-prisma/
-├── schema.prisma                 The data model
-├── sql/integrity-constraints.sql CHECK constraints and partial unique indexes
-└── seed.ts                       Development data
-
 scripts/
-└── apply-constraints.mjs         Applies the SQL above, idempotently
+├── seed.mjs                      Development data
+├── sync-indexes.mjs              Creates the integrity indexes, idempotently
+└── verify-integrity.mjs          Asserts those guarantees against the database
 ```
 
 ## Conventions
@@ -76,7 +80,7 @@ things by shape is how a codebase becomes hard to navigate.
 in the route that happens to call them first. Two routes usually end up
 needing the same action.
 
-**Translatable fields are paired columns**, `<field>En` and `<field>Ne`.
+**Translatable fields are paired paths**, `<field>En` and `<field>Ne`.
 English is required and is the documented fallback; Nepali is nullable.
 
 **`src/i18n/routing.ts` is the single source of truth for URLs.** Adding a
@@ -105,14 +109,24 @@ that the path exists and is worth attacking.
 ## Where integrity is enforced
 
 Inventory and money rules (proposal section 10.5) are enforced in the
-**database**, in `prisma/sql/integrity-constraints.sql`:
+**database**, as indexes and schema validators created by
+`scripts/sync-indexes.mjs`:
 
 - a partial unique index permitting one `ACTIVE` reservation per original
-- a `CHECK` forcing originals to a quantity of exactly one
+- originals held to a quantity of exactly one
 - one order line per original, ever
 - non-negative money on orders, payments and artworks
 
 They are duplicated in Zod for good error messages, but the database is the
 guarantee. Application checks only hold on the paths someone remembered to
-add them to; a constraint holds on every path, including seeds, bulk import, a
-future mobile client and a manual `psql` session.
+add them to; an index holds on every path, including seeds, bulk import, a
+future mobile client and a manual `mongosh` session.
+
+MongoDB has no row locks and no `SELECT … FOR UPDATE`, so a claim on an
+original is made as a **single-document atomic update** — a conditional
+`findOneAndUpdate` whose filter includes the state being claimed from — rather
+than read-then-write inside a transaction. The unique index is what makes a
+lost race fail loudly instead of silently double-selling. `supportsTransactions()`
+in `lib/db/mongoose.ts` exists so code that could benefit from a transaction
+can opt in where a replica set is available and fall back cleanly where it is
+not; nothing in the data model depends on one.

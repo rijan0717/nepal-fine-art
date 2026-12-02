@@ -1,6 +1,7 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use server";
 
-import { prisma } from "@/lib/db";
+import { connectDb, Artwork } from "@/lib/db";
 import { reserveOriginal, releaseReservation } from "@/lib/orders/reservations";
 
 /**
@@ -29,42 +30,35 @@ export async function validateCartAction(
 ): Promise<CartLineState[]> {
   if (artworkIds.length === 0) return [];
 
-  const artworks = await prisma.artwork.findMany({
-    where: { id: { in: artworkIds.slice(0, 50) } },
-    select: {
-      id: true,
-      titleEn: true,
-      titleNe: true,
-      slugEn: true,
-      slugNe: true,
-      priceNpr: true,
-      status: true,
-      physicalLocation: true,
-      deletedAt: true,
-      publishedAt: true,
-      images: { select: { url: true }, orderBy: { position: "asc" }, take: 1 },
-    },
-  });
+  await connectDb();
+  const artworks: any[] = await Artwork.find({
+    _id: { $in: artworkIds.slice(0, 50) },
+  })
+    .select(
+      "titleEn titleNe slugEn slugNe priceNpr status physicalLocation deletedAt publishedAt images",
+    )
+    .lean();
 
-  return artworks.map((a) => {
+  return artworks.map((a: any) => {
     let reason: CartLineState["reason"];
 
     if (a.deletedAt || !a.publishedAt) reason = "WITHDRAWN";
     else if (a.status === "SOLD") reason = "SOLD";
     else if (a.physicalLocation === "ON_LOAN") reason = "ON_LOAN";
     else if (a.status === "RESERVED") reason = "RESERVED";
-    else if (a.priceNpr === null) reason = "PRICE_ON_REQUEST";
+    else if (a.priceNpr === null || a.priceNpr === undefined)
+      reason = "PRICE_ON_REQUEST";
 
     return {
-      artworkId: a.id,
+      artworkId: String(a._id),
       available: reason === undefined,
       reason,
       titleEn: a.titleEn,
-      titleNe: a.titleNe,
-      priceNpr: a.priceNpr?.toString() ?? null,
+      titleNe: a.titleNe ?? null,
+      priceNpr: a.priceNpr != null ? String(a.priceNpr) : null,
       slugEn: a.slugEn,
       slugNe: a.slugNe,
-      imageUrl: a.images[0]?.url ?? null,
+      imageUrl: a.images?.[0]?.url ?? null,
     };
   });
 }
