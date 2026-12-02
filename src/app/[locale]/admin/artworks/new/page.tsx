@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/db";
+import { connectDb, Category, Place, Theme } from "@/lib/db";
 import { requireRole } from "@/lib/auth/guards";
 import { createArtworkAction } from "@/lib/artworks/actions";
 import { ArtworkForm } from "@/components/admin/artwork-form";
@@ -8,10 +8,11 @@ export const metadata = { title: "Add artwork", robots: { index: false } };
 export default async function NewArtworkPage() {
   await requireRole("EDITOR");
 
+  await connectDb();
   const [categories, places, themes] = await Promise.all([
-    prisma.category.findMany({ orderBy: { position: "asc" } }),
-    prisma.place.findMany({ orderBy: { nameEn: "asc" } }),
-    prisma.theme.findMany({ orderBy: { position: "asc" } }),
+    Category.find().sort({ position: 1 }).lean(),
+    Place.find().sort({ nameEn: 1 }).lean(),
+    Theme.find().sort({ position: 1 }).lean(),
   ]);
 
   return (
@@ -24,9 +25,9 @@ export default async function NewArtworkPage() {
       <ArtworkForm
         action={createArtworkAction}
         submitLabel="Create artwork"
-        categories={categories.map((c) => ({ id: c.id, label: c.nameEn }))}
-        places={places.map((p) => ({ id: p.id, label: p.nameEn }))}
-        themes={themes.map((t) => ({ id: t.id, label: t.nameEn }))}
+        categories={categories.map((c) => ({ id: String(c._id), label: c.nameEn }))}
+        places={places.map((p) => ({ id: String(p._id), label: p.nameEn }))}
+        themes={themes.map((t) => ({ id: String(t._id), label: t.nameEn }))}
       />
     </div>
   );

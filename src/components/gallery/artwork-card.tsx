@@ -72,7 +72,7 @@ export async function ArtworkCard({
         <div className="pt-3">
           {artwork.themes[0] && (
             <p className="text-xs uppercase tracking-wider text-ink-faint mb-1">
-              {localise(artwork.themes[0].theme, "name", locale).value}
+              {localise(artwork.themes[0], "name", locale).value}
             </p>
           )}
 

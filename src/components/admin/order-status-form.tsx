@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import type { OrderStatus } from "@/generated/prisma/client";
+import type { OrderStatus } from "@/lib/orders/types";
 import type { OrderActionState } from "@/lib/orders/actions";
 import { STATUS_LABEL } from "@/lib/orders/state-machine";
 import { Field, FormError, inputClass } from "@/components/ui/field";

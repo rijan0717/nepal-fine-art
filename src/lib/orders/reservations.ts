@@ -1,6 +1,6 @@
 import "server-only";
-import { Prisma } from "@/generated/prisma/client";
-import { prisma } from "@/lib/db";
+import { Types } from "mongoose";
+import { connectDb, Artwork, Reservation } from "@/lib/db";
 
 /**
  * Reservation service — proposal section 10.5, rules 2, 3 and 8.
@@ -8,18 +8,21 @@ import { prisma } from "@/lib/db";
  * This is the most important code in the application. Everything else can be
  * fixed after the fact; selling the same original twice cannot.
  *
- * The guarantee has three layers, deliberately:
+ * The relational design used `SELECT … FOR UPDATE` inside a transaction. On
+ * MongoDB the equivalent is cleaner, and notably does NOT need a transaction:
  *
- *   1. A row lock (`SELECT ... FOR UPDATE`) so two concurrent checkouts
- *      serialise rather than both reading "available" and both proceeding.
- *   2. A partial unique index in the database permitting one ACTIVE
- *      reservation per original, which holds even if this function is
- *      bypassed entirely.
- *   3. The checks below, which exist to produce a good error message rather
- *      than to provide the guarantee.
+ *   1. `findOneAndUpdate` with the expected status in the FILTER is an atomic
+ *      compare-and-set on a single document. Two concurrent checkouts both
+ *      issue "find this artwork where status is AVAILABLE and set it to
+ *      RESERVED"; MongoDB applies one and the other matches nothing. The
+ *      loser is told so, rather than both reading "available" and proceeding.
  *
- * Layer 2 is the actual guarantee. Layers 1 and 3 make it a pleasant
- * experience rather than a constraint violation surfaced to a buyer.
+ *   2. A partial unique index on Reservation permits one ACTIVE reservation
+ *      per original. Even if this function were bypassed entirely, a second
+ *      insert fails with duplicate key error E11000.
+ *
+ * Layer 2 is the guarantee. Layer 1 makes it a civil experience rather than a
+ * database error surfaced to a buyer.
  */
 
 export const RESERVATION_MINUTES = 15;
@@ -36,168 +39,164 @@ export type ReservationOutcome =
         | "PRICE_ON_REQUEST";
     };
 
-/**
- * Reserves an original for a cart.
- *
- * Runs at Serializable isolation. The row lock alone prevents the common
- * race, but Serializable also protects against the subtler one where two
- * transactions each insert a reservation after the other's snapshot was
- * taken.
- */
+/** MongoDB duplicate key. Thrown when the partial unique index refuses a
+ *  second active reservation. */
+function isDuplicateKey(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    (error as { code?: number }).code === 11000
+  );
+}
+
 export async function reserveOriginal(
   artworkId: string,
   cartId: string,
 ): Promise<ReservationOutcome> {
+  await connectDb();
+
+  if (!Types.ObjectId.isValid(artworkId)) {
+    return { ok: false, reason: "NOT_FOUND" };
+  }
+
   const expiresAt = new Date(Date.now() + RESERVATION_MINUTES * 60 * 1000);
 
+  // Sweep this artwork's lapsed holds first, so an abandoned cart never
+  // blocks a genuine buyer.
+  await Reservation.updateMany(
+    { artwork: artworkId, status: "ACTIVE", expiresAt: { $lt: new Date() } },
+    { $set: { status: "EXPIRED" } },
+  );
+
+  // The same cart returning to checkout extends its own hold rather than
+  // being told the piece is taken by itself.
+  const own = await Reservation.findOne({
+    artwork: artworkId,
+    status: "ACTIVE",
+    variantId: null,
+    cartId,
+  });
+
+  if (own) {
+    own.expiresAt = expiresAt;
+    await own.save();
+    return {
+      ok: true,
+      reservationId: String(own._id),
+      expiresAt: own.expiresAt,
+    };
+  }
+
+  // Read first so we can report WHY rather than only that it failed.
+  const current = await Artwork.findOne({ _id: artworkId, deletedAt: null })
+    .select("status physicalLocation priceNpr")
+    .lean();
+
+  if (!current) return { ok: false, reason: "NOT_FOUND" };
+  if (current.physicalLocation === "ON_LOAN") {
+    return { ok: false, reason: "ON_LOAN" };
+  }
+  if (current.priceNpr === null || current.priceNpr === undefined) {
+    // Price on request captures an enquiry, never a direct purchase.
+    return { ok: false, reason: "PRICE_ON_REQUEST" };
+  }
+  if (current.status !== "AVAILABLE") {
+    return { ok: false, reason: "NOT_AVAILABLE" };
+  }
+
+  // The atomic step. `status: "AVAILABLE"` is in the FILTER, not just checked
+  // beforehand, so this is a compare-and-set: whichever concurrent request
+  // arrives second matches no document and gets null.
+  const claimed = await Artwork.findOneAndUpdate(
+    {
+      _id: artworkId,
+      deletedAt: null,
+      status: "AVAILABLE",
+      physicalLocation: { $ne: "ON_LOAN" },
+    },
+    { $set: { status: "RESERVED" } },
+    { new: true },
+  );
+
+  if (!claimed) return { ok: false, reason: "ALREADY_RESERVED" };
+
   try {
-    return await prisma.$transaction(
-      async (tx) => {
-        // Lock the artwork row for the life of this transaction. Any
-        // concurrent checkout for the same piece blocks here until we commit
-        // or roll back, instead of reading a stale "available".
-        const locked = await tx.$queryRaw<
-          {
-            id: string;
-            status: string;
-            physicalLocation: string;
-            priceNpr: Prisma.Decimal | null;
-            type: string;
-          }[]
-        >`
-          SELECT id, status, "physicalLocation", "priceNpr", type
-          FROM "Artwork"
-          WHERE id = ${artworkId} AND "deletedAt" IS NULL
-          FOR UPDATE
-        `;
+    const created = await Reservation.create({
+      artwork: artworkId,
+      cartId,
+      status: "ACTIVE",
+      expiresAt,
+      quantity: 1,
+      variantId: null,
+    });
 
-        const artwork = locked[0];
-        if (!artwork) return { ok: false as const, reason: "NOT_FOUND" as const };
-
-        if (artwork.physicalLocation === "ON_LOAN") {
-          return { ok: false as const, reason: "ON_LOAN" as const };
-        }
-        if (artwork.status !== "AVAILABLE") {
-          return { ok: false as const, reason: "NOT_AVAILABLE" as const };
-        }
-        if (artwork.priceNpr === null) {
-          // Price on request captures an enquiry, never a direct purchase.
-          return { ok: false as const, reason: "PRICE_ON_REQUEST" as const };
-        }
-
-        // Sweep this artwork's expired holds before testing for a live one,
-        // so a lapsed cart never blocks a genuine buyer.
-        await tx.reservation.updateMany({
-          where: {
-            artworkId,
-            status: "ACTIVE",
-            expiresAt: { lt: new Date() },
-          },
-          data: { status: "EXPIRED" },
-        });
-
-        const existing = await tx.reservation.findFirst({
-          where: { artworkId, status: "ACTIVE", variantId: null },
-        });
-
-        if (existing) {
-          // The same cart returning to checkout extends its own hold rather
-          // than being told the piece is taken by itself.
-          if (existing.cartId === cartId) {
-            const extended = await tx.reservation.update({
-              where: { id: existing.id },
-              data: { expiresAt },
-            });
-            return {
-              ok: true as const,
-              reservationId: extended.id,
-              expiresAt: extended.expiresAt,
-            };
-          }
-          return { ok: false as const, reason: "ALREADY_RESERVED" as const };
-        }
-
-        const created = await tx.reservation.create({
-          data: { artworkId, cartId, status: "ACTIVE", expiresAt, quantity: 1 },
-        });
-
-        await tx.artwork.update({
-          where: { id: artworkId },
-          data: { status: "RESERVED" },
-        });
-
-        return {
-          ok: true as const,
-          reservationId: created.id,
-          expiresAt: created.expiresAt,
-        };
-      },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-    );
+    return {
+      ok: true,
+      reservationId: String(created._id),
+      expiresAt: created.expiresAt,
+    };
   } catch (error) {
-    // A unique-violation here means the partial index did its job: another
-    // transaction won the race. That is a correct outcome, not a fault.
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2002"
-    ) {
-      return { ok: false, reason: "ALREADY_RESERVED" };
-    }
+    // The index refused a second active hold. Put the artwork back, since we
+    // flipped it to RESERVED a moment ago and now cannot honour that.
+    await Artwork.updateOne(
+      { _id: artworkId, status: "RESERVED" },
+      { $set: { status: "AVAILABLE" } },
+    );
+
+    if (isDuplicateKey(error)) return { ok: false, reason: "ALREADY_RESERVED" };
     throw error;
   }
 }
 
 /** Releases a hold and returns the piece to stock. */
 export async function releaseReservation(reservationId: string): Promise<void> {
-  await prisma.$transaction(async (tx) => {
-    const reservation = await tx.reservation.findUnique({
-      where: { id: reservationId },
-    });
-    if (!reservation || reservation.status !== "ACTIVE") return;
+  await connectDb();
+  if (!Types.ObjectId.isValid(reservationId)) return;
 
-    await tx.reservation.update({
-      where: { id: reservationId },
-      data: { status: "RELEASED" },
-    });
+  const reservation = await Reservation.findOneAndUpdate(
+    { _id: reservationId, status: "ACTIVE" },
+    { $set: { status: "RELEASED" } },
+  );
 
-    // Only return the artwork to AVAILABLE if it is still merely RESERVED.
-    // If payment confirmed in the meantime it is SOLD, and releasing a stale
-    // hold must not undo that.
-    await tx.artwork.updateMany({
-      where: { id: reservation.artworkId, status: "RESERVED" },
-      data: { status: "AVAILABLE" },
-    });
-  });
+  if (!reservation) return;
+
+  // Only return it to AVAILABLE if it is still merely RESERVED. If payment
+  // confirmed meanwhile it is SOLD, and releasing a stale hold must not
+  // undo that.
+  await Artwork.updateOne(
+    { _id: reservation.artwork, status: "RESERVED" },
+    { $set: { status: "AVAILABLE" } },
+  );
 }
 
 /**
  * Sweeps every expired hold.
  *
- * Run on a schedule, never from a page render. Expiry that depends on
- * another visitor loading a page means a lapsed cart can hold a painting
- * indefinitely on a quiet day (proposal section 10.5, rule 3).
+ * Run on a schedule, never from a page render. Expiry that depends on another
+ * visitor loading a page means a lapsed cart can hold a painting indefinitely
+ * on a quiet day (proposal section 10.5, rule 3).
  */
 export async function sweepExpiredReservations(): Promise<number> {
-  const expired = await prisma.reservation.findMany({
-    where: { status: "ACTIVE", expiresAt: { lt: new Date() } },
-    select: { id: true, artworkId: true },
-  });
+  await connectDb();
+
+  const expired = await Reservation.find({
+    status: "ACTIVE",
+    expiresAt: { $lt: new Date() },
+  })
+    .select("_id artwork")
+    .lean();
 
   if (expired.length === 0) return 0;
 
-  await prisma.$transaction([
-    prisma.reservation.updateMany({
-      where: { id: { in: expired.map((r) => r.id) } },
-      data: { status: "EXPIRED" },
-    }),
-    prisma.artwork.updateMany({
-      where: {
-        id: { in: expired.map((r) => r.artworkId) },
-        status: "RESERVED",
-      },
-      data: { status: "AVAILABLE" },
-    }),
-  ]);
+  await Reservation.updateMany(
+    { _id: { $in: expired.map((r) => r._id) } },
+    { $set: { status: "EXPIRED" } },
+  );
+
+  await Artwork.updateMany(
+    { _id: { $in: expired.map((r) => r.artwork) }, status: "RESERVED" },
+    { $set: { status: "AVAILABLE" } },
+  );
 
   return expired.length;
 }
@@ -207,15 +206,18 @@ export async function confirmReservation(
   reservationId: string,
   orderId: string,
 ): Promise<void> {
-  await prisma.$transaction(async (tx) => {
-    const reservation = await tx.reservation.update({
-      where: { id: reservationId },
-      data: { status: "CONFIRMED", orderId },
-    });
+  await connectDb();
 
-    await tx.artwork.update({
-      where: { id: reservation.artworkId },
-      data: { status: "SOLD" },
-    });
-  });
+  const reservation = await Reservation.findOneAndUpdate(
+    { _id: reservationId },
+    { $set: { status: "CONFIRMED", order: orderId } },
+    { new: true },
+  );
+
+  if (!reservation) return;
+
+  await Artwork.updateOne(
+    { _id: reservation.artwork },
+    { $set: { status: "SOLD" } },
+  );
 }

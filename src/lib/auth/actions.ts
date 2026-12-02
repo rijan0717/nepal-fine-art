@@ -3,7 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { prisma } from "@/lib/db";
+import { connectDb, User } from "@/lib/db";
 import { hashPassword, verifyPassword, wasteTimeLikeAVerify } from "./password";
 import { createSession, destroySession, getCurrentUser } from "./session";
 
@@ -62,20 +62,19 @@ export async function registerAction(
 
   const { name, email, password } = parsed.data;
 
-  const existing = await prisma.user.findUnique({ where: { email } });
+  await connectDb();
+  const existing = await User.findOne({ email }).lean();
   if (existing) {
     // Deliberately the same wording as a failed login, so this form cannot be
     // used to discover which addresses are registered.
     return { error: "Could not create that account. Try signing in instead." };
   }
 
-  const user = await prisma.user.create({
-    data: {
-      name,
-      email,
-      passwordHash: await hashPassword(password),
-      role: "CUSTOMER",
-    },
+  const user = await User.create({
+    name,
+    email,
+    passwordHash: await hashPassword(password),
+    role: "CUSTOMER",
   });
 
   // TODO: send the verification email once the transactional email outbox
@@ -83,7 +82,12 @@ export async function registerAction(
   // but unverified, and emailVerifiedAt stays null.
 
   await createSession(
-    { id: user.id, email: user.email, name: user.name, role: user.role },
+    {
+      id: String(user._id),
+      email: user.email,
+      name: user.name,
+      role: user.role,
+    },
     await requestMeta(),
   );
 
@@ -104,7 +108,8 @@ export async function loginAction(
   }
 
   const { email, password } = parsed.data;
-  const user = await prisma.user.findUnique({ where: { email } });
+  await connectDb();
+  const user = await User.findOne({ email }).lean();
 
   if (!user || user.deletedAt) {
     // Spend comparable time to a real verify so the response time does not
@@ -118,7 +123,12 @@ export async function loginAction(
   }
 
   await createSession(
-    { id: user.id, email: user.email, name: user.name, role: user.role },
+    {
+      id: String(user._id),
+      email: user.email,
+      name: user.name,
+      role: user.role,
+    },
     await requestMeta(),
   );
 

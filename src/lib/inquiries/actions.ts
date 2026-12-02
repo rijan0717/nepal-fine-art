@@ -2,8 +2,7 @@
 
 import { headers } from "next/headers";
 import { z } from "zod";
-import { prisma } from "@/lib/db";
-import type { Locale } from "@/i18n/routing";
+import { connectDb, Inquiry, Waitlist } from "@/lib/db";
 
 /**
  * Lead capture: enquiries, offers, commissions and waitlists.
@@ -115,17 +114,16 @@ export async function submitInquiryAction(
 
   const data = parsed.data;
 
-  await prisma.inquiry.create({
-    data: {
-      type: data.type,
-      status: "NEW",
-      artworkId: data.artworkId || null,
-      name: data.name,
-      email: data.email,
-      phone: data.phone,
-      message: data.message,
-      offerNpr: data.offerNpr?.toString(),
-    },
+  await connectDb();
+  await Inquiry.create({
+    type: data.type,
+    status: "NEW",
+    artwork: data.artworkId || null,
+    name: data.name,
+    email: data.email,
+    phone: data.phone,
+    message: data.message,
+    offerNpr: data.offerNpr,
   });
 
   // TODO: notify the gallery through the transactional outbox once it exists
@@ -158,23 +156,19 @@ export async function joinWaitlistAction(
   // Signing up twice for the same thing is a no-op rather than an error. The
   // visitor's intent is already recorded, and telling them off for it serves
   // nobody.
-  const existing = await prisma.waitlist.findFirst({
-    where: {
-      email: address,
-      artworkId: artworkId || null,
-      themeId: themeId || null,
-    },
-  });
+  await connectDb();
 
-  if (!existing) {
-    await prisma.waitlist.create({
-      data: {
-        email: address,
-        artworkId: artworkId || null,
-        themeId: themeId || null,
-        locale: (locale as Locale) === "ne" ? "NE" : "EN",
-      },
+  // The unique index on (email, artwork, theme) makes a repeat signup a
+  // duplicate-key error rather than a second row, so it is simply ignored.
+  try {
+    await Waitlist.create({
+      email: address,
+      artwork: artworkId || null,
+      theme: themeId || null,
+      locale,
     });
+  } catch (error) {
+    if ((error as { code?: number }).code !== 11000) throw error;
   }
 
   return { ok: true };

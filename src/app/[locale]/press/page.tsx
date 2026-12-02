@@ -1,7 +1,8 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { prisma } from "@/lib/db";
+import { getArtist } from "@/lib/artist/queries";
 import { routing, type Locale } from "@/i18n/routing";
 import { localise } from "@/lib/content/localise";
 
@@ -17,9 +18,7 @@ export default async function PressPage({
   const l = locale as Locale;
   const t = await getTranslations("press");
 
-  const artist = await prisma.artist.findFirst({
-    include: { exhibitions: { orderBy: { startsAt: "desc" } } },
-  });
+  const artist = await getArtist();
   if (!artist) notFound();
 
   const bio = localise(artist, "bio", l);
@@ -52,7 +51,7 @@ export default async function PressPage({
                 <li key={e.id} className="border-b border-line py-3">
                   <span lang={title.lang} className="text-ink">{title.value}</span>
                   <span className="text-sm text-ink-faint ml-2">
-                    {[e.venue, e.startsAt?.getFullYear()].filter(Boolean).join(" · ")}
+                    {[e.venue, e.year].filter(Boolean).join(" · ")}
                   </span>
                 </li>
               );

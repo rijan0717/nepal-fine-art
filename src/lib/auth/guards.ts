@@ -1,7 +1,6 @@
 import "server-only";
 import { notFound } from "next/navigation";
-import { getCurrentUser, type SessionUser } from "./session";
-import type { Role } from "@/generated/prisma/client";
+import { getCurrentUser, type Role, type SessionUser } from "./session";
 
 /**
  * Role hierarchy (proposal section 5.3).

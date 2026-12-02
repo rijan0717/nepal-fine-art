@@ -1,7 +1,8 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from "next/link";
-import { prisma } from "@/lib/db";
+import { connectDb, Artwork } from "@/lib/db";
 import { requireRole } from "@/lib/auth/guards";
-import type { ArtworkStatus } from "@/generated/prisma/client";
+import type { ArtworkStatus } from "@/lib/orders/types";
 
 export const metadata = { title: "Artworks", robots: { index: false } };
 
@@ -24,28 +25,26 @@ export default async function AdminArtworksPage({
   searchParams: Promise<{ status?: string; missing?: string; q?: string }>;
 }) {
   await requireRole("TRANSLATOR");
+  await connectDb();
   const { status, missing, q } = await searchParams;
 
-  const artworks = await prisma.artwork.findMany({
-    where: {
-      deletedAt: null,
-      ...(status ? { status: status as ArtworkStatus } : {}),
-      ...(missing === "ne"
-        ? { OR: [{ titleNe: null }, { storyNe: null }] }
-        : {}),
-      ...(q
-        ? {
-            OR: [
-              { titleEn: { contains: q, mode: "insensitive" as const } },
-              { titleNe: { contains: q } },
-            ],
-          }
-        : {}),
-    },
-    include: { category: true, themes: { include: { theme: true } } },
-    orderBy: { updatedAt: "desc" },
-    take: 100,
-  });
+  const artworks: any[] = await Artwork.find({
+    deletedAt: null,
+    ...(status ? { status: status as ArtworkStatus } : {}),
+    ...(missing === "ne" ? { $or: [{ titleNe: null }, { storyNe: null }] } : {}),
+    ...(q
+      ? {
+          $or: [
+            { titleEn: { $regex: q, $options: "i" } },
+            { titleNe: { $regex: q } },
+          ],
+        }
+      : {}),
+  })
+    .populate("category", "nameEn")
+    .sort({ updatedAt: -1 })
+    .limit(100)
+    .lean();
 
   return (
     <div>
@@ -108,11 +107,11 @@ export default async function AdminArtworksPage({
               </tr>
             </thead>
             <tbody>
-              {artworks.map((a) => (
-                <tr key={a.id} className="border-b border-line last:border-0">
+              {artworks.map((a: any) => (
+                <tr key={String(a._id)} className="border-b border-line last:border-0">
                   <td className="px-4 py-3">
                     <Link
-                      href={`/admin/artworks/${a.id}`}
+                      href={`/admin/artworks/${String(a._id)}`}
                       className="text-ink hover:underline underline-offset-4"
                     >
                       {a.titleEn}
@@ -146,7 +145,7 @@ export default async function AdminArtworksPage({
                   <td className="px-4 py-3 text-ink-muted text-xs">{a.type}</td>
                   <td className="px-4 py-3 text-right">
                     <Link
-                      href={`/admin/artworks/${a.id}`}
+                      href={`/admin/artworks/${String(a._id)}`}
                       className="text-xs text-ink-muted hover:text-ink underline underline-offset-4"
                     >
                       Edit

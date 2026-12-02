@@ -1,9 +1,11 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { prisma } from "@/lib/db";
+import { connectDb, Order } from "@/lib/db";
 import { requireRole } from "@/lib/auth/guards";
 import { advanceOrderAction } from "@/lib/orders/actions";
 import { STATUS_LABEL, nextStatuses } from "@/lib/orders/state-machine";
+import type { OrderStatus } from "@/lib/orders/types";
 import { OrderStatusForm } from "@/components/admin/order-status-form";
 
 export const metadata = { title: "Order", robots: { index: false } };
@@ -16,21 +18,13 @@ export default async function AdminOrderPage({
   await requireRole("ADMIN");
   const { id } = await params;
 
-  const order = await prisma.order.findUnique({
-    where: { id },
-    include: {
-      items: { include: { artwork: true } },
-      payments: { orderBy: { createdAt: "desc" } },
-      statusEvents: { orderBy: { createdAt: "desc" } },
-      shippingAddress: true,
-      user: true,
-    },
-  });
+  await connectDb();
+  const order: any = await Order.findById(id).populate("user", "email").lean();
 
   if (!order) notFound();
 
-  const advance = advanceOrderAction.bind(null, order.id);
-  const allowed = nextStatuses(order.status);
+  const advance = advanceOrderAction.bind(null, String(order._id));
+  const allowed = nextStatuses(order.status as OrderStatus);
 
   return (
     <div>
@@ -45,8 +39,8 @@ export default async function AdminOrderPage({
         <div>
           <h1 className="text-3xl text-ink tabular-nums mb-1">{order.orderNo}</h1>
           <p className="text-sm text-ink-muted">
-            {STATUS_LABEL[order.status]} · {order.paymentStatus} · placed{" "}
-            {order.placedAt.toLocaleDateString("en-GB")}
+            {STATUS_LABEL[order.status as OrderStatus]} · {order.paymentStatus} · placed{" "}
+            {new Date(order.placedAt).toLocaleDateString("en-GB")}
           </p>
         </div>
         <p className="text-2xl text-ink tabular-nums">
@@ -61,9 +55,9 @@ export default async function AdminOrderPage({
               Items
             </h2>
             <ul>
-              {order.items.map((item) => (
+              {(order.items ?? []).map((item: any) => (
                 <li
-                  key={item.id}
+                  key={String(item._id)}
                   className="px-5 py-4 border-b border-line last:border-0 flex justify-between gap-4"
                 >
                   <div>
@@ -91,20 +85,20 @@ export default async function AdminOrderPage({
             <h2 className="px-5 py-3 border-b border-line text-sm font-medium text-ink">
               Timeline
             </h2>
-            {order.statusEvents.length === 0 ? (
+            {(order.statusEvents ?? []).length === 0 ? (
               <p className="px-5 py-4 text-sm text-ink-muted">
                 No changes recorded yet.
               </p>
             ) : (
               <ol>
-                {order.statusEvents.map((e) => (
+                {[...(order.statusEvents ?? [])].reverse().map((e: any) => (
                   <li
-                    key={e.id}
+                    key={String(e._id)}
                     className="px-5 py-3 border-b border-line last:border-0 flex justify-between gap-4 text-sm"
                   >
-                    <span className="text-ink">{STATUS_LABEL[e.status]}</span>
+                    <span className="text-ink">{STATUS_LABEL[e.status as OrderStatus]}</span>
                     <span className="text-ink-faint">
-                      {e.createdAt.toLocaleString("en-GB")}
+                      {new Date(e.createdAt).toLocaleString("en-GB")}
                     </span>
                   </li>
                 ))}
@@ -116,7 +110,7 @@ export default async function AdminOrderPage({
         <div className="space-y-8">
           <OrderStatusForm
             action={advance}
-            current={order.status}
+            current={order.status as OrderStatus}
             allowed={allowed}
             courier={order.courier}
             trackingNo={order.trackingNo}

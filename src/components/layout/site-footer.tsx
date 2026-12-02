@@ -1,5 +1,20 @@
+import { cacheLife } from "next/cache";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+
+/**
+ * The copyright year, cached.
+ *
+ * `new Date()` read directly during a render is an unstable value: it changes
+ * between renders, so Next refuses to prerender the page containing it. The
+ * year is not worth making every page dynamic for, so it is cached and
+ * refreshed daily instead.
+ */
+async function currentYear(): Promise<number> {
+  "use cache";
+  cacheLife("days");
+  return new Date().getFullYear();
+}
 
 /**
  * Site footer.
@@ -12,7 +27,7 @@ import { Link } from "@/i18n/navigation";
 export async function SiteFooter() {
   const nav = await getTranslations("nav");
   const site = await getTranslations("site");
-  const year = new Date().getFullYear();
+  const year = await currentYear();
 
   const columns = [
     {

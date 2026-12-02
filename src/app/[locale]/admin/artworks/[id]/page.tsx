@@ -1,5 +1,6 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { notFound } from "next/navigation";
-import { prisma } from "@/lib/db";
+import { connectDb, Artwork, Category, Place, Theme } from "@/lib/db";
 import { requireRole } from "@/lib/auth/guards";
 import {
   updateArtworkAction,
@@ -17,20 +18,19 @@ export default async function EditArtworkPage({
   const user = await requireRole("TRANSLATOR");
   const { id } = await params;
 
+  await connectDb();
   const [artwork, categories, places, themes] = await Promise.all([
-    prisma.artwork.findUnique({
-      where: { id },
-      include: { themes: true },
-    }),
-    prisma.category.findMany({ orderBy: { position: "asc" } }),
-    prisma.place.findMany({ orderBy: { nameEn: "asc" } }),
-    prisma.theme.findMany({ orderBy: { position: "asc" } }),
+    Artwork.findById(id).lean() as Promise<any>,
+    Category.find().sort({ position: 1 }).lean(),
+    Place.find().sort({ nameEn: 1 }).lean(),
+    Theme.find().sort({ position: 1 }).lean(),
   ]);
 
   if (!artwork) notFound();
 
-  const update = updateArtworkAction.bind(null, artwork.id);
-  const remove = deleteArtworkAction.bind(null, artwork.id);
+  const artworkId = String(artwork._id);
+  const update = updateArtworkAction.bind(null, artworkId);
+  const remove = deleteArtworkAction.bind(null, artworkId);
 
   return (
     <div>
@@ -39,7 +39,7 @@ export default async function EditArtworkPage({
           <h1 className="text-3xl text-ink mb-1">{artwork.titleEn}</h1>
           <p className="text-sm text-ink-muted">
             {artwork.status} · {artwork.type} · last updated{" "}
-            {artwork.updatedAt.toLocaleDateString("en-GB")}
+            {new Date(artwork.updatedAt).toLocaleDateString("en-GB")}
           </p>
         </div>
 
@@ -58,9 +58,9 @@ export default async function EditArtworkPage({
       <ArtworkForm
         action={update}
         submitLabel="Save changes"
-        categories={categories.map((c) => ({ id: c.id, label: c.nameEn }))}
-        places={places.map((p) => ({ id: p.id, label: p.nameEn }))}
-        themes={themes.map((t) => ({ id: t.id, label: t.nameEn }))}
+        categories={categories.map((c) => ({ id: String(c._id), label: c.nameEn }))}
+        places={places.map((p) => ({ id: String(p._id), label: p.nameEn }))}
+        themes={themes.map((t) => ({ id: String(t._id), label: t.nameEn }))}
         defaults={{
           titleEn: artwork.titleEn,
           titleNe: artwork.titleNe,
@@ -69,15 +69,15 @@ export default async function EditArtworkPage({
           type: artwork.type,
           status: artwork.status,
           physicalLocation: artwork.physicalLocation,
-          categoryId: artwork.categoryId,
-          placeId: artwork.placeId,
-          themeIds: artwork.themes.map((t) => t.themeId),
+          categoryId: artwork.category ? String(artwork.category) : null,
+          placeId: artwork.place ? String(artwork.place) : null,
+          themeIds: (artwork.themes ?? []).map((t: any) => String(t)),
           mediumEn: artwork.mediumEn,
           mediumNe: artwork.mediumNe,
           widthCm: artwork.widthCm,
           heightCm: artwork.heightCm,
           year: artwork.year,
-          priceNpr: artwork.priceNpr?.toString() ?? null,
+          priceNpr: artwork.priceNpr != null ? String(artwork.priceNpr) : null,
           quantity: artwork.quantity,
           seoTitleEn: artwork.seoTitleEn,
           seoTitleNe: artwork.seoTitleNe,

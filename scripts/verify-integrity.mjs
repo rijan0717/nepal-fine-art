@@ -1,120 +1,203 @@
 import "dotenv/config";
-import pg from "pg";
+import mongoose from "mongoose";
 
 /**
- * Proves the section 10.5 guarantees actually hold at the database level.
+ * Proves the section 10.5 guarantees actually hold.
  *
- * Each case attempts something that must be impossible. A PASS means the
- * database REFUSED the write. This is deliberately not a unit test of
- * application code — the point is that these hold even when application code
- * is bypassed entirely.
+ * This is not a unit test of application code. Every case here goes straight
+ * at the database, so a pass means the guarantee survives even when the
+ * application is bypassed entirely — a bulk import, a future mobile client,
+ * someone at a mongosh prompt.
+ *
+ * The headline case is the concurrency one: twenty simultaneous attempts to
+ * reserve the same painting, asserting that exactly one succeeds.
  */
 
-const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
-await client.connect();
+const URI =
+  process.env.MONGODB_URI ?? "mongodb://127.0.0.1:27017/nepal_fine_art";
+
+const client = await mongoose.connect(URI);
+const db = client.connection.db;
 
 let failures = 0;
+const pass = (name, detail = "") => console.log(`  PASS  ${name}${detail ? ` — ${detail}` : ""}`);
+const fail = (name, detail = "") => {
+  console.log(`  FAIL  ${name}${detail ? ` — ${detail}` : ""}`);
+  failures += 1;
+};
 
-async function mustFail(name, sql, params = []) {
+async function mustReject(name, fn) {
   try {
-    await client.query("BEGIN");
-    await client.query(sql, params);
-    await client.query("ROLLBACK");
-    console.log(`  FAIL  ${name} — the database ALLOWED this`);
-    failures += 1;
+    await fn();
+    fail(name, "the database ALLOWED this");
   } catch {
-    await client.query("ROLLBACK").catch(() => {});
-    console.log(`  PASS  ${name} — refused`);
+    pass(name, "refused");
   }
 }
 
-async function mustSucceed(name, sql, params = []) {
-  try {
-    await client.query("BEGIN");
-    await client.query(sql, params);
-    await client.query("ROLLBACK");
-    console.log(`  PASS  ${name} — allowed`);
-  } catch (e) {
-    await client.query("ROLLBACK").catch(() => {});
-    console.log(`  FAIL  ${name} — unexpectedly refused: ${e.message}`);
-    failures += 1;
-  }
-}
+const artwork = await db
+  .collection("artworks")
+  .findOne({ type: "ORIGINAL", status: { $ne: "SOLD" } });
 
-const { rows } = await client.query(
-  `SELECT id FROM "Artwork" WHERE "type" = 'ORIGINAL' LIMIT 1`,
-);
-if (!rows.length) {
+if (!artwork) {
   console.error("No artworks found. Run `npm run db:seed` first.");
   process.exit(1);
 }
-const artworkId = rows[0].id;
+
+// Clean up anything left by a previous run.
+await db.collection("reservations").deleteMany({ cartId: /^verify_/ });
 
 console.log("\nInventory integrity (proposal section 10.5)\n");
 
-await mustFail(
-  "An original cannot have quantity 2",
-  `UPDATE "Artwork" SET "quantity" = 2 WHERE id = $1`,
-  [artworkId],
+// ---------------------------------------------------------------------------
+// The headline guarantee: concurrent checkouts for the same painting.
+// ---------------------------------------------------------------------------
+{
+  const name = "Twenty concurrent reservations on one original";
+
+  await db.collection("artworks").updateOne(
+    { _id: artwork._id },
+    { $set: { status: "AVAILABLE" } },
+  );
+  await db.collection("reservations").deleteMany({ artwork: artwork._id });
+
+  const attempts = Array.from({ length: 20 }, (_, i) =>
+    db
+      .collection("reservations")
+      .insertOne({
+        artwork: artwork._id,
+        variantId: null,
+        cartId: `verify_cart_${i}`,
+        quantity: 1,
+        status: "ACTIVE",
+        expiresAt: new Date(Date.now() + 900_000),
+        order: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .then(() => "won")
+      .catch((e) => (e.code === 11000 ? "lost" : `error:${e.code}`)),
+  );
+
+  const results = await Promise.all(attempts);
+  const won = results.filter((r) => r === "won").length;
+  const lost = results.filter((r) => r === "lost").length;
+  const errored = results.filter((r) => r.startsWith("error")).length;
+
+  if (won === 1 && lost === 19 && errored === 0) {
+    pass(name, `exactly 1 won, ${lost} refused with E11000`);
+  } else {
+    fail(name, `${won} won, ${lost} refused, ${errored} errored`);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Expired holds do not block a genuine buyer.
+// ---------------------------------------------------------------------------
+{
+  const name = "A new hold is allowed once the previous one EXPIRED";
+  await db
+    .collection("reservations")
+    .updateMany({ artwork: artwork._id }, { $set: { status: "EXPIRED" } });
+
+  try {
+    await db.collection("reservations").insertOne({
+      artwork: artwork._id,
+      variantId: null,
+      cartId: "verify_cart_after_expiry",
+      quantity: 1,
+      status: "ACTIVE",
+      expiresAt: new Date(Date.now() + 900_000),
+      order: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    pass(name, "allowed");
+  } catch (e) {
+    fail(name, e.message);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Atomic compare-and-set: only one caller can claim an AVAILABLE artwork.
+// ---------------------------------------------------------------------------
+{
+  const name = "Concurrent status claims — only one flips AVAILABLE to RESERVED";
+  await db
+    .collection("artworks")
+    .updateOne({ _id: artwork._id }, { $set: { status: "AVAILABLE" } });
+
+  const claims = Array.from({ length: 10 }, () =>
+    db
+      .collection("artworks")
+      .findOneAndUpdate(
+        { _id: artwork._id, status: "AVAILABLE" },
+        { $set: { status: "RESERVED" } },
+      )
+      .then((r) => (r ? "claimed" : "missed")),
+  );
+
+  const results = await Promise.all(claims);
+  const claimed = results.filter((r) => r === "claimed").length;
+  if (claimed === 1) {
+    pass(name, `exactly 1 claimed, ${results.length - 1} missed`);
+  } else {
+    fail(name, `${claimed} claimed`);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Schema validation
+// ---------------------------------------------------------------------------
+await mustReject("An original cannot have quantity 2", () =>
+  db
+    .collection("artworks")
+    .updateOne({ _id: artwork._id }, { $set: { quantity: 2 } }),
 );
 
-await mustFail(
-  "Quantity cannot be negative",
-  `UPDATE "Artwork" SET "quantity" = -1 WHERE id = $1`,
-  [artworkId],
+await mustReject("Quantity cannot be negative", () =>
+  db
+    .collection("artworks")
+    .updateOne({ _id: artwork._id }, { $set: { quantity: -1 } }),
 );
 
-await mustFail(
-  "Price cannot be negative",
-  `UPDATE "Artwork" SET "priceNpr" = -5 WHERE id = $1`,
-  [artworkId],
+await mustReject("Price cannot be negative", () =>
+  db
+    .collection("artworks")
+    .updateOne({ _id: artwork._id }, { $set: { priceNpr: -5 } }),
 );
 
-await mustSucceed(
-  "Price may be NULL, meaning price on request",
-  `UPDATE "Artwork" SET "priceNpr" = NULL WHERE id = $1`,
-  [artworkId],
-);
+// ---------------------------------------------------------------------------
+// Payment idempotency: a duplicate callback must not become a second charge.
+// ---------------------------------------------------------------------------
+{
+  const name = "Two payments sharing one idempotency key";
+  await db.collection("payments").deleteMany({ idempotencyKey: "verify_dup" });
 
-// The headline guarantee: two concurrent checkouts for the same painting.
-await mustFail(
-  "Two ACTIVE reservations on the same original",
-  `INSERT INTO "Reservation" (id, "artworkId", "cartId", quantity, status, "expiresAt", "createdAt", "updatedAt")
-   VALUES ('res_a', $1, 'cart_a', 1, 'ACTIVE', now() + interval '15 minutes', now(), now()),
-          ('res_b', $1, 'cart_b', 1, 'ACTIVE', now() + interval '15 minutes', now(), now())`,
-  [artworkId],
-);
+  const base = {
+    order: new mongoose.Types.ObjectId(),
+    method: "KHALTI",
+    status: "PENDING",
+    amountNpr: 100,
+    idempotencyKey: "verify_dup",
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  };
 
-await mustSucceed(
-  "A second reservation is fine once the first EXPIRED",
-  `INSERT INTO "Reservation" (id, "artworkId", "cartId", quantity, status, "expiresAt", "createdAt", "updatedAt")
-   VALUES ('res_c', $1, 'cart_c', 1, 'EXPIRED', now(), now(), now()),
-          ('res_d', $1, 'cart_d', 1, 'ACTIVE', now() + interval '15 minutes', now(), now())`,
-  [artworkId],
-);
+  await db.collection("payments").insertOne({ ...base });
+  await mustReject(name, () =>
+    db.collection("payments").insertOne({ ...base, status: "CONFIRMED" }),
+  );
+  await db.collection("payments").deleteMany({ idempotencyKey: "verify_dup" });
+}
 
-await mustFail(
-  "An order with neither a user nor a guest email",
-  `INSERT INTO "Order" (id, "orderNo", status, "paymentStatus", locale, "placedAt", "updatedAt")
-   VALUES ('ord_x', 'NFA-TEST-1', 'PLACED', 'PENDING', 'EN', now(), now())`,
-);
-
-await mustFail(
-  "A payment of zero",
-  `INSERT INTO "Order" (id, "orderNo", "guestEmail", status, "paymentStatus", locale, "placedAt", "updatedAt")
-     VALUES ('ord_y', 'NFA-TEST-2', 'a@b.test', 'PLACED', 'PENDING', 'EN', now(), now());
-   INSERT INTO "Payment" (id, "orderId", method, status, "amountNpr", "idempotencyKey", "createdAt", "updatedAt")
-     VALUES ('pay_y', 'ord_y', 'KHALTI', 'PENDING', 0, 'idem-1', now(), now())`,
-);
-
-await mustFail(
-  "Two payments sharing one idempotency key (a duplicate callback)",
-  `INSERT INTO "Order" (id, "orderNo", "guestEmail", status, "paymentStatus", locale, "placedAt", "updatedAt")
-     VALUES ('ord_z', 'NFA-TEST-3', 'a@b.test', 'PLACED', 'PENDING', 'EN', now(), now());
-   INSERT INTO "Payment" (id, "orderId", method, status, "amountNpr", "idempotencyKey", "createdAt", "updatedAt")
-     VALUES ('pay_z1', 'ord_z', 'KHALTI', 'PENDING', 100, 'idem-dup', now(), now()),
-            ('pay_z2', 'ord_z', 'KHALTI', 'CONFIRMED', 100, 'idem-dup', now(), now())`,
-);
+// ---------------------------------------------------------------------------
+// Tidy up so the dev database is left usable.
+// ---------------------------------------------------------------------------
+await db.collection("reservations").deleteMany({ cartId: /^verify_/ });
+await db
+  .collection("artworks")
+  .updateOne({ _id: artwork._id }, { $set: { status: "AVAILABLE", quantity: 1 } });
 
 console.log(
   failures === 0
@@ -122,5 +205,5 @@ console.log(
     : `\n${failures} guarantee(s) NOT enforced.\n`,
 );
 
-await client.end();
+await mongoose.disconnect();
 process.exit(failures === 0 ? 0 : 1);

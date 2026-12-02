@@ -3,7 +3,7 @@
 import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { prisma } from "@/lib/db";
+import { connectDb, Artist, Artwork, AuditLog } from "@/lib/db";
 import { requireRole } from "@/lib/auth/guards";
 import { artworkSchema, deriveSizeBand, slugify } from "./schema";
 import { ARTWORKS_TAG } from "./queries";
@@ -22,15 +22,13 @@ async function audit(
   before: unknown,
   after: unknown,
 ) {
-  await prisma.auditLog.create({
-    data: {
-      actorId,
-      action,
-      entityType: "Artwork",
-      entityId,
-      before: before === undefined ? undefined : JSON.parse(JSON.stringify(before)),
-      after: after === undefined ? undefined : JSON.parse(JSON.stringify(after)),
-    },
+  await AuditLog.create({
+    actor: actorId,
+    action,
+    entityType: "Artwork",
+    entityId,
+    before: before === undefined ? undefined : JSON.parse(JSON.stringify(before)),
+    after: after === undefined ? undefined : JSON.parse(JSON.stringify(after)),
   });
 }
 
@@ -43,10 +41,12 @@ async function uniqueSlug(
   let candidate = base || "artwork";
   let n = 1;
   for (;;) {
-    const clash = await prisma.artwork.findFirst({
-      where: { [field]: candidate, ...(excludeId ? { NOT: { id: excludeId } } : {}) },
-      select: { id: true },
-    });
+    const clash = await Artwork.findOne({
+      [field]: candidate,
+      ...(excludeId ? { _id: { $ne: excludeId } } : {}),
+    })
+      .select("_id")
+      .lean();
     if (!clash) return candidate;
     n += 1;
     candidate = `${base}-${n}`;
@@ -93,56 +93,51 @@ export async function createArtworkAction(
   }
   const v = parsed.data;
 
-  const artist = await prisma.artist.findFirst({ select: { id: true } });
+  await connectDb();
+
+  const artist = await Artist.findOne().select("_id").lean();
   if (!artist) {
     return { error: "No artist exists yet. Seed the database first." };
   }
 
   const slugEn = await uniqueSlug(v.slugEn || slugify(v.titleEn), "slugEn");
-  const slugNe = await uniqueSlug(
-    v.slugNe || slugify(v.titleEn),
-    "slugNe",
-  );
+  const slugNe = await uniqueSlug(v.slugNe || slugify(v.titleEn), "slugNe");
 
-  const created = await prisma.artwork.create({
-    data: {
-      titleEn: v.titleEn,
-      titleNe: v.titleNe,
-      slugEn,
-      slugNe,
-      storyEn: v.storyEn,
-      storyNe: v.storyNe,
-      artistId: artist.id,
-      categoryId: v.categoryId || null,
-      placeId: v.placeId || null,
-      type: v.type,
-      status: v.status,
-      physicalLocation: v.physicalLocation,
-      mediumEn: v.mediumEn,
-      mediumNe: v.mediumNe,
-      widthCm: v.widthCm,
-      heightCm: v.heightCm,
-      year: v.year,
-      priceNpr: v.priceNpr?.toString(),
-      // An original is always one of a kind, whatever the form submitted.
-      quantity: v.type === "ORIGINAL" ? 1 : (v.quantity ?? 0),
-      sizeBand: deriveSizeBand(v.widthCm, v.heightCm),
-      seoTitleEn: v.seoTitleEn,
-      seoTitleNe: v.seoTitleNe,
-      seoDescEn: v.seoDescEn,
-      seoDescNe: v.seoDescNe,
-      publishedAt: v.status === "DRAFT" ? null : new Date(),
-      themes: {
-        create: v.themeIds.map((themeId, position) => ({ themeId, position })),
-      },
-    },
+  const created = await Artwork.create({
+    titleEn: v.titleEn,
+    titleNe: v.titleNe,
+    slugEn,
+    slugNe,
+    storyEn: v.storyEn,
+    storyNe: v.storyNe,
+    artist: artist._id,
+    category: v.categoryId || null,
+    place: v.placeId || null,
+    themes: v.themeIds,
+    type: v.type,
+    status: v.status,
+    physicalLocation: v.physicalLocation,
+    mediumEn: v.mediumEn,
+    mediumNe: v.mediumNe,
+    widthCm: v.widthCm,
+    heightCm: v.heightCm,
+    year: v.year,
+    priceNpr: v.priceNpr ?? null,
+    // An original is always one of a kind, whatever the form submitted.
+    quantity: v.type === "ORIGINAL" ? 1 : (v.quantity ?? 0),
+    sizeBand: deriveSizeBand(v.widthCm, v.heightCm),
+    seoTitleEn: v.seoTitleEn,
+    seoTitleNe: v.seoTitleNe,
+    seoDescEn: v.seoDescEn,
+    seoDescNe: v.seoDescNe,
+    publishedAt: v.status === "DRAFT" ? null : new Date(),
   });
 
-  await audit(user.id, "artwork.create", created.id, undefined, created);
+  await audit(user.id, "artwork.create", String(created._id), undefined, created);
 
   updateTag(ARTWORKS_TAG);
   revalidatePath("/admin/artworks");
-  redirect(`/admin/artworks/${created.id}`);
+  redirect(`/admin/artworks/${String(created._id)}`);
 }
 
 export async function updateArtworkAction(
@@ -158,10 +153,9 @@ export async function updateArtworkAction(
   }
   const v = parsed.data;
 
-  const before = await prisma.artwork.findUnique({
-    where: { id },
-    include: { themes: true },
-  });
+  await connectDb();
+
+  const before = await Artwork.findById(id).lean();
   if (!before) return { error: "That artwork no longer exists." };
 
   // A sold original must not be edited back into availability by a form post.
@@ -173,11 +167,10 @@ export async function updateArtworkAction(
     };
   }
 
-  const updated = await prisma.$transaction(async (tx) => {
-    await tx.artworkTheme.deleteMany({ where: { artworkId: id } });
-    return tx.artwork.update({
-      where: { id },
-      data: {
+  const updated = await Artwork.findByIdAndUpdate(
+    id,
+    {
+      $set: {
         titleEn: v.titleEn,
         titleNe: v.titleNe,
         slugEn: v.slugEn
@@ -188,17 +181,18 @@ export async function updateArtworkAction(
           : before.slugNe,
         storyEn: v.storyEn,
         storyNe: v.storyNe,
-        categoryId: v.categoryId || null,
-        placeId: v.placeId || null,
+        category: v.categoryId || null,
+        place: v.placeId || null,
+        themes: v.themeIds,
         type: v.type,
         status: v.status,
         physicalLocation: v.physicalLocation,
         mediumEn: v.mediumEn,
-      mediumNe: v.mediumNe,
+        mediumNe: v.mediumNe,
         widthCm: v.widthCm,
         heightCm: v.heightCm,
         year: v.year,
-        priceNpr: v.priceNpr?.toString() ?? null,
+        priceNpr: v.priceNpr ?? null,
         quantity: v.type === "ORIGINAL" ? 1 : (v.quantity ?? 0),
         sizeBand: deriveSizeBand(v.widthCm, v.heightCm),
         seoTitleEn: v.seoTitleEn,
@@ -207,15 +201,12 @@ export async function updateArtworkAction(
         seoDescNe: v.seoDescNe,
         publishedAt:
           v.status === "DRAFT" ? null : (before.publishedAt ?? new Date()),
-        themes: {
-          create: v.themeIds.map((themeId, position) => ({
-            themeId,
-            position,
-          })),
-        },
       },
-    });
-  });
+    },
+    // Mongoose skips schema validators on update unless asked, and those are
+    // part of what keeps an original at quantity 1.
+    { new: true, runValidators: true },
+  );
 
   await audit(user.id, "artwork.update", id, before, updated);
 
@@ -226,20 +217,21 @@ export async function updateArtworkAction(
 }
 
 /**
- * Soft delete. Nothing is removed from the database: a sold piece is part of
- * the order history and the sold archive keeps its search rankings
- * (proposal section 5.1).
+ * Soft delete. Nothing is removed: a sold piece is part of the order history
+ * and the sold archive keeps its search rankings (proposal section 5.1).
  */
 export async function deleteArtworkAction(id: string): Promise<void> {
   const user = await requireRole("ADMIN");
+  await connectDb();
 
-  const before = await prisma.artwork.findUnique({ where: { id } });
+  const before = await Artwork.findById(id).lean();
   if (!before) return;
 
-  const after = await prisma.artwork.update({
-    where: { id },
-    data: { deletedAt: new Date(), status: "ARCHIVED", publishedAt: null },
-  });
+  const after = await Artwork.findByIdAndUpdate(
+    id,
+    { $set: { deletedAt: new Date(), status: "ARCHIVED", publishedAt: null } },
+    { new: true },
+  );
 
   await audit(user.id, "artwork.delete", id, before, after);
 
@@ -250,16 +242,19 @@ export async function deleteArtworkAction(id: string): Promise<void> {
 
 export async function restoreArtworkAction(id: string): Promise<void> {
   const user = await requireRole("ADMIN");
+  await connectDb();
 
-  const before = await prisma.artwork.findUnique({ where: { id } });
+  const before = await Artwork.findById(id).lean();
   if (!before) return;
 
-  const after = await prisma.artwork.update({
-    where: { id },
-    data: { deletedAt: null, status: "DRAFT" },
-  });
+  const after = await Artwork.findByIdAndUpdate(
+    id,
+    { $set: { deletedAt: null, status: "DRAFT" } },
+    { new: true },
+  );
 
   await audit(user.id, "artwork.restore", id, before, after);
+
   updateTag(ARTWORKS_TAG);
   revalidatePath("/admin/artworks");
 }
