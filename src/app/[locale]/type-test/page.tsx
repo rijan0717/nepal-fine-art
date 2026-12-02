@@ -1,3 +1,7 @@
+import { notFound } from "next/navigation";
+import { hasLocale } from "next-intl";
+import { setRequestLocale } from "next-intl/server";
+import { routing } from "@/i18n/routing";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -152,9 +156,17 @@ function Column({ locale }: { locale: Locale }) {
   );
 }
 
-export default function TypeTestPage() {
+export default async function TypeTestPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+  if (!hasLocale(routing.locales, locale)) notFound();
+  setRequestLocale(locale);
+
   return (
-    <main className="mx-auto max-w-6xl px-4 py-14">
+    <div className="mx-auto max-w-6xl px-4 py-14">
       <div className="mb-12 border-b border-line pb-6">
         <h1 className="text-4xl text-ink mb-2">Bilingual type specimen</h1>
         <p className="font-body text-ink-muted max-w-prose">
@@ -173,6 +185,6 @@ export default function TypeTestPage() {
         <Column locale="en" />
         <Column locale="ne" />
       </div>
-    </main>
+    </div>
   );
 }

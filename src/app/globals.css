@@ -41,12 +41,10 @@
   --color-sold: #8a8279;
   --color-danger: #b3261e;
 
-  /* Type families. The Devanagari stacks list the Nepali face FIRST so that a
-     Nepali glyph never falls back to a Latin face that has no coverage. */
+  /* Latin type families. These live in @theme so that `font-display` and
+     `font-body` exist as utility classes. */
   --font-display: var(--font-display-latin), Georgia, serif;
   --font-body: var(--font-body-latin), system-ui, sans-serif;
-  --font-display-ne: var(--font-display-devanagari), var(--font-display-latin), serif;
-  --font-body-ne: var(--font-body-devanagari), var(--font-body-latin), sans-serif;
 
   /* Type scale — a 1.25 ratio, held deliberately short. A gallery needs few
      sizes, used consistently. */
@@ -76,9 +74,27 @@
    title sitting inside an otherwise English page.
 --------------------------------------------------------------------------- */
 
+/* Declared OUTSIDE @theme, deliberately.
+
+   Tailwind v4 emits only the @theme variables that some generated utility
+   actually references. A variable consumed from hand-written CSS — as these
+   are, by the :lang(ne) block below — is tree-shaken out of any page that
+   happens not to use a matching utility class, and the type then silently
+   falls back to the browser's default serif. Declaring them here puts them
+   outside that optimisation entirely.
+
+   The stacks reference the next/font variables directly rather than the
+   @theme aliases, for the same reason: next/font sets those on <html>, so
+   they are always present.
+
+   The Devanagari face is listed FIRST so a Nepali glyph never lands on a
+   Latin face that has no coverage for it. */
 :root {
   --leading-display: 1.1;
   --leading-body: 1.6;
+
+  --font-display-ne: var(--font-display-devanagari), var(--font-display-latin), serif;
+  --font-body-ne: var(--font-body-devanagari), var(--font-body-latin), sans-serif;
 }
 
 /* These rules are deliberately UNLAYERED so they win against Tailwind's
@@ -113,17 +129,17 @@
    Base
 --------------------------------------------------------------------------- */
 
+/* Surface, ink and the Latin body face are applied as utility classes on
+   <body> in the layout (`bg-paper text-ink font-body`), which guarantees
+   Tailwind emits those tokens. Only script-level concerns live here. */
 body {
-  background: var(--color-paper);
-  color: var(--color-ink);
-  font-family: var(--font-body);
   line-height: var(--leading-body);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
 h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-display);
+  font-family: var(--font-display-latin), Georgia, serif;
   line-height: var(--leading-display);
   font-weight: 500;
   text-wrap: balance;

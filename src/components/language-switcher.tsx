@@ -1,0 +1,72 @@
+"use client";
+
+import { useParams } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
+import { usePathname, useRouter } from "@/i18n/navigation";
+import { locales, localeNames, localeTags, type Locale } from "@/i18n/routing";
+
+/**
+ * Switches language while staying on the equivalent page.
+ *
+ * `usePathname` from @/i18n/navigation returns the INTERNAL pathname — the
+ * canonical "/artworks" rather than the Nepali "/kalakriti" the visitor sees.
+ * Passing that to the locale-aware router lets next-intl resolve the correct
+ * localised path for the target locale. Using the raw next/navigation
+ * pathname here would send a visitor on /ne/kalakriti to /en/kalakriti, which
+ * does not exist — the classic bug where switching language drops you on the
+ * home page or a 404.
+ */
+export function SiteLanguageSwitcher() {
+  const t = useTranslations("language");
+  const current = useLocale() as Locale;
+  const pathname = usePathname();
+  const params = useParams();
+  const router = useRouter();
+
+  function switchTo(next: Locale) {
+    if (next === current) return;
+    router.replace(
+      // @ts-expect-error — params are typed per-route; they are carried
+      // through unchanged, which is valid for every route in the app.
+      { pathname, params },
+      { locale: next },
+    );
+  }
+
+  return (
+    <nav aria-label={t("label")} className="flex items-center">
+      <ul className="flex items-center gap-1">
+        {locales.map((locale, i) => {
+          const isCurrent = locale === current;
+          return (
+            <li key={locale} className="flex items-center">
+              {i > 0 && (
+                <span aria-hidden="true" className="text-line-strong px-1">
+                  /
+                </span>
+              )}
+              <button
+                type="button"
+                lang={localeTags[locale]}
+                onClick={() => switchTo(locale)}
+                aria-current={isCurrent ? "true" : undefined}
+                aria-label={
+                  isCurrent
+                    ? t("current", { language: localeNames[locale] })
+                    : t("switchTo", { language: localeNames[locale] })
+                }
+                className={
+                  isCurrent
+                    ? "text-sm text-ink border-b border-accent pb-0.5"
+                    : "text-sm text-ink-faint hover:text-ink transition-colors pb-0.5 border-b border-transparent"
+                }
+              >
+                {localeNames[locale]}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
