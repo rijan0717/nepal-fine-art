@@ -1,42 +1,34 @@
-feat: add lead capture, artist and themes pages, and crawl policy
+feat: add guest cart, checkout reservation and enquiry inbox
 
-Makes the artwork page's call-to-action real. The buttons previously
-rendered but did nothing, which meant a sold piece — the gallery's
-best-ranking page — still dead-ended the visitor.
+Guest cart per proposal section 5.2: lines live in localStorage so a
+visitor can add work without an account and keep it across a refresh.
+Adding to a cart deliberately reserves NOTHING. Holding a one-of-a-kind
+painting the moment someone idly clicks would make the gallery
+unsellable; the hold is taken at checkout instead, under a row lock.
 
-Which actions appear now depends on the state of the piece: available
-with a price offers add to cart and enquire; price on request offers
-enquire and make an offer; sold offers a commission and a waitlist.
+The cart is re-validated against the catalogue on every load. A guest
+cart can be days old, and a unique piece may well have sold meanwhile.
+Discovering that on the cart page is far better than at the payment
+step, so each line reports why it is unavailable: sold, reserved by
+another buyer, on loan to an exhibition, or withdrawn.
 
-Enquiries, offers and waitlists are public and unauthenticated, so each
-action validates strictly, carries a honeypot field, and rate-limits by
-IP. A filled honeypot is accepted silently rather than rejected, so a
-bot does not learn it was caught. Signing up twice for the same
-waitlist is a no-op rather than an error, because the visitor's intent
-is already recorded.
+Checkout is all-or-nothing. A part-reserved cart would leave the buyer
+paying for some pieces while others slip away, and leave the gallery
+holding stock against an order that cannot complete, so anything
+already reserved in a failed attempt is released before returning.
 
-The rate limiter is in-process and is marked as such: it does not
-survive a restart or span instances, and must move to a shared store
-before this runs behind more than one server.
+The store is written against useSyncExternalStore rather than a state
+library, since the cart is a handful of ids. It caches by the stored
+string: useSyncExternalStore compares snapshots by identity, and
+parsing a fresh object on every read would loop forever. Reads and
+writes are wrapped because localStorage throws in private browsing and
+with blocked site data, where an empty cart beats a page that will not
+render. A storage event keeps a second tab in step.
 
-Adds the artist page with biography, statement and exhibitions, the
-themes index, and both to the localised route map.
+Adds the admin enquiry inbox, so the offers and price requests the site
+now captures are actually readable and can be moved through their
+workflow, each change audited.
 
-Adds sitemap.ts and robots.ts. Every sitemap entry carries cross-locale
-alternates, which is how Google learns the two language versions are
-the same work rather than two pages competing for the same queries.
-Filtered gallery URLs are kept out of both: only the clean collection
-and the curated theme links are listed, and sort, page and availability
-query strings are disallowed. Without that, every filter combination
-becomes a near-duplicate and dilutes the site.
-
-AI crawlers are deliberately NOT blocked, with a comment saying so.
-Proposal section 8.4 treats answer-engine visibility as wanted, but
-that is a business decision and should be confirmed with the artist
-before launch, since the images are the core asset.
-
-Makes `medium` translatable, matching every other content field. The
-Nepali gallery previously showed "Acrylic on canvas" in English. The
-migration is written as a RENAME rather than the DROP and ADD that
-migrate diff generates, because the generated form would discard the
-medium recorded against every existing artwork.
+Verified end to end: add to cart, reserve at checkout, 15-minute expiry
+recorded, artwork flipped to RESERVED, and the piece then offering only
+Enquire to a second visitor rather than Add to cart.

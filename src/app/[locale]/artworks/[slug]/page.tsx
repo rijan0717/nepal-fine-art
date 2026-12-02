@@ -218,6 +218,11 @@ export default async function ArtworkPage({ params }: Props) {
               isSold={isSold}
               canBuy={canBuy}
               isPriceOnRequest={artwork.priceNpr === null}
+              slug={slugFor(artwork, l)}
+              titleEn={artwork.titleEn}
+              titleNe={artwork.titleNe}
+              priceNpr={artwork.priceNpr?.toString() ?? null}
+              imageUrl={artwork.images[0]?.url ?? null}
             />
 
             <p className="mt-6 text-xs text-ink-faint">{t("certificate")}</p>

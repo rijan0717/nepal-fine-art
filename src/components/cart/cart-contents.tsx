@@ -1,0 +1,263 @@
+"use client";
+
+import { useEffect, useState, useTransition } from "react";
+import Image from "next/image";
+import { useLocale } from "next-intl";
+import {
+  cartTotal,
+  removeFromCart,
+  useCart,
+  type CartLine,
+} from "@/lib/cart/store";
+import {
+  beginCheckoutAction,
+  validateCartAction,
+  type CartLineState,
+} from "@/lib/cart/actions";
+
+/**
+ * The cart page.
+ *
+ * Lines live in the browser, but their availability does not: the cart is
+ * re-validated against the catalogue on every load, because a guest cart can
+ * be days old and a one-of-a-kind piece may well have sold in the meantime.
+ * Finding that out here is far better than at the payment step.
+ */
+export function CartContents() {
+  const locale = useLocale();
+  const cart = useCart();
+  const [fetched, setFetched] = useState<CartLineState[] | null>(null);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  const ids = cart.lines.map((l) => l.artworkId).join(",");
+
+  // An empty cart is derived, not fetched. Setting state from an effect just
+  // to represent "nothing to check" causes an extra render for no reason.
+  const states: CartLineState[] | null = ids ? fetched : [];
+  const setStates = setFetched;
+
+  useEffect(() => {
+    if (!ids) return;
+    let cancelled = false;
+    validateCartAction(ids.split(",")).then((result) => {
+      if (!cancelled) setFetched(result);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [ids]);
+
+  const ne = locale === "ne";
+
+  if (cart.lines.length === 0) {
+    return (
+      <div className="border border-line p-12 text-center">
+        <p className="text-ink-muted mb-4">
+          {ne ? "तपाईंको कार्ट खाली छ।" : "Your cart is empty."}
+        </p>
+        <a
+          href={`/${locale}/${ne ? "kalakriti" : "artworks"}`}
+          className="text-sm text-ink underline underline-offset-4"
+        >
+          {ne ? "ग्यालरी हेर्नुहोस्" : "Browse the gallery"}
+        </a>
+      </div>
+    );
+  }
+
+  const byId = new Map((states ?? []).map((s) => [s.artworkId, s]));
+  const unavailable = (states ?? []).filter((s) => !s.available);
+  const total = cartTotal(
+    cart.lines.filter((l) => byId.get(l.artworkId)?.available !== false),
+  );
+
+  function reasonText(reason: CartLineState["reason"]): string {
+    switch (reason) {
+      case "SOLD":
+        return ne ? "बिक्री भइसकेको" : "Now sold";
+      case "RESERVED":
+        return ne ? "अर्को ग्राहकले राखेको" : "Reserved by another buyer";
+      case "ON_LOAN":
+        return ne ? "प्रदर्शनीमा" : "On loan to an exhibition";
+      case "PRICE_ON_REQUEST":
+        return ne ? "मूल्यका लागि सोध्नुहोस्" : "Price on request";
+      default:
+        return ne ? "अब उपलब्ध छैन" : "No longer available";
+    }
+  }
+
+  function handleCheckout() {
+    setCheckoutError(null);
+    startTransition(async () => {
+      const available = cart.lines
+        .filter((l) => byId.get(l.artworkId)?.available !== false)
+        .map((l) => l.artworkId);
+
+      const result = await beginCheckoutAction(cart.cartId, available);
+
+      if (!result.ok) {
+        // Re-validate so the newly-taken pieces are marked in the list rather
+        // than only named in an error message.
+        const fresh = await validateCartAction(
+          cart.lines.map((l) => l.artworkId),
+        );
+        setStates(fresh);
+        setCheckoutError(
+          ne
+            ? "केही कलाकृति भर्खरै अनुपलब्ध भए। कृपया कार्ट हेर्नुहोस्।"
+            : "Some pieces became unavailable just now. Please review your cart.",
+        );
+        return;
+      }
+
+      setCheckoutError(
+        ne
+          ? "कलाकृति १५ मिनेटका लागि आरक्षित गरियो। भुक्तानी चरण निर्माणाधीन छ।"
+          : "Reserved for 15 minutes. The payment step is still being built.",
+      );
+    });
+  }
+
+  return (
+    <div className="grid gap-12 lg:grid-cols-[1.5fr_1fr]">
+      <div>
+        {unavailable.length > 0 && (
+          <div
+            role="alert"
+            className="border-l-2 border-danger bg-paper p-4 mb-6 text-sm"
+          >
+            <p className="text-danger">
+              {ne
+                ? "तलका केही कलाकृति अब उपलब्ध छैनन्।"
+                : "Some pieces below are no longer available."}
+            </p>
+          </div>
+        )}
+
+        <ul className="border-t border-line">
+          {cart.lines.map((line) => (
+            <CartRow
+              key={line.artworkId}
+              line={line}
+              state={byId.get(line.artworkId)}
+              locale={locale}
+              reasonText={reasonText}
+              loading={states === null}
+            />
+          ))}
+        </ul>
+      </div>
+
+      <aside className="lg:sticky lg:top-8 lg:self-start border border-line p-6">
+        <h2 className="text-xl text-ink mb-5">
+          {ne ? "सारांश" : "Summary"}
+        </h2>
+
+        <div className="flex justify-between border-b border-line pb-3 mb-3">
+          <span className="text-ink-muted">{ne ? "जम्मा" : "Subtotal"}</span>
+          <span className="text-ink tabular-nums">
+            Rs {total.toLocaleString(ne ? "ne-NP" : "en-IN")}
+          </span>
+        </div>
+
+        <p className="text-xs text-ink-faint mb-5">
+          {ne
+            ? "ढुवानी शुल्क भुक्तानीको समयमा गणना गरिन्छ।"
+            : "Shipping is calculated at checkout."}
+        </p>
+
+        {checkoutError && (
+          <p role="status" className="border-l-2 border-accent bg-paper p-3 mb-4 text-sm text-ink">
+            {checkoutError}
+          </p>
+        )}
+
+        <button
+          type="button"
+          onClick={handleCheckout}
+          disabled={pending || states === null || total === 0}
+          className="w-full bg-ink text-paper px-6 py-3.5 text-sm hover:bg-deep transition-colors disabled:opacity-50"
+        >
+          {pending
+            ? ne
+              ? "जाँच हुँदै…"
+              : "Checking…"
+            : ne
+              ? "भुक्तानीतर्फ"
+              : "Proceed to checkout"}
+        </button>
+
+        <p className="mt-4 text-xs text-ink-faint">
+          {ne
+            ? "खाता बिना नै किन्न सकिन्छ।"
+            : "You can buy without creating an account."}
+        </p>
+      </aside>
+    </div>
+  );
+}
+
+function CartRow({
+  line,
+  state,
+  locale,
+  reasonText,
+  loading,
+}: {
+  line: CartLine;
+  state: CartLineState | undefined;
+  locale: string;
+  reasonText: (r: CartLineState["reason"]) => string;
+  loading: boolean;
+}) {
+  const ne = locale === "ne";
+  const title = (ne && line.titleNe) || line.titleEn;
+  const unavailable = state && !state.available;
+
+  return (
+    <li className="flex gap-4 border-b border-line py-5">
+      <div className="relative w-24 h-28 shrink-0 bg-paper-deep">
+        {line.imageUrl && (
+          <Image
+            src={line.imageUrl}
+            alt=""
+            fill
+            sizes="96px"
+            className={`object-cover ${unavailable ? "opacity-40" : ""}`}
+          />
+        )}
+      </div>
+
+      <div className="flex-1 min-w-0">
+        <p
+          lang={ne && line.titleNe ? "ne-NP" : "en"}
+          className={`text-lg ${unavailable ? "text-ink-faint" : "text-ink"}`}
+        >
+          {title}
+        </p>
+
+        {loading ? (
+          <p className="text-xs text-ink-faint mt-1">
+            {ne ? "जाँच हुँदै…" : "Checking availability…"}
+          </p>
+        ) : unavailable ? (
+          <p className="text-sm text-danger mt-1">{reasonText(state.reason)}</p>
+        ) : (
+          <p className="text-ink tabular-nums mt-1">
+            Rs{" "}
+            {Number(line.priceNpr ?? 0).toLocaleString(ne ? "ne-NP" : "en-IN")}
+          </p>
+        )}
+
+        <button
+          type="button"
+          onClick={() => removeFromCart(line.artworkId)}
+          className="mt-2 text-xs text-ink-faint hover:text-danger underline underline-offset-4"
+        >
+          {ne ? "हटाउनुहोस्" : "Remove"}
+        </button>
+      </div>
+    </li>
+  );
+}

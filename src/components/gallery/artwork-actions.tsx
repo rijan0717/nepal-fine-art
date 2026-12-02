@@ -8,6 +8,7 @@ import {
   type InquiryState,
 } from "@/lib/inquiries/actions";
 import { Field, FormError, inputClass } from "@/components/ui/field";
+import { AddToCartButton } from "@/components/cart/add-to-cart-button";
 
 /**
  * The call-to-action block on an artwork page.
@@ -25,11 +26,21 @@ export function ArtworkActions({
   isSold,
   canBuy,
   isPriceOnRequest,
+  slug,
+  titleEn,
+  titleNe,
+  priceNpr,
+  imageUrl,
 }: {
   artworkId: string;
   isSold: boolean;
   canBuy: boolean;
   isPriceOnRequest: boolean;
+  slug: string;
+  titleEn: string;
+  titleNe: string | null;
+  priceNpr: string | null;
+  imageUrl: string | null;
 }) {
   const t = useTranslations("artwork");
   const [panel, setPanel] = useState<null | "enquire" | "offer" | "notify">(
@@ -42,12 +53,14 @@ export function ArtworkActions({
   return (
     <div className="space-y-3">
       {canBuy && (
-        <button
-          type="button"
-          className="w-full bg-ink text-paper px-6 py-3.5 text-sm hover:bg-deep transition-colors"
-        >
-          {t("addToCart")}
-        </button>
+        <AddToCartButton
+          artworkId={artworkId}
+          slug={slug}
+          titleEn={titleEn}
+          titleNe={titleNe}
+          priceNpr={priceNpr}
+          imageUrl={imageUrl}
+        />
       )}
 
       {isSold ? (
