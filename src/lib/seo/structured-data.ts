@@ -26,7 +26,8 @@ type ArtworkForJsonLd = {
   storyNe: string | null;
   status: string;
   priceNpr: { toString(): string } | null;
-  medium: string | null;
+  mediumEn: string | null;
+  mediumNe: string | null;
   widthCm: number | null;
   heightCm: number | null;
   year: number | null;
@@ -62,7 +63,9 @@ export function artworkJsonLd(artwork: ArtworkForJsonLd, locale: Locale) {
       name: artistName,
       url: `${SITE_URL}/${locale}/${locale === "ne" ? "kalakar" : "artist"}`,
     },
-    ...(artwork.medium ? { artMedium: artwork.medium } : {}),
+    ...(localise(artwork, "medium", locale).value
+      ? { artMedium: localise(artwork, "medium", locale).value }
+      : {}),
     ...(artwork.year ? { dateCreated: String(artwork.year) } : {}),
     ...(artwork.widthCm
       ? {

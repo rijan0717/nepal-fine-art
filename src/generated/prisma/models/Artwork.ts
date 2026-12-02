@@ -59,7 +59,8 @@ export type ArtworkMinAggregateOutputType = {
   placeId: string | null
   type: $Enums.ArtworkType | null
   status: $Enums.ArtworkStatus | null
-  medium: string | null
+  mediumEn: string | null
+  mediumNe: string | null
   widthCm: number | null
   heightCm: number | null
   depthCm: number | null
@@ -97,7 +98,8 @@ export type ArtworkMaxAggregateOutputType = {
   placeId: string | null
   type: $Enums.ArtworkType | null
   status: $Enums.ArtworkStatus | null
-  medium: string | null
+  mediumEn: string | null
+  mediumNe: string | null
   widthCm: number | null
   heightCm: number | null
   depthCm: number | null
@@ -135,7 +137,8 @@ export type ArtworkCountAggregateOutputType = {
   placeId: number
   type: number
   status: number
-  medium: number
+  mediumEn: number
+  mediumNe: number
   widthCm: number
   heightCm: number
   depthCm: number
@@ -196,7 +199,8 @@ export type ArtworkMinAggregateInputType = {
   placeId?: true
   type?: true
   status?: true
-  medium?: true
+  mediumEn?: true
+  mediumNe?: true
   widthCm?: true
   heightCm?: true
   depthCm?: true
@@ -234,7 +238,8 @@ export type ArtworkMaxAggregateInputType = {
   placeId?: true
   type?: true
   status?: true
-  medium?: true
+  mediumEn?: true
+  mediumNe?: true
   widthCm?: true
   heightCm?: true
   depthCm?: true
@@ -272,7 +277,8 @@ export type ArtworkCountAggregateInputType = {
   placeId?: true
   type?: true
   status?: true
-  medium?: true
+  mediumEn?: true
+  mediumNe?: true
   widthCm?: true
   heightCm?: true
   depthCm?: true
@@ -398,7 +404,8 @@ export type ArtworkGroupByOutputType = {
   placeId: string | null
   type: $Enums.ArtworkType
   status: $Enums.ArtworkStatus
-  medium: string | null
+  mediumEn: string | null
+  mediumNe: string | null
   widthCm: number | null
   heightCm: number | null
   depthCm: number | null
@@ -460,7 +467,8 @@ export type ArtworkWhereInput = {
   placeId?: Prisma.StringNullableFilter<"Artwork"> | string | null
   type?: Prisma.EnumArtworkTypeFilter<"Artwork"> | $Enums.ArtworkType
   status?: Prisma.EnumArtworkStatusFilter<"Artwork"> | $Enums.ArtworkStatus
-  medium?: Prisma.StringNullableFilter<"Artwork"> | string | null
+  mediumEn?: Prisma.StringNullableFilter<"Artwork"> | string | null
+  mediumNe?: Prisma.StringNullableFilter<"Artwork"> | string | null
   widthCm?: Prisma.FloatNullableFilter<"Artwork"> | number | null
   heightCm?: Prisma.FloatNullableFilter<"Artwork"> | number | null
   depthCm?: Prisma.FloatNullableFilter<"Artwork"> | number | null
@@ -511,7 +519,8 @@ export type ArtworkOrderByWithRelationInput = {
   placeId?: Prisma.SortOrderInput | Prisma.SortOrder
   type?: Prisma.SortOrder
   status?: Prisma.SortOrder
-  medium?: Prisma.SortOrderInput | Prisma.SortOrder
+  mediumEn?: Prisma.SortOrderInput | Prisma.SortOrder
+  mediumNe?: Prisma.SortOrderInput | Prisma.SortOrder
   widthCm?: Prisma.SortOrderInput | Prisma.SortOrder
   heightCm?: Prisma.SortOrderInput | Prisma.SortOrder
   depthCm?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -565,7 +574,8 @@ export type ArtworkWhereUniqueInput = Prisma.AtLeast<{
   placeId?: Prisma.StringNullableFilter<"Artwork"> | string | null
   type?: Prisma.EnumArtworkTypeFilter<"Artwork"> | $Enums.ArtworkType
   status?: Prisma.EnumArtworkStatusFilter<"Artwork"> | $Enums.ArtworkStatus
-  medium?: Prisma.StringNullableFilter<"Artwork"> | string | null
+  mediumEn?: Prisma.StringNullableFilter<"Artwork"> | string | null
+  mediumNe?: Prisma.StringNullableFilter<"Artwork"> | string | null
   widthCm?: Prisma.FloatNullableFilter<"Artwork"> | number | null
   heightCm?: Prisma.FloatNullableFilter<"Artwork"> | number | null
   depthCm?: Prisma.FloatNullableFilter<"Artwork"> | number | null
@@ -616,7 +626,8 @@ export type ArtworkOrderByWithAggregationInput = {
   placeId?: Prisma.SortOrderInput | Prisma.SortOrder
   type?: Prisma.SortOrder
   status?: Prisma.SortOrder
-  medium?: Prisma.SortOrderInput | Prisma.SortOrder
+  mediumEn?: Prisma.SortOrderInput | Prisma.SortOrder
+  mediumNe?: Prisma.SortOrderInput | Prisma.SortOrder
   widthCm?: Prisma.SortOrderInput | Prisma.SortOrder
   heightCm?: Prisma.SortOrderInput | Prisma.SortOrder
   depthCm?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -663,7 +674,8 @@ export type ArtworkScalarWhereWithAggregatesInput = {
   placeId?: Prisma.StringNullableWithAggregatesFilter<"Artwork"> | string | null
   type?: Prisma.EnumArtworkTypeWithAggregatesFilter<"Artwork"> | $Enums.ArtworkType
   status?: Prisma.EnumArtworkStatusWithAggregatesFilter<"Artwork"> | $Enums.ArtworkStatus
-  medium?: Prisma.StringNullableWithAggregatesFilter<"Artwork"> | string | null
+  mediumEn?: Prisma.StringNullableWithAggregatesFilter<"Artwork"> | string | null
+  mediumNe?: Prisma.StringNullableWithAggregatesFilter<"Artwork"> | string | null
   widthCm?: Prisma.FloatNullableWithAggregatesFilter<"Artwork"> | number | null
   heightCm?: Prisma.FloatNullableWithAggregatesFilter<"Artwork"> | number | null
   depthCm?: Prisma.FloatNullableWithAggregatesFilter<"Artwork"> | number | null
@@ -699,7 +711,8 @@ export type ArtworkCreateInput = {
   storyNe?: string | null
   type?: $Enums.ArtworkType
   status?: $Enums.ArtworkStatus
-  medium?: string | null
+  mediumEn?: string | null
+  mediumNe?: string | null
   widthCm?: number | null
   heightCm?: number | null
   depthCm?: number | null
@@ -750,7 +763,8 @@ export type ArtworkUncheckedCreateInput = {
   placeId?: string | null
   type?: $Enums.ArtworkType
   status?: $Enums.ArtworkStatus
-  medium?: string | null
+  mediumEn?: string | null
+  mediumNe?: string | null
   widthCm?: number | null
   heightCm?: number | null
   depthCm?: number | null
@@ -795,7 +809,8 @@ export type ArtworkUpdateInput = {
   storyNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumArtworkTypeFieldUpdateOperationsInput | $Enums.ArtworkType
   status?: Prisma.EnumArtworkStatusFieldUpdateOperationsInput | $Enums.ArtworkStatus
-  medium?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumEn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   widthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   heightCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   depthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -846,7 +861,8 @@ export type ArtworkUncheckedUpdateInput = {
   placeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumArtworkTypeFieldUpdateOperationsInput | $Enums.ArtworkType
   status?: Prisma.EnumArtworkStatusFieldUpdateOperationsInput | $Enums.ArtworkStatus
-  medium?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumEn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   widthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   heightCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   depthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -894,7 +910,8 @@ export type ArtworkCreateManyInput = {
   placeId?: string | null
   type?: $Enums.ArtworkType
   status?: $Enums.ArtworkStatus
-  medium?: string | null
+  mediumEn?: string | null
+  mediumNe?: string | null
   widthCm?: number | null
   heightCm?: number | null
   depthCm?: number | null
@@ -930,7 +947,8 @@ export type ArtworkUpdateManyMutationInput = {
   storyNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumArtworkTypeFieldUpdateOperationsInput | $Enums.ArtworkType
   status?: Prisma.EnumArtworkStatusFieldUpdateOperationsInput | $Enums.ArtworkStatus
-  medium?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumEn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   widthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   heightCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   depthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -969,7 +987,8 @@ export type ArtworkUncheckedUpdateManyInput = {
   placeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumArtworkTypeFieldUpdateOperationsInput | $Enums.ArtworkType
   status?: Prisma.EnumArtworkStatusFieldUpdateOperationsInput | $Enums.ArtworkStatus
-  medium?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumEn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   widthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   heightCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   depthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -1018,7 +1037,8 @@ export type ArtworkCountOrderByAggregateInput = {
   placeId?: Prisma.SortOrder
   type?: Prisma.SortOrder
   status?: Prisma.SortOrder
-  medium?: Prisma.SortOrder
+  mediumEn?: Prisma.SortOrder
+  mediumNe?: Prisma.SortOrder
   widthCm?: Prisma.SortOrder
   heightCm?: Prisma.SortOrder
   depthCm?: Prisma.SortOrder
@@ -1067,7 +1087,8 @@ export type ArtworkMaxOrderByAggregateInput = {
   placeId?: Prisma.SortOrder
   type?: Prisma.SortOrder
   status?: Prisma.SortOrder
-  medium?: Prisma.SortOrder
+  mediumEn?: Prisma.SortOrder
+  mediumNe?: Prisma.SortOrder
   widthCm?: Prisma.SortOrder
   heightCm?: Prisma.SortOrder
   depthCm?: Prisma.SortOrder
@@ -1105,7 +1126,8 @@ export type ArtworkMinOrderByAggregateInput = {
   placeId?: Prisma.SortOrder
   type?: Prisma.SortOrder
   status?: Prisma.SortOrder
-  medium?: Prisma.SortOrder
+  mediumEn?: Prisma.SortOrder
+  mediumNe?: Prisma.SortOrder
   widthCm?: Prisma.SortOrder
   heightCm?: Prisma.SortOrder
   depthCm?: Prisma.SortOrder
@@ -1450,7 +1472,8 @@ export type ArtworkCreateWithoutArtistInput = {
   storyNe?: string | null
   type?: $Enums.ArtworkType
   status?: $Enums.ArtworkStatus
-  medium?: string | null
+  mediumEn?: string | null
+  mediumNe?: string | null
   widthCm?: number | null
   heightCm?: number | null
   depthCm?: number | null
@@ -1499,7 +1522,8 @@ export type ArtworkUncheckedCreateWithoutArtistInput = {
   placeId?: string | null
   type?: $Enums.ArtworkType
   status?: $Enums.ArtworkStatus
-  medium?: string | null
+  mediumEn?: string | null
+  mediumNe?: string | null
   widthCm?: number | null
   heightCm?: number | null
   depthCm?: number | null
@@ -1576,7 +1600,8 @@ export type ArtworkScalarWhereInput = {
   placeId?: Prisma.StringNullableFilter<"Artwork"> | string | null
   type?: Prisma.EnumArtworkTypeFilter<"Artwork"> | $Enums.ArtworkType
   status?: Prisma.EnumArtworkStatusFilter<"Artwork"> | $Enums.ArtworkStatus
-  medium?: Prisma.StringNullableFilter<"Artwork"> | string | null
+  mediumEn?: Prisma.StringNullableFilter<"Artwork"> | string | null
+  mediumNe?: Prisma.StringNullableFilter<"Artwork"> | string | null
   widthCm?: Prisma.FloatNullableFilter<"Artwork"> | number | null
   heightCm?: Prisma.FloatNullableFilter<"Artwork"> | number | null
   depthCm?: Prisma.FloatNullableFilter<"Artwork"> | number | null
@@ -1612,7 +1637,8 @@ export type ArtworkCreateWithoutCategoryInput = {
   storyNe?: string | null
   type?: $Enums.ArtworkType
   status?: $Enums.ArtworkStatus
-  medium?: string | null
+  mediumEn?: string | null
+  mediumNe?: string | null
   widthCm?: number | null
   heightCm?: number | null
   depthCm?: number | null
@@ -1661,7 +1687,8 @@ export type ArtworkUncheckedCreateWithoutCategoryInput = {
   placeId?: string | null
   type?: $Enums.ArtworkType
   status?: $Enums.ArtworkStatus
-  medium?: string | null
+  mediumEn?: string | null
+  mediumNe?: string | null
   widthCm?: number | null
   heightCm?: number | null
   depthCm?: number | null
@@ -1732,7 +1759,8 @@ export type ArtworkCreateWithoutPlaceInput = {
   storyNe?: string | null
   type?: $Enums.ArtworkType
   status?: $Enums.ArtworkStatus
-  medium?: string | null
+  mediumEn?: string | null
+  mediumNe?: string | null
   widthCm?: number | null
   heightCm?: number | null
   depthCm?: number | null
@@ -1781,7 +1809,8 @@ export type ArtworkUncheckedCreateWithoutPlaceInput = {
   categoryId?: string | null
   type?: $Enums.ArtworkType
   status?: $Enums.ArtworkStatus
-  medium?: string | null
+  mediumEn?: string | null
+  mediumNe?: string | null
   widthCm?: number | null
   heightCm?: number | null
   depthCm?: number | null
@@ -1852,7 +1881,8 @@ export type ArtworkCreateWithoutThemesInput = {
   storyNe?: string | null
   type?: $Enums.ArtworkType
   status?: $Enums.ArtworkStatus
-  medium?: string | null
+  mediumEn?: string | null
+  mediumNe?: string | null
   widthCm?: number | null
   heightCm?: number | null
   depthCm?: number | null
@@ -1902,7 +1932,8 @@ export type ArtworkUncheckedCreateWithoutThemesInput = {
   placeId?: string | null
   type?: $Enums.ArtworkType
   status?: $Enums.ArtworkStatus
-  medium?: string | null
+  mediumEn?: string | null
+  mediumNe?: string | null
   widthCm?: number | null
   heightCm?: number | null
   depthCm?: number | null
@@ -1962,7 +1993,8 @@ export type ArtworkUpdateWithoutThemesInput = {
   storyNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumArtworkTypeFieldUpdateOperationsInput | $Enums.ArtworkType
   status?: Prisma.EnumArtworkStatusFieldUpdateOperationsInput | $Enums.ArtworkStatus
-  medium?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumEn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   widthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   heightCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   depthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -2012,7 +2044,8 @@ export type ArtworkUncheckedUpdateWithoutThemesInput = {
   placeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumArtworkTypeFieldUpdateOperationsInput | $Enums.ArtworkType
   status?: Prisma.EnumArtworkStatusFieldUpdateOperationsInput | $Enums.ArtworkStatus
-  medium?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumEn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   widthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   heightCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   depthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -2056,7 +2089,8 @@ export type ArtworkCreateWithoutImagesInput = {
   storyNe?: string | null
   type?: $Enums.ArtworkType
   status?: $Enums.ArtworkStatus
-  medium?: string | null
+  mediumEn?: string | null
+  mediumNe?: string | null
   widthCm?: number | null
   heightCm?: number | null
   depthCm?: number | null
@@ -2106,7 +2140,8 @@ export type ArtworkUncheckedCreateWithoutImagesInput = {
   placeId?: string | null
   type?: $Enums.ArtworkType
   status?: $Enums.ArtworkStatus
-  medium?: string | null
+  mediumEn?: string | null
+  mediumNe?: string | null
   widthCm?: number | null
   heightCm?: number | null
   depthCm?: number | null
@@ -2166,7 +2201,8 @@ export type ArtworkUpdateWithoutImagesInput = {
   storyNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumArtworkTypeFieldUpdateOperationsInput | $Enums.ArtworkType
   status?: Prisma.EnumArtworkStatusFieldUpdateOperationsInput | $Enums.ArtworkStatus
-  medium?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumEn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   widthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   heightCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   depthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -2216,7 +2252,8 @@ export type ArtworkUncheckedUpdateWithoutImagesInput = {
   placeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumArtworkTypeFieldUpdateOperationsInput | $Enums.ArtworkType
   status?: Prisma.EnumArtworkStatusFieldUpdateOperationsInput | $Enums.ArtworkStatus
-  medium?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumEn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   widthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   heightCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   depthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -2260,7 +2297,8 @@ export type ArtworkCreateWithoutVariantsInput = {
   storyNe?: string | null
   type?: $Enums.ArtworkType
   status?: $Enums.ArtworkStatus
-  medium?: string | null
+  mediumEn?: string | null
+  mediumNe?: string | null
   widthCm?: number | null
   heightCm?: number | null
   depthCm?: number | null
@@ -2310,7 +2348,8 @@ export type ArtworkUncheckedCreateWithoutVariantsInput = {
   placeId?: string | null
   type?: $Enums.ArtworkType
   status?: $Enums.ArtworkStatus
-  medium?: string | null
+  mediumEn?: string | null
+  mediumNe?: string | null
   widthCm?: number | null
   heightCm?: number | null
   depthCm?: number | null
@@ -2370,7 +2409,8 @@ export type ArtworkUpdateWithoutVariantsInput = {
   storyNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumArtworkTypeFieldUpdateOperationsInput | $Enums.ArtworkType
   status?: Prisma.EnumArtworkStatusFieldUpdateOperationsInput | $Enums.ArtworkStatus
-  medium?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumEn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   widthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   heightCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   depthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -2420,7 +2460,8 @@ export type ArtworkUncheckedUpdateWithoutVariantsInput = {
   placeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumArtworkTypeFieldUpdateOperationsInput | $Enums.ArtworkType
   status?: Prisma.EnumArtworkStatusFieldUpdateOperationsInput | $Enums.ArtworkStatus
-  medium?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumEn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   widthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   heightCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   depthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -2464,7 +2505,8 @@ export type ArtworkCreateWithoutReservationsInput = {
   storyNe?: string | null
   type?: $Enums.ArtworkType
   status?: $Enums.ArtworkStatus
-  medium?: string | null
+  mediumEn?: string | null
+  mediumNe?: string | null
   widthCm?: number | null
   heightCm?: number | null
   depthCm?: number | null
@@ -2514,7 +2556,8 @@ export type ArtworkUncheckedCreateWithoutReservationsInput = {
   placeId?: string | null
   type?: $Enums.ArtworkType
   status?: $Enums.ArtworkStatus
-  medium?: string | null
+  mediumEn?: string | null
+  mediumNe?: string | null
   widthCm?: number | null
   heightCm?: number | null
   depthCm?: number | null
@@ -2574,7 +2617,8 @@ export type ArtworkUpdateWithoutReservationsInput = {
   storyNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumArtworkTypeFieldUpdateOperationsInput | $Enums.ArtworkType
   status?: Prisma.EnumArtworkStatusFieldUpdateOperationsInput | $Enums.ArtworkStatus
-  medium?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumEn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   widthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   heightCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   depthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -2624,7 +2668,8 @@ export type ArtworkUncheckedUpdateWithoutReservationsInput = {
   placeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumArtworkTypeFieldUpdateOperationsInput | $Enums.ArtworkType
   status?: Prisma.EnumArtworkStatusFieldUpdateOperationsInput | $Enums.ArtworkStatus
-  medium?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumEn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   widthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   heightCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   depthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -2668,7 +2713,8 @@ export type ArtworkCreateWithoutOrderItemsInput = {
   storyNe?: string | null
   type?: $Enums.ArtworkType
   status?: $Enums.ArtworkStatus
-  medium?: string | null
+  mediumEn?: string | null
+  mediumNe?: string | null
   widthCm?: number | null
   heightCm?: number | null
   depthCm?: number | null
@@ -2718,7 +2764,8 @@ export type ArtworkUncheckedCreateWithoutOrderItemsInput = {
   placeId?: string | null
   type?: $Enums.ArtworkType
   status?: $Enums.ArtworkStatus
-  medium?: string | null
+  mediumEn?: string | null
+  mediumNe?: string | null
   widthCm?: number | null
   heightCm?: number | null
   depthCm?: number | null
@@ -2778,7 +2825,8 @@ export type ArtworkUpdateWithoutOrderItemsInput = {
   storyNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumArtworkTypeFieldUpdateOperationsInput | $Enums.ArtworkType
   status?: Prisma.EnumArtworkStatusFieldUpdateOperationsInput | $Enums.ArtworkStatus
-  medium?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumEn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   widthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   heightCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   depthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -2828,7 +2876,8 @@ export type ArtworkUncheckedUpdateWithoutOrderItemsInput = {
   placeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumArtworkTypeFieldUpdateOperationsInput | $Enums.ArtworkType
   status?: Prisma.EnumArtworkStatusFieldUpdateOperationsInput | $Enums.ArtworkStatus
-  medium?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumEn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   widthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   heightCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   depthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -2872,7 +2921,8 @@ export type ArtworkCreateWithoutCertificatesInput = {
   storyNe?: string | null
   type?: $Enums.ArtworkType
   status?: $Enums.ArtworkStatus
-  medium?: string | null
+  mediumEn?: string | null
+  mediumNe?: string | null
   widthCm?: number | null
   heightCm?: number | null
   depthCm?: number | null
@@ -2922,7 +2972,8 @@ export type ArtworkUncheckedCreateWithoutCertificatesInput = {
   placeId?: string | null
   type?: $Enums.ArtworkType
   status?: $Enums.ArtworkStatus
-  medium?: string | null
+  mediumEn?: string | null
+  mediumNe?: string | null
   widthCm?: number | null
   heightCm?: number | null
   depthCm?: number | null
@@ -2982,7 +3033,8 @@ export type ArtworkUpdateWithoutCertificatesInput = {
   storyNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumArtworkTypeFieldUpdateOperationsInput | $Enums.ArtworkType
   status?: Prisma.EnumArtworkStatusFieldUpdateOperationsInput | $Enums.ArtworkStatus
-  medium?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumEn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   widthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   heightCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   depthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -3032,7 +3084,8 @@ export type ArtworkUncheckedUpdateWithoutCertificatesInput = {
   placeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumArtworkTypeFieldUpdateOperationsInput | $Enums.ArtworkType
   status?: Prisma.EnumArtworkStatusFieldUpdateOperationsInput | $Enums.ArtworkStatus
-  medium?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumEn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   widthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   heightCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   depthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -3076,7 +3129,8 @@ export type ArtworkCreateWithoutWishlistedByInput = {
   storyNe?: string | null
   type?: $Enums.ArtworkType
   status?: $Enums.ArtworkStatus
-  medium?: string | null
+  mediumEn?: string | null
+  mediumNe?: string | null
   widthCm?: number | null
   heightCm?: number | null
   depthCm?: number | null
@@ -3126,7 +3180,8 @@ export type ArtworkUncheckedCreateWithoutWishlistedByInput = {
   placeId?: string | null
   type?: $Enums.ArtworkType
   status?: $Enums.ArtworkStatus
-  medium?: string | null
+  mediumEn?: string | null
+  mediumNe?: string | null
   widthCm?: number | null
   heightCm?: number | null
   depthCm?: number | null
@@ -3186,7 +3241,8 @@ export type ArtworkUpdateWithoutWishlistedByInput = {
   storyNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumArtworkTypeFieldUpdateOperationsInput | $Enums.ArtworkType
   status?: Prisma.EnumArtworkStatusFieldUpdateOperationsInput | $Enums.ArtworkStatus
-  medium?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumEn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   widthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   heightCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   depthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -3236,7 +3292,8 @@ export type ArtworkUncheckedUpdateWithoutWishlistedByInput = {
   placeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumArtworkTypeFieldUpdateOperationsInput | $Enums.ArtworkType
   status?: Prisma.EnumArtworkStatusFieldUpdateOperationsInput | $Enums.ArtworkStatus
-  medium?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumEn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   widthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   heightCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   depthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -3280,7 +3337,8 @@ export type ArtworkCreateWithoutWaitlistsInput = {
   storyNe?: string | null
   type?: $Enums.ArtworkType
   status?: $Enums.ArtworkStatus
-  medium?: string | null
+  mediumEn?: string | null
+  mediumNe?: string | null
   widthCm?: number | null
   heightCm?: number | null
   depthCm?: number | null
@@ -3330,7 +3388,8 @@ export type ArtworkUncheckedCreateWithoutWaitlistsInput = {
   placeId?: string | null
   type?: $Enums.ArtworkType
   status?: $Enums.ArtworkStatus
-  medium?: string | null
+  mediumEn?: string | null
+  mediumNe?: string | null
   widthCm?: number | null
   heightCm?: number | null
   depthCm?: number | null
@@ -3390,7 +3449,8 @@ export type ArtworkUpdateWithoutWaitlistsInput = {
   storyNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumArtworkTypeFieldUpdateOperationsInput | $Enums.ArtworkType
   status?: Prisma.EnumArtworkStatusFieldUpdateOperationsInput | $Enums.ArtworkStatus
-  medium?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumEn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   widthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   heightCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   depthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -3440,7 +3500,8 @@ export type ArtworkUncheckedUpdateWithoutWaitlistsInput = {
   placeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumArtworkTypeFieldUpdateOperationsInput | $Enums.ArtworkType
   status?: Prisma.EnumArtworkStatusFieldUpdateOperationsInput | $Enums.ArtworkStatus
-  medium?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumEn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   widthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   heightCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   depthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -3484,7 +3545,8 @@ export type ArtworkCreateWithoutInquiriesInput = {
   storyNe?: string | null
   type?: $Enums.ArtworkType
   status?: $Enums.ArtworkStatus
-  medium?: string | null
+  mediumEn?: string | null
+  mediumNe?: string | null
   widthCm?: number | null
   heightCm?: number | null
   depthCm?: number | null
@@ -3534,7 +3596,8 @@ export type ArtworkUncheckedCreateWithoutInquiriesInput = {
   placeId?: string | null
   type?: $Enums.ArtworkType
   status?: $Enums.ArtworkStatus
-  medium?: string | null
+  mediumEn?: string | null
+  mediumNe?: string | null
   widthCm?: number | null
   heightCm?: number | null
   depthCm?: number | null
@@ -3594,7 +3657,8 @@ export type ArtworkUpdateWithoutInquiriesInput = {
   storyNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumArtworkTypeFieldUpdateOperationsInput | $Enums.ArtworkType
   status?: Prisma.EnumArtworkStatusFieldUpdateOperationsInput | $Enums.ArtworkStatus
-  medium?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumEn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   widthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   heightCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   depthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -3644,7 +3708,8 @@ export type ArtworkUncheckedUpdateWithoutInquiriesInput = {
   placeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumArtworkTypeFieldUpdateOperationsInput | $Enums.ArtworkType
   status?: Prisma.EnumArtworkStatusFieldUpdateOperationsInput | $Enums.ArtworkStatus
-  medium?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumEn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   widthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   heightCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   depthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -3690,7 +3755,8 @@ export type ArtworkCreateManyArtistInput = {
   placeId?: string | null
   type?: $Enums.ArtworkType
   status?: $Enums.ArtworkStatus
-  medium?: string | null
+  mediumEn?: string | null
+  mediumNe?: string | null
   widthCm?: number | null
   heightCm?: number | null
   depthCm?: number | null
@@ -3726,7 +3792,8 @@ export type ArtworkUpdateWithoutArtistInput = {
   storyNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumArtworkTypeFieldUpdateOperationsInput | $Enums.ArtworkType
   status?: Prisma.EnumArtworkStatusFieldUpdateOperationsInput | $Enums.ArtworkStatus
-  medium?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumEn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   widthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   heightCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   depthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -3775,7 +3842,8 @@ export type ArtworkUncheckedUpdateWithoutArtistInput = {
   placeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumArtworkTypeFieldUpdateOperationsInput | $Enums.ArtworkType
   status?: Prisma.EnumArtworkStatusFieldUpdateOperationsInput | $Enums.ArtworkStatus
-  medium?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumEn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   widthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   heightCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   depthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -3822,7 +3890,8 @@ export type ArtworkUncheckedUpdateManyWithoutArtistInput = {
   placeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumArtworkTypeFieldUpdateOperationsInput | $Enums.ArtworkType
   status?: Prisma.EnumArtworkStatusFieldUpdateOperationsInput | $Enums.ArtworkStatus
-  medium?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumEn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   widthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   heightCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   depthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -3860,7 +3929,8 @@ export type ArtworkCreateManyCategoryInput = {
   placeId?: string | null
   type?: $Enums.ArtworkType
   status?: $Enums.ArtworkStatus
-  medium?: string | null
+  mediumEn?: string | null
+  mediumNe?: string | null
   widthCm?: number | null
   heightCm?: number | null
   depthCm?: number | null
@@ -3896,7 +3966,8 @@ export type ArtworkUpdateWithoutCategoryInput = {
   storyNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumArtworkTypeFieldUpdateOperationsInput | $Enums.ArtworkType
   status?: Prisma.EnumArtworkStatusFieldUpdateOperationsInput | $Enums.ArtworkStatus
-  medium?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumEn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   widthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   heightCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   depthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -3945,7 +4016,8 @@ export type ArtworkUncheckedUpdateWithoutCategoryInput = {
   placeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumArtworkTypeFieldUpdateOperationsInput | $Enums.ArtworkType
   status?: Prisma.EnumArtworkStatusFieldUpdateOperationsInput | $Enums.ArtworkStatus
-  medium?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumEn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   widthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   heightCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   depthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -3992,7 +4064,8 @@ export type ArtworkUncheckedUpdateManyWithoutCategoryInput = {
   placeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumArtworkTypeFieldUpdateOperationsInput | $Enums.ArtworkType
   status?: Prisma.EnumArtworkStatusFieldUpdateOperationsInput | $Enums.ArtworkStatus
-  medium?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumEn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   widthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   heightCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   depthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -4030,7 +4103,8 @@ export type ArtworkCreateManyPlaceInput = {
   categoryId?: string | null
   type?: $Enums.ArtworkType
   status?: $Enums.ArtworkStatus
-  medium?: string | null
+  mediumEn?: string | null
+  mediumNe?: string | null
   widthCm?: number | null
   heightCm?: number | null
   depthCm?: number | null
@@ -4066,7 +4140,8 @@ export type ArtworkUpdateWithoutPlaceInput = {
   storyNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumArtworkTypeFieldUpdateOperationsInput | $Enums.ArtworkType
   status?: Prisma.EnumArtworkStatusFieldUpdateOperationsInput | $Enums.ArtworkStatus
-  medium?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumEn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   widthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   heightCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   depthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -4115,7 +4190,8 @@ export type ArtworkUncheckedUpdateWithoutPlaceInput = {
   categoryId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumArtworkTypeFieldUpdateOperationsInput | $Enums.ArtworkType
   status?: Prisma.EnumArtworkStatusFieldUpdateOperationsInput | $Enums.ArtworkStatus
-  medium?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumEn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   widthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   heightCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   depthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -4162,7 +4238,8 @@ export type ArtworkUncheckedUpdateManyWithoutPlaceInput = {
   categoryId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumArtworkTypeFieldUpdateOperationsInput | $Enums.ArtworkType
   status?: Prisma.EnumArtworkStatusFieldUpdateOperationsInput | $Enums.ArtworkStatus
-  medium?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumEn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mediumNe?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   widthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   heightCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   depthCm?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
@@ -4304,7 +4381,8 @@ export type ArtworkSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   placeId?: boolean
   type?: boolean
   status?: boolean
-  medium?: boolean
+  mediumEn?: boolean
+  mediumNe?: boolean
   widthCm?: boolean
   heightCm?: boolean
   depthCm?: boolean
@@ -4356,7 +4434,8 @@ export type ArtworkSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   placeId?: boolean
   type?: boolean
   status?: boolean
-  medium?: boolean
+  mediumEn?: boolean
+  mediumNe?: boolean
   widthCm?: boolean
   heightCm?: boolean
   depthCm?: boolean
@@ -4398,7 +4477,8 @@ export type ArtworkSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   placeId?: boolean
   type?: boolean
   status?: boolean
-  medium?: boolean
+  mediumEn?: boolean
+  mediumNe?: boolean
   widthCm?: boolean
   heightCm?: boolean
   depthCm?: boolean
@@ -4440,7 +4520,8 @@ export type ArtworkSelectScalar = {
   placeId?: boolean
   type?: boolean
   status?: boolean
-  medium?: boolean
+  mediumEn?: boolean
+  mediumNe?: boolean
   widthCm?: boolean
   heightCm?: boolean
   depthCm?: boolean
@@ -4466,7 +4547,7 @@ export type ArtworkSelectScalar = {
   deletedAt?: boolean
 }
 
-export type ArtworkOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "slugEn" | "slugNe" | "titleEn" | "titleNe" | "storyEn" | "storyNe" | "artistId" | "categoryId" | "placeId" | "type" | "status" | "medium" | "widthCm" | "heightCm" | "depthCm" | "year" | "priceNpr" | "quantity" | "editionTotal" | "physicalLocation" | "palette" | "sizeBand" | "provenance" | "conditionReport" | "audioNarrationEnUrl" | "audioNarrationNeUrl" | "seoTitleEn" | "seoTitleNe" | "seoDescEn" | "seoDescNe" | "translationStatus" | "publishedAt" | "createdAt" | "updatedAt" | "deletedAt", ExtArgs["result"]["artwork"]>
+export type ArtworkOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "slugEn" | "slugNe" | "titleEn" | "titleNe" | "storyEn" | "storyNe" | "artistId" | "categoryId" | "placeId" | "type" | "status" | "mediumEn" | "mediumNe" | "widthCm" | "heightCm" | "depthCm" | "year" | "priceNpr" | "quantity" | "editionTotal" | "physicalLocation" | "palette" | "sizeBand" | "provenance" | "conditionReport" | "audioNarrationEnUrl" | "audioNarrationNeUrl" | "seoTitleEn" | "seoTitleNe" | "seoDescEn" | "seoDescNe" | "translationStatus" | "publishedAt" | "createdAt" | "updatedAt" | "deletedAt", ExtArgs["result"]["artwork"]>
 export type ArtworkInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   artist?: boolean | Prisma.ArtistDefaultArgs<ExtArgs>
   category?: boolean | Prisma.Artwork$categoryArgs<ExtArgs>
@@ -4522,7 +4603,8 @@ export type $ArtworkPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     placeId: string | null
     type: $Enums.ArtworkType
     status: $Enums.ArtworkStatus
-    medium: string | null
+    mediumEn: string | null
+    mediumNe: string | null
     widthCm: number | null
     heightCm: number | null
     depthCm: number | null
@@ -5007,7 +5089,8 @@ export interface ArtworkFieldRefs {
   readonly placeId: Prisma.FieldRef<"Artwork", 'String'>
   readonly type: Prisma.FieldRef<"Artwork", 'ArtworkType'>
   readonly status: Prisma.FieldRef<"Artwork", 'ArtworkStatus'>
-  readonly medium: Prisma.FieldRef<"Artwork", 'String'>
+  readonly mediumEn: Prisma.FieldRef<"Artwork", 'String'>
+  readonly mediumNe: Prisma.FieldRef<"Artwork", 'String'>
   readonly widthCm: Prisma.FieldRef<"Artwork", 'Float'>
   readonly heightCm: Prisma.FieldRef<"Artwork", 'Float'>
   readonly depthCm: Prisma.FieldRef<"Artwork", 'Float'>

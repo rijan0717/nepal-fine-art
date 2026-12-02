@@ -13,6 +13,7 @@ import {
   slugFor,
 } from "@/lib/content/localise";
 import { ArtworkCard } from "@/components/gallery/artwork-card";
+import { ArtworkActions } from "@/components/gallery/artwork-actions";
 import { artworkJsonLd } from "@/lib/seo/structured-data";
 
 type Props = {
@@ -100,7 +101,7 @@ export default async function ArtworkPage({ params }: Props) {
   );
 
   const specs = [
-    [t("medium"), artwork.medium],
+    [t("medium"), localise(artwork, "medium", l).value],
     [t("dimensions"), dimensions],
     [t("year"), artwork.year?.toString()],
     [
@@ -212,44 +213,12 @@ export default async function ArtworkPage({ params }: Props) {
               )}
             </div>
 
-            <div className="space-y-3">
-              {canBuy && (
-                <button
-                  type="button"
-                  className="w-full bg-ink text-paper px-6 py-3.5 text-sm hover:bg-deep transition-colors"
-                >
-                  {t("addToCart")}
-                </button>
-              )}
-
-              {/* Sold pieces are the gallery's best-ranking pages. Rather than
-                  dead-ending the visitor they offer a commission and a
-                  waitlist, turning a closed sale into a lead
-                  (proposal section 5.1). */}
-              {isSold ? (
-                <>
-                  <Link
-                    href="/commissions"
-                    className="block w-full border border-ink text-ink px-6 py-3.5 text-sm text-center hover:bg-ink hover:text-paper transition-colors"
-                  >
-                    {t("commissionSimilar")}
-                  </Link>
-                  <button
-                    type="button"
-                    className="w-full border border-line-strong text-ink-muted px-6 py-3.5 text-sm hover:border-ink hover:text-ink transition-colors"
-                  >
-                    {t("notifyMe")}
-                  </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  className="w-full border border-line-strong text-ink px-6 py-3.5 text-sm hover:border-ink transition-colors"
-                >
-                  {t("enquire")}
-                </button>
-              )}
-            </div>
+            <ArtworkActions
+              artworkId={artwork.id}
+              isSold={isSold}
+              canBuy={canBuy}
+              isPriceOnRequest={artwork.priceNpr === null}
+            />
 
             <p className="mt-6 text-xs text-ink-faint">{t("certificate")}</p>
           </div>

@@ -60,7 +60,8 @@ export const artworkSchema = z
     placeId: optionalShort,
     themeIds: z.array(z.string()).default([]),
 
-    medium: optionalShort,
+    mediumEn: optionalShort,
+    mediumNe: optionalShort,
     widthCm: optionalNumber,
     heightCm: optionalNumber,
     year: optionalNumber,

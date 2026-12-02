@@ -1,0 +1,257 @@
+"use client";
+
+import { useActionState, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import {
+  joinWaitlistAction,
+  submitInquiryAction,
+  type InquiryState,
+} from "@/lib/inquiries/actions";
+import { Field, FormError, inputClass } from "@/components/ui/field";
+
+/**
+ * The call-to-action block on an artwork page.
+ *
+ * Which actions appear depends on the state of the piece:
+ *   available with a price  -> add to cart, enquire
+ *   available, no price     -> enquire, make an offer
+ *   sold                    -> commission something similar, notify me
+ *
+ * A sold piece keeps its ranking and its traffic, so the sold state offers
+ * the most, not the least (proposal section 5.1).
+ */
+export function ArtworkActions({
+  artworkId,
+  isSold,
+  canBuy,
+  isPriceOnRequest,
+}: {
+  artworkId: string;
+  isSold: boolean;
+  canBuy: boolean;
+  isPriceOnRequest: boolean;
+}) {
+  const t = useTranslations("artwork");
+  const [panel, setPanel] = useState<null | "enquire" | "offer" | "notify">(
+    null,
+  );
+
+  const toggle = (next: typeof panel) =>
+    setPanel((current) => (current === next ? null : next));
+
+  return (
+    <div className="space-y-3">
+      {canBuy && (
+        <button
+          type="button"
+          className="w-full bg-ink text-paper px-6 py-3.5 text-sm hover:bg-deep transition-colors"
+        >
+          {t("addToCart")}
+        </button>
+      )}
+
+      {isSold ? (
+        <>
+          <a
+            href="#commission"
+            className="block w-full border border-ink text-ink px-6 py-3.5 text-sm text-center hover:bg-ink hover:text-paper transition-colors"
+          >
+            {t("commissionSimilar")}
+          </a>
+          <button
+            type="button"
+            onClick={() => toggle("notify")}
+            aria-expanded={panel === "notify"}
+            className="w-full border border-line-strong text-ink-muted px-6 py-3.5 text-sm hover:border-ink hover:text-ink transition-colors"
+          >
+            {t("notifyMe")}
+          </button>
+        </>
+      ) : (
+        <>
+          <button
+            type="button"
+            onClick={() => toggle("enquire")}
+            aria-expanded={panel === "enquire"}
+            className="w-full border border-line-strong text-ink px-6 py-3.5 text-sm hover:border-ink transition-colors"
+          >
+            {t("enquire")}
+          </button>
+
+          {isPriceOnRequest && (
+            <button
+              type="button"
+              onClick={() => toggle("offer")}
+              aria-expanded={panel === "offer"}
+              className="w-full border border-line text-ink-muted px-6 py-3.5 text-sm hover:border-ink hover:text-ink transition-colors"
+            >
+              {t("makeOffer")}
+            </button>
+          )}
+        </>
+      )}
+
+      {panel === "notify" && (
+        <WaitlistForm artworkId={artworkId} onDone={() => setPanel(null)} />
+      )}
+      {(panel === "enquire" || panel === "offer") && (
+        <InquiryForm
+          artworkId={artworkId}
+          withOffer={panel === "offer"}
+          onDone={() => setPanel(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+function WaitlistForm({
+  artworkId,
+  onDone,
+}: {
+  artworkId: string;
+  onDone: () => void;
+}) {
+  const locale = useLocale();
+  const [state, action, pending] = useActionState<InquiryState, FormData>(
+    joinWaitlistAction,
+    {},
+  );
+
+  if (state.ok) {
+    return (
+      <p role="status" className="border-l-2 border-available bg-paper p-4 text-sm text-ink">
+        {locale === "ne"
+          ? "धन्यवाद। नयाँ कलाकृति आएमा हामी तपाईंलाई सबैभन्दा पहिले जानकारी दिनेछौँ।"
+          : "Thank you. We will let you know first when something similar arrives."}
+      </p>
+    );
+  }
+
+  return (
+    <form action={action} className="border border-line p-4 space-y-3">
+      <input type="hidden" name="artworkId" value={artworkId} />
+      <input type="hidden" name="locale" value={locale} />
+      <FormError message={state.error} />
+
+      <Field
+        label={locale === "ne" ? "इमेल" : "Email"}
+        htmlFor="wl-email"
+        errors={state.fieldErrors?.email}
+      >
+        <input
+          id="wl-email"
+          name="email"
+          type="email"
+          required
+          autoComplete="email"
+          className={inputClass}
+        />
+      </Field>
+
+      <div className="flex gap-2">
+        <button
+          type="submit"
+          disabled={pending}
+          className="flex-1 bg-ink text-paper px-4 py-2.5 text-sm disabled:opacity-50"
+        >
+          {pending ? "…" : locale === "ne" ? "पठाउनुहोस्" : "Notify me"}
+        </button>
+        <button
+          type="button"
+          onClick={onDone}
+          className="border border-line px-4 py-2.5 text-sm text-ink-muted"
+        >
+          {locale === "ne" ? "रद्द" : "Cancel"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function InquiryForm({
+  artworkId,
+  withOffer,
+  onDone,
+}: {
+  artworkId: string;
+  withOffer: boolean;
+  onDone: () => void;
+}) {
+  const locale = useLocale();
+  const [state, action, pending] = useActionState<InquiryState, FormData>(
+    submitInquiryAction,
+    {},
+  );
+
+  if (state.ok) {
+    return (
+      <p role="status" className="border-l-2 border-available bg-paper p-4 text-sm text-ink">
+        {locale === "ne"
+          ? "धन्यवाद। हामी चाँडै सम्पर्क गर्नेछौँ।"
+          : "Thank you. The gallery will be in touch shortly."}
+      </p>
+    );
+  }
+
+  const f = state.fieldErrors;
+
+  return (
+    <form action={action} className="border border-line p-4 space-y-3">
+      <input type="hidden" name="artworkId" value={artworkId} />
+      <input type="hidden" name="type" value={withOffer ? "OFFER" : "PRICE_REQUEST"} />
+      <FormError message={state.error} />
+
+      {/* Honeypot: hidden from people, irresistible to bots. */}
+      <div aria-hidden="true" className="absolute left-[-9999px]">
+        <label>
+          Website
+          <input name="website" tabIndex={-1} autoComplete="off" />
+        </label>
+      </div>
+
+      <Field label={locale === "ne" ? "नाम" : "Name"} htmlFor="iq-name" errors={f?.name}>
+        <input id="iq-name" name="name" required autoComplete="name" className={inputClass} />
+      </Field>
+
+      <Field label={locale === "ne" ? "इमेल" : "Email"} htmlFor="iq-email" errors={f?.email}>
+        <input id="iq-email" name="email" type="email" required autoComplete="email" className={inputClass} />
+      </Field>
+
+      <Field label={locale === "ne" ? "फोन" : "Phone"} htmlFor="iq-phone" errors={f?.phone}>
+        <input id="iq-phone" name="phone" type="tel" autoComplete="tel" className={inputClass} />
+      </Field>
+
+      {withOffer && (
+        <Field
+          label={locale === "ne" ? "तपाईंको प्रस्ताव (रु.)" : "Your offer (Rs)"}
+          htmlFor="iq-offer"
+          errors={f?.offerNpr}
+        >
+          <input id="iq-offer" name="offerNpr" type="number" min="1" className={inputClass} />
+        </Field>
+      )}
+
+      <Field label={locale === "ne" ? "सन्देश" : "Message"} htmlFor="iq-message" errors={f?.message}>
+        <textarea id="iq-message" name="message" rows={3} className={inputClass} />
+      </Field>
+
+      <div className="flex gap-2">
+        <button
+          type="submit"
+          disabled={pending}
+          className="flex-1 bg-ink text-paper px-4 py-2.5 text-sm disabled:opacity-50"
+        >
+          {pending ? "…" : locale === "ne" ? "पठाउनुहोस्" : "Send"}
+        </button>
+        <button
+          type="button"
+          onClick={onDone}
+          className="border border-line px-4 py-2.5 text-sm text-ink-muted"
+        >
+          {locale === "ne" ? "रद्द" : "Cancel"}
+        </button>
+      </div>
+    </form>
+  );
+}

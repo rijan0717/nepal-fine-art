@@ -27,7 +27,8 @@ type Props = {
     categoryId: string | null;
     placeId: string | null;
     themeIds: string[];
-    medium: string | null;
+    mediumEn: string | null;
+    mediumNe: string | null;
     widthCm: number | null;
     heightCm: number | null;
     year: number | null;
@@ -154,12 +155,22 @@ export function ArtworkForm({
             </select>
           </Field>
 
-          <Field label="Medium" htmlFor="medium">
+          <Field label="Medium (English)" htmlFor="mediumEn">
             <input
-              id="medium"
-              name="medium"
-              defaultValue={defaults.medium ?? ""}
+              id="mediumEn"
+              name="mediumEn"
+              defaultValue={defaults.mediumEn ?? ""}
               placeholder="Acrylic on canvas"
+              className={inputClass}
+            />
+          </Field>
+
+          <Field label="Medium (Nepali)" htmlFor="mediumNe">
+            <input
+              id="mediumNe"
+              name="mediumNe"
+              lang="ne"
+              defaultValue={defaults.mediumNe ?? ""}
               className={inputClass}
             />
           </Field>

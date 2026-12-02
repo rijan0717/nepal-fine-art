@@ -349,7 +349,8 @@ model Artwork {
   type   ArtworkType   @default(ORIGINAL)
   status ArtworkStatus @default(DRAFT)
 
-  medium       String?
+  mediumEn     String?
+  mediumNe     String?
   widthCm      Float?
   heightCm     Float?
   depthCm      Float?

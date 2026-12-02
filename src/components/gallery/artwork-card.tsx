@@ -33,6 +33,7 @@ export async function ArtworkCard({
   const slug = slugFor(artwork, locale);
   const price = formatNpr(artwork.priceNpr, locale);
   const dimensions = formatDimensions(artwork.widthCm, artwork.heightCm);
+  const medium = localise(artwork, "medium", locale).value;
   const image = artwork.images[0];
   const alt = image ? localise(image, "alt", locale).value : "";
   const isSold = artwork.status === "SOLD";
@@ -83,7 +84,7 @@ export async function ArtworkCard({
           </h3>
 
           <p className="mt-1 text-sm text-ink-muted">
-            {[artwork.medium, dimensions, artwork.year]
+            {[medium, dimensions, artwork.year]
               .filter(Boolean)
               .join(" · ")}
           </p>
