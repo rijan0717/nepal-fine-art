@@ -1,0 +1,118 @@
+# Architecture
+
+How this repository is organised, and the rule that decides where a new file
+goes.
+
+## The rule
+
+**Routes stay thin. Logic lives in `src/lib`. Anything rendered more than once
+lives in `src/components`.**
+
+A file under `src/app` should read like a page: fetch what it needs, check who
+is asking, hand off to a component. When a route file starts containing
+business rules, those rules belong in `src/lib/<domain>/`.
+
+## Layout
+
+```
+src/
+├── app/                          Routes only — thin, no business logic
+│   └── [locale]/                 Every public route is locale-scoped
+│       ├── (auth)/               Route group: no URL segment, shared intent
+│       │   ├── login/
+│       │   └── register/
+│       ├── admin/                Internal tool. Monolingual English, noindex
+│       │   ├── layout.tsx        Role guard for the whole area
+│       │   ├── page.tsx          Dashboard
+│       │   └── artworks/         List · new · [id]
+│       ├── layout.tsx            Root layout: fonts, header, i18n provider
+│       └── page.tsx              Home
+│
+├── components/
+│   ├── admin/                    Admin-only components
+│   ├── auth/                     Sign in and sign up
+│   ├── layout/                   Site header, language switcher
+│   └── ui/                       Shared primitives (Field, FormError)
+│
+├── i18n/
+│   ├── routing.ts                Locales, localised pathnames — the source of truth
+│   ├── navigation.ts             Locale-aware Link and router
+│   └── request.ts                Per-request messages and formats
+│
+├── lib/
+│   ├── artworks/
+│   │   ├── schema.ts             Zod validation, slugs, size bands
+│   │   └── actions.ts            Server actions: create, update, archive
+│   ├── auth/
+│   │   ├── password.ts           Argon2id hashing
+│   │   ├── session.ts            Access and refresh tokens, rotation
+│   │   ├── guards.ts             Role hierarchy and route guards
+│   │   └── actions.ts            Server actions: register, login, logout
+│   └── db.ts                     Prisma client singleton
+│
+├── styles/
+│   ├── globals.css               Design tokens (@theme) and script-aware type
+│   └── fonts.ts                  Four families across two scripts
+│
+├── generated/prisma/             Generated client — gitignored, never edited
+└── middleware.ts                 Locale detection and routing
+
+prisma/
+├── schema.prisma                 The data model
+├── sql/integrity-constraints.sql CHECK constraints and partial unique indexes
+└── seed.ts                       Development data
+
+scripts/
+└── apply-constraints.mjs         Applies the SQL above, idempotently
+```
+
+## Conventions
+
+**Domain folders, not type folders.** `lib/artworks/` holds everything about
+artworks. A folder called `validators/` or `helpers/` that collects unrelated
+things by shape is how a codebase becomes hard to navigate.
+
+**Server actions live beside their schema**, in `lib/<domain>/actions.ts`, not
+in the route that happens to call them first. Two routes usually end up
+needing the same action.
+
+**Translatable fields are paired columns**, `<field>En` and `<field>Ne`.
+English is required and is the documented fallback; Nepali is nullable.
+
+**`src/i18n/routing.ts` is the single source of truth for URLs.** Adding a
+page means adding its pathname there. TypeScript then fails the build on any
+`Link` to a route that does not exist — which is how the missing `/login` and
+`/register` entries were caught rather than shipped as dead links.
+
+## Authorisation
+
+Checked in **two** places, deliberately:
+
+1. `app/[locale]/admin/layout.tsx` guards the whole admin area.
+2. Every server action calls `requireRole()` itself.
+
+The layout guard alone is not enough. Server actions are reachable directly
+over HTTP and never pass through the layout component, so a layout-only check
+protects the view and not the operation.
+
+Roles are ranked `CUSTOMER < TRANSLATOR < EDITOR < ADMIN`. `TRANSLATOR` is
+separate rather than merely lower, so Nepali review can be delegated to
+someone trusted with language without also granting access to orders.
+
+Unauthorised access returns **404, not 403** — a 403 confirms to a prober
+that the path exists and is worth attacking.
+
+## Where integrity is enforced
+
+Inventory and money rules (proposal section 10.5) are enforced in the
+**database**, in `prisma/sql/integrity-constraints.sql`:
+
+- a partial unique index permitting one `ACTIVE` reservation per original
+- a `CHECK` forcing originals to a quantity of exactly one
+- one order line per original, ever
+- non-negative money on orders, payments and artworks
+
+They are duplicated in Zod for good error messages, but the database is the
+guarantee. Application checks only hold on the paths someone remembered to
+add them to; a constraint holds on every path, including seeds, bulk import, a
+future mobile client and a manual `psql` session.

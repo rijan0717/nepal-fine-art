@@ -52,6 +52,19 @@ export const routing = defineRouting({
     "/contact": { en: "/contact", ne: "/sampark" },
     "/cart": { en: "/cart", ne: "/cart" },
     "/track": { en: "/track", ne: "/track" },
+
+    // Accounts
+    "/login": { en: "/login", ne: "/pravesh" },
+    "/register": { en: "/register", ne: "/darta" },
+    "/account": { en: "/account", ne: "/khata" },
+
+    // Internal. The admin area is monolingual English and noindex, so its
+    // path is identical in both locales rather than romanised.
+    "/admin": "/admin",
+    "/admin/artworks": "/admin/artworks",
+    "/admin/artworks/new": "/admin/artworks/new",
+    "/admin/artworks/[id]": "/admin/artworks/[id]",
+
     "/type-test": "/type-test",
   },
 });

@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { fontVariables } from "@/lib/fonts";
+import { fontVariables } from "@/styles/fonts";
 import { locales, localeTags, routing, type Locale } from "@/i18n/routing";
-import { SiteHeader } from "@/components/site-header";
-import "../globals.css";
+import { SiteHeader } from "@/components/layout/site-header";
+import "@/styles/globals.css";
 
 const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
