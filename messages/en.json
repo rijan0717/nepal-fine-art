@@ -16,7 +16,10 @@
     "contact": "Contact",
     "cart": "Cart",
     "account": "Account",
-    "skipToContent": "Skip to content"
+    "skipToContent": "Skip to content",
+    "press": "Press",
+    "faq": "FAQ",
+    "policies": "Policies"
   },
   "language": {
     "label": "Language",
@@ -52,5 +55,44 @@
     "backToGallery": "Back to the gallery",
     "readMore": "Read more",
     "viewAll": "View all"
+  },
+  "about": {
+    "title": "About the gallery",
+    "lead": "A small gallery in Kathmandu showing original paintings, sketches and fine art by Bishnu Shree.",
+    "body": "Every piece here is catalogued by hand, photographed in daylight, and sold with a certificate of authenticity. Work that has sold stays on the site, because the record of what an artist has made matters as much as what is currently for sale.",
+    "visit": "Visiting",
+    "visitBody": "Viewings are by arrangement. Write to us and we will find a time."
+  },
+  "contact": {
+    "title": "Contact",
+    "lead": "Questions about a piece, a commission, or a visit — write and we will reply.",
+    "name": "Your name",
+    "email": "Email",
+    "phone": "Phone",
+    "message": "Message",
+    "send": "Send message",
+    "sent": "Thank you. We will reply shortly."
+  },
+  "commissions": {
+    "title": "Commission a piece",
+    "lead": "Bishnu Shree accepts a small number of commissions each year. Tell us what you have in mind and we will reply with a quote and a timeline.",
+    "subject": "Subject or idea",
+    "size": "Approximate size",
+    "budget": "Budget (Rs)",
+    "deadline": "Needed by",
+    "send": "Send brief",
+    "sent": "Thank you. We will come back to you with a quote.",
+    "note": "A deposit is taken once the brief and the quote are agreed."
+  },
+  "faq": {
+    "title": "Frequently asked questions"
+  },
+  "press": {
+    "title": "Press kit",
+    "lead": "Biography, approved images and contact details for journalists, curators and galleries.",
+    "bio": "Biography",
+    "images": "Images",
+    "imagesBody": "High-resolution images are available on request. Please credit the artist.",
+    "contactLabel": "Press contact"
   }
 }

@@ -1,34 +1,27 @@
-feat: add guest cart, checkout reservation and enquiry inbox
+feat: add content pages, site footer and progress tracking
 
-Guest cart per proposal section 5.2: lines live in localStorage so a
-visitor can add work without an account and keep it across a refresh.
-Adding to a cart deliberately reserves NOTHING. Holding a one-of-a-kind
-painting the moment someone idly clicks would make the gallery
-unsellable; the hold is taken at checkout instead, under a row lock.
+Adds About, Contact, Commissions, FAQ and Press kit, all routed in both
+locales. Contact and the commission brief share one component and write
+to the same Inquiry table distinguished by type, so the gallery works a
+single inbox rather than checking several places.
 
-The cart is re-validated against the catalogue on every load. A guest
-cart can be days old, and a unique piece may well have sold meanwhile.
-Discovering that on the cart page is far better than at the payment
-step, so each line reports why it is unavailable: sold, reserved by
-another buyer, on loan to an exhibition, or withdrawn.
+The FAQ carries FAQPage structured data in both languages. Its answers
+are deliberately written to stand alone, because this is the content an
+AI answer engine is most likely to quote directly, and "yes, we ship
+worldwide" is useless lifted out of context while the full sentence is
+not. The answers also cover the three things a buyer of a high-value,
+untouchable object actually worries about: authenticity, packing and
+returns.
 
-Checkout is all-or-nothing. A part-reserved cart would leave the buyer
-paying for some pieces while others slip away, and leave the gallery
-holding stock against an order that cannot complete, so anything
-already reserved in a failed attempt is released before returning.
+Adds a site footer. It is not decoration: it is the only place every
+secondary page is linked from every other page, which is how a crawler
+reaches the press kit, the FAQ and the commissions page without relying
+on the sitemap alone.
 
-The store is written against useSyncExternalStore rather than a state
-library, since the cart is a handful of ids. It caches by the stored
-string: useSyncExternalStore compares snapshots by identity, and
-parsing a fresh object on every read would loop forever. Reads and
-writes are wrapped because localStorage throws in private browsing and
-with blocked site data, where an empty cart beats a page that will not
-render. A storage event keeps a second tab in step.
-
-Adds the admin enquiry inbox, so the offers and price requests the site
-now captures are actually readable and can be moved through their
-workflow, each change audited.
-
-Verified end to end: add to cart, reserve at checkout, 15-minute expiry
-recorded, artwork flipped to RESERVED, and the piece then offering only
-Enquire to a second visitor rather than Add to cart.
+Adds PROGRESS.md recording what is built, what is not, what is blocked
+and what is known to be wrong. Three blockers are listed plainly: no
+real PostgreSQL, which means the production build cannot complete at
+all; no local .env; and no payment gateway credentials. The known
+issues note that every Nepali string in the project was written during
+development and has not been reviewed by a Nepali speaker, which
+section 6.4 makes a mandatory gate before anything is published.

@@ -50,6 +50,7 @@ export const routing = defineRouting({
     "/commissions": { en: "/commissions", ne: "/adesh" },
     "/press": { en: "/press", ne: "/press" },
     "/about": { en: "/about", ne: "/hamro-barema" },
+    "/faq": { en: "/faq", ne: "/prashnottar" },
     "/contact": { en: "/contact", ne: "/sampark" },
     "/cart": { en: "/cart", ne: "/cart" },
     "/track": { en: "/track", ne: "/track" },

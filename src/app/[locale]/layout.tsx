@@ -5,6 +5,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { fontVariables } from "@/styles/fonts";
 import { locales, localeTags, routing, type Locale } from "@/i18n/routing";
 import { SiteHeader } from "@/components/layout/site-header";
+import { SiteFooter } from "@/components/layout/site-footer";
 import "@/styles/globals.css";
 
 const SITE_URL =
@@ -88,6 +89,7 @@ export default async function LocaleLayout({
           <main id="main" className="flex-1">
             {children}
           </main>
+          <SiteFooter />
         </NextIntlClientProvider>
       </body>
     </html>
