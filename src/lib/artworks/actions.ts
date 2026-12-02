@@ -1,11 +1,12 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requireRole } from "@/lib/auth/guards";
 import { artworkSchema, deriveSizeBand, slugify } from "./schema";
+import { ARTWORKS_TAG } from "./queries";
 
 export type ArtworkFormState = {
   error?: string;
@@ -137,6 +138,7 @@ export async function createArtworkAction(
 
   await audit(user.id, "artwork.create", created.id, undefined, created);
 
+  updateTag(ARTWORKS_TAG);
   revalidatePath("/admin/artworks");
   redirect(`/admin/artworks/${created.id}`);
 }
@@ -214,6 +216,7 @@ export async function updateArtworkAction(
 
   await audit(user.id, "artwork.update", id, before, updated);
 
+  updateTag(ARTWORKS_TAG);
   revalidatePath("/admin/artworks");
   revalidatePath(`/admin/artworks/${id}`);
   return {};
@@ -237,6 +240,7 @@ export async function deleteArtworkAction(id: string): Promise<void> {
 
   await audit(user.id, "artwork.delete", id, before, after);
 
+  updateTag(ARTWORKS_TAG);
   revalidatePath("/admin/artworks");
   redirect("/admin/artworks");
 }
@@ -253,5 +257,6 @@ export async function restoreArtworkAction(id: string): Promise<void> {
   });
 
   await audit(user.id, "artwork.restore", id, before, after);
+  updateTag(ARTWORKS_TAG);
   revalidatePath("/admin/artworks");
 }

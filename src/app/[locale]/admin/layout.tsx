@@ -22,6 +22,7 @@ export default async function AdminLayout({
   const nav = [
     { href: "/admin", label: "Dashboard" },
     { href: "/admin/artworks", label: "Artworks" },
+    { href: "/admin/orders", label: "Orders" },
   ];
 
   return (

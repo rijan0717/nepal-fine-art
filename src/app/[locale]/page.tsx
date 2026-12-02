@@ -2,7 +2,10 @@ import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { routing } from "@/i18n/routing";
+import { routing, type Locale } from "@/i18n/routing";
+import { listFeatured, listThemes } from "@/lib/artworks/queries";
+import { localise, slugFor } from "@/lib/content/localise";
+import { ArtworkCard } from "@/components/gallery/artwork-card";
 
 export default async function HomePage({
   params,
@@ -15,19 +18,109 @@ export default async function HomePage({
 
   const t = await getTranslations("site");
   const nav = await getTranslations("nav");
+  const common = await getTranslations("common");
+
+  const [featured, themes] = await Promise.all([
+    listFeatured(6),
+    listThemes(),
+  ]);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-24">
-      <h1 className="text-5xl max-w-3xl">{t("name")}</h1>
-      <p className="mt-4 text-xl text-ink-muted">{t("tagline")}</p>
-      <p className="mt-6 max-w-prose text-ink-muted">{t("description")}</p>
+    <>
+      {/* Hero. Deliberately typographic rather than a full-bleed image: the
+          artwork below should be the first picture a visitor sees, and a hero
+          image would compete with it and cost the LCP budget. */}
+      <section className="mx-auto max-w-7xl px-4 pt-20 pb-16">
+        <p className="text-xs uppercase tracking-[0.2em] text-ink-faint mb-5">
+          {/* Brand name — Latin in every locale. */}
+          <span lang="en">{t("tagline")}</span>
+        </p>
+        <h1 className="text-5xl md:text-6xl max-w-4xl text-ink">{t("name")}</h1>
+        <p className="mt-6 max-w-2xl text-lg text-ink-muted">
+          {t("description")}
+        </p>
+        <Link
+          href="/artworks"
+          className="mt-10 inline-block bg-ink text-paper px-7 py-3.5 text-sm hover:bg-deep transition-colors"
+        >
+          {nav("artworks")}
+        </Link>
+      </section>
 
-      <Link
-        href="/artworks"
-        className="mt-10 inline-block bg-ink text-paper px-6 py-3 text-sm hover:bg-deep transition-colors"
-      >
-        {nav("artworks")}
-      </Link>
-    </div>
+      {featured.length > 0 && (
+        <section className="mx-auto max-w-7xl px-4 py-16 border-t border-line">
+          <div className="flex items-end justify-between gap-4 mb-10">
+            <h2 className="text-3xl text-ink">{nav("artworks")}</h2>
+            <Link
+              href="/artworks"
+              className="text-sm text-ink-muted hover:text-ink underline underline-offset-4"
+            >
+              {common("viewAll")}
+            </Link>
+          </div>
+
+          <div className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+            {featured.map((artwork, i) => (
+              <ArtworkCard
+                key={artwork.id}
+                artwork={artwork}
+                locale={locale as Locale}
+                // Only the first image is a plausible LCP element, so only it
+                // gets a priority hint. Marking several defeats the purpose.
+                priority={i === 0}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {themes.length > 0 && (
+        <section className="mx-auto max-w-7xl px-4 py-16 border-t border-line">
+          <h2 className="text-3xl text-ink mb-3">{nav("themes")}</h2>
+          <p className="max-w-2xl text-ink-muted mb-10">
+            {locale === "ne"
+              ? "विषयअनुसार हेर्नुहोस् — हिमाल, चाडपर्व, सम्पदा र दैनिक जीवन।"
+              : "Browse by subject — mountains, festivals, heritage and everyday life."}
+          </p>
+
+          <ul className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+            {themes.map((theme) => {
+              const name = localise(theme, "name", locale as Locale);
+              const description = localise(
+                theme,
+                "description",
+                locale as Locale,
+              );
+              return (
+                <li key={theme.id}>
+                  <Link
+                    href={{
+                      pathname: "/artworks",
+                      query: { theme: slugFor(theme, locale as Locale) },
+                    }}
+                    className="block border border-line p-5 hover:border-ink-faint transition-colors h-full"
+                  >
+                    <span
+                      lang={name.lang}
+                      className="block text-xl text-ink mb-1"
+                    >
+                      {name.value}
+                    </span>
+                    {description.value && (
+                      <span
+                        lang={description.lang}
+                        className="block text-sm text-ink-muted"
+                      >
+                        {description.value}
+                      </span>
+                    )}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+    </>
   );
 }

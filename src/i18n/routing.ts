@@ -40,6 +40,7 @@ export const routing = defineRouting({
   pathnames: {
     "/": "/",
     "/artworks": { en: "/artworks", ne: "/kalakriti" },
+    "/artworks/[slug]": { en: "/artworks/[slug]", ne: "/kalakriti/[slug]" },
     "/themes": { en: "/themes", ne: "/vishaya" },
     "/collections": { en: "/collections", ne: "/sangraha" },
     "/places": { en: "/places", ne: "/sthan" },
@@ -62,6 +63,8 @@ export const routing = defineRouting({
     // path is identical in both locales rather than romanised.
     "/admin": "/admin",
     "/admin/artworks": "/admin/artworks",
+    "/admin/orders": "/admin/orders",
+    "/admin/orders/[id]": "/admin/orders/[id]",
     "/admin/artworks/new": "/admin/artworks/new",
     "/admin/artworks/[id]": "/admin/artworks/[id]",
 
