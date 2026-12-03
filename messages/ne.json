@@ -23,7 +23,8 @@
     "policies": "नीतिहरू",
     "checkout": "भुक्तानी",
     "track": "अर्डर ट्र्याक",
-    "verify": "प्रमाणपत्र जाँच"
+    "verify": "प्रमाणपत्र जाँच",
+    "enquire": "सोध्नुहोस्"
   },
   "language": {
     "label": "भाषा",
@@ -140,7 +141,9 @@
     "errorGoogleFailed": "Google साइन इन पूरा हुन सकेन। फेरि प्रयास गर्नुहोस्, वा इमेल र पासवर्ड प्रयोग गर्नुहोस्।",
     "errorStateMismatch": "त्यो साइन इन प्रयास समाप्त भयो। कृपया फेरि सुरु गर्नुहोस्।",
     "errorGoogleUnavailable": "यस साइटमा Google साइन इन उपलब्ध छैन।",
-    "errorAccountClosed": "त्यो खाता बन्द गरिएको छ।"
+    "errorAccountClosed": "त्यो खाता बन्द गरिएको छ।",
+    "orders": "अर्डर ट्र्याक",
+    "guestNote": "खाता बिना नै किन्न सकिन्छ।"
   },
   "checkout": {
     "title": "भुक्तानी",

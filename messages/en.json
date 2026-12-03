@@ -22,7 +22,8 @@
     "policies": "Policies",
     "checkout": "Checkout",
     "track": "Track an order",
-    "verify": "Verify a certificate"
+    "verify": "Verify a certificate",
+    "enquire": "Enquire"
   },
   "language": {
     "label": "Language",
@@ -139,7 +140,9 @@
     "errorGoogleFailed": "Google sign-in could not be completed. Try again, or use your email and password.",
     "errorStateMismatch": "That sign-in attempt expired. Please start again.",
     "errorGoogleUnavailable": "Google sign-in is not available on this site.",
-    "errorAccountClosed": "That account has been closed."
+    "errorAccountClosed": "That account has been closed.",
+    "orders": "Track an order",
+    "guestNote": "You can buy without an account."
   },
   "checkout": {
     "title": "Checkout",
