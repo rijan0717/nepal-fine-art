@@ -21,7 +21,8 @@
     "faq": "FAQ",
     "policies": "Policies",
     "checkout": "Checkout",
-    "track": "Track an order"
+    "track": "Track an order",
+    "verify": "Verify a certificate"
   },
   "language": {
     "label": "Language",
@@ -215,5 +216,27 @@
     "receiptSending": "Uploading…",
     "receiptThanks": "Thank you. The gallery will check it and confirm your order by email.",
     "receiptReceived": "We have your proof of payment and are checking it. You will hear from the gallery shortly."
+  },
+  "verify": {
+    "title": "Verify a certificate",
+    "lead": "Every original sold by the gallery carries a certificate of authenticity. Enter the code printed on it to check the record.",
+    "codeLabel": "Verification code",
+    "submit": "Check this certificate",
+    "checking": "Checking…",
+    "validTitle": "This certificate is valid",
+    "validLead": "The gallery issued this certificate and it has not been withdrawn.",
+    "revokedTitle": "This certificate has been withdrawn",
+    "revokedLead": "The gallery issued this certificate and has since withdrawn it. Please contact the gallery before relying on it.",
+    "notFoundTitle": "No certificate matches that code",
+    "notFoundLead": "Check the code against the printed card — the letters exclude I, O, S, Z, U and V, so a 1 is a one and a 0 is never used. If it still does not match, contact the gallery.",
+    "issuedOn": "Issued",
+    "withdrawnOn": "Withdrawn",
+    "work": "Work",
+    "artist": "Artist",
+    "medium": "Medium",
+    "dimensions": "Dimensions",
+    "year": "Year",
+    "privacyNote": "The gallery does not publish who owns a work. This page confirms the certificate, not the owner.",
+    "viewWork": "View this work"
   }
 }

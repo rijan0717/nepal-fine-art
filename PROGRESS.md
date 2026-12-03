@@ -3,7 +3,7 @@
 What is built, what is not, and what is blocked. Tracked against
 `Proposal v2.0`. Updated as work lands.
 
-**Last updated:** 03/12/2026 (seventh update — bank transfer receipts)
+**Last updated:** 03/12/2026 (eighth update — certificates of authenticity)
 
 ---
 
@@ -143,6 +143,16 @@ What is built, what is not, and what is blocked. Tracked against
 - [x] Runs against a throwaway MongoDB service container
 - [ ] Accessibility (axe) and Lighthouse budgets in CI
 
+### Certificates of authenticity (§12)
+- [x] Issued automatically when an order's payment is confirmed
+- [x] Idempotent by artwork — a piece cannot be certified twice
+- [x] Public `/verify` and `/verify/<code>`, in both languages
+- [x] Codes use the lookalike-free alphabet and accept any sane typing
+- [x] A withdrawn certificate still answers, saying it was withdrawn —
+      "not found" would read as a typo to whoever holds the card
+- [x] The owner is never shown: whoever is checking is often not the buyer
+- [x] Admin list, with withdraw and restore, audited
+
 ### Payments
 - [x] Receipt upload, authorised by the tracking token or account ownership
 - [x] Receipts stored OUTSIDE the web root — a bank slip carries an account
@@ -230,7 +240,7 @@ What is built, what is not, and what is blocked. Tracked against
 - [x] Press kit page  *(done)*
 - [x] About, contact, FAQ with FAQPage structured data  *(done)*
 - [ ] Legal and policy pages
-- [ ] Certificate of authenticity + `/verify/{code}` page
+
 - [ ] Customer account area (profile, addresses, orders, wishlist)
 - [ ] Glossary
 - [ ] Translation workflow UI and "Suggest Nepali"

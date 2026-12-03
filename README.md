@@ -163,6 +163,18 @@ in `src/lib/cms/slug.ts` covers every route in both languages.
 Both the uploads directory and the SQLite file are gitignored, as is the
 generated Prisma client; `npm ci` regenerates it through `postinstall`.
 
+## Certificates of authenticity
+
+A certificate is issued for each artwork when an order's payment is
+confirmed, and anyone holding the printed card can check it at
+`/verify/<code>` — including a future owner the gallery has never met,
+which is the point. A certificate nobody can check is decoration.
+
+The verification page shows the work, the artist and whether the
+certificate is live. **Never the buyer:** the person checking is often not
+the person who bought it, and the gallery has no business disclosing its
+customer to them.
+
 ## Project principles
 
 - **The artwork is the interface.** Chrome recedes; images lead.

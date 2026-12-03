@@ -55,6 +55,9 @@ export async function SiteFooter() {
         // account: most buyers here check out as guests, and the footer is
         // the one place they can reliably find it again.
         { href: "/track", label: nav("track") },
+        // Someone verifying a certificate often has the card and no idea
+        // where to start. The footer is on every page.
+        { href: "/verify", label: nav("verify") },
       ] as const,
     },
   ];

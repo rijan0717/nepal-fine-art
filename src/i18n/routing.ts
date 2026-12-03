@@ -60,6 +60,11 @@ export const routing = defineRouting({
     "/checkout": { en: "/checkout", ne: "/bhuktani" },
     "/order/[orderNo]": { en: "/order/[orderNo]", ne: "/order/[orderNo]" },
     "/track": { en: "/track", ne: "/track" },
+    // Certificate verification. The code is read off a printed card, so
+    // the path stays identical in both languages — someone typing it from
+    // a card should not have to know which site they are on.
+    "/verify": { en: "/verify", ne: "/verify" },
+    "/verify/[code]": { en: "/verify/[code]", ne: "/verify/[code]" },
 
     // Accounts
     "/login": { en: "/login", ne: "/pravesh" },
@@ -83,6 +88,7 @@ export const routing = defineRouting({
     "/admin/pages": "/admin/pages",
     "/admin/pages/new": "/admin/pages/new",
     "/admin/pages/[id]": "/admin/pages/[id]",
+    "/admin/certificates": "/admin/certificates",
 
     "/type-test": "/type-test",
 

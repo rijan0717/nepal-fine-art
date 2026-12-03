@@ -40,6 +40,7 @@ export const RESERVED_SLUGS = new Set([
   "bhuktani",
   "order",
   "track",
+  "verify",
   "login",
   "pravesh",
   "register",

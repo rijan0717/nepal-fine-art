@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { connectDb, AuditLog, Order, Payment, Reservation } from "@/lib/db";
 import { requireRole } from "@/lib/auth/guards";
 import { enqueueEmail } from "@/lib/email/outbox";
+import { issueCertificatesForOrder } from "@/lib/certificates/service";
 import type { OrderStatus } from "./types";
 import {
   IllegalTransitionError,
@@ -104,6 +105,15 @@ export async function advanceOrderAction(
 
     if (to === "PAYMENT_CONFIRMED") {
       for (const r of holds) await confirmReservation(String(r._id), orderId);
+
+      /**
+       * The sale is complete, so the piece gets its certificate.
+       *
+       * Issued here rather than at despatch because this is the moment
+       * the artwork becomes the buyer's. Idempotent by artwork, since an
+       * administrator can reach this transition more than once.
+       */
+      await issueCertificatesForOrder(orderId);
     }
     if (to === "CANCELLED") {
       for (const r of holds) await releaseReservation(String(r._id));
