@@ -11,6 +11,7 @@ import {
   PROVINCES,
   quoteShipping,
 } from "@/lib/shipping/nepal";
+import { enqueueEmail } from "@/lib/email/outbox";
 import { generateOrderNo } from "./order-number";
 
 /**
@@ -334,11 +335,33 @@ export async function placeOrder(
     if (!isDuplicateKey(error)) throw error;
   });
 
-  // TODO: queue the confirmation email through the transactional outbox once
-  // it exists (proposal section 10.5, rule 7). Until then the buyer's only
-  // copy of the tracking token is the confirmation page, which is why that
-  // page also shows the order number and the email it is tied to — those two
-  // together are enough to find the order again at /track.
+  /**
+   * Queue the confirmation.
+   *
+   * After the order is written, never before: an email for an order that
+   * failed to save is worse than a late one. `enqueueEmail` does not throw
+   * and does not wait on a provider, so a mail outage cannot fail a sale —
+   * the row simply sits in the outbox until the worker drains it.
+   *
+   * The dedupe key is derived from the order, so a replayed server action
+   * cannot produce a second confirmation.
+   */
+  await enqueueEmail({
+    to: data.email,
+    template: "ORDER_PLACED",
+    locale: data.locale,
+    dedupeKey: `order-placed:${orderId}`,
+    payload: {
+      orderNo,
+      name: data.fullName,
+      totalNpr,
+      items: lines.map((l) =>
+        data.locale === "ne" && l.titleNe ? l.titleNe : l.titleEn,
+      ),
+      paymentMethod: data.paymentMethod,
+      trackingToken: rawTrackingToken,
+    },
+  });
 
   return { ok: true, orderNo, trackingToken: rawTrackingToken, totalNpr };
 }

@@ -321,6 +321,33 @@ export async function listThemes() {
   }));
 }
 
+/**
+ * The categories, in display order.
+ *
+ * A category says what a piece IS — a painting, a sketch, an antique — where
+ * a theme says what it is ABOUT. Both filter the gallery, and both are
+ * crawlable links rather than a JavaScript control, for the same reason the
+ * theme filter is (proposal section 8.1).
+ */
+export async function listCategories() {
+  "use cache";
+  cacheTag(ARTWORKS_TAG);
+  cacheLife("hours");
+
+  await connectDb();
+  const docs = await Category.find().sort({ position: 1 }).lean();
+
+  return docs.map((c) => ({
+    id: String(c._id),
+    slugEn: c.slugEn,
+    slugNe: c.slugNe,
+    nameEn: c.nameEn,
+    nameNe: c.nameNe ?? null,
+    descriptionEn: c.descriptionEn ?? null,
+    descriptionNe: c.descriptionNe ?? null,
+  }));
+}
+
 /** Every published slug in both locales, for sitemap generation. */
 export async function listAllSlugs() {
   "use cache";

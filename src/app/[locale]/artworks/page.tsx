@@ -4,7 +4,11 @@ import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { routing, type Locale } from "@/i18n/routing";
-import { listThemes, type GalleryFilters } from "@/lib/artworks/queries";
+import {
+  listCategories,
+  listThemes,
+  type GalleryFilters,
+} from "@/lib/artworks/queries";
 import { localise, slugFor } from "@/lib/content/localise";
 import {
   ArtworkGrid,
@@ -23,16 +27,28 @@ export default async function GalleryPage({
   setRequestLocale(locale);
 
   const nav = await getTranslations("nav");
-  const themes = await listThemes();
+  const [themes, categories] = await Promise.all([
+    listThemes(),
+    listCategories(),
+  ]);
   const l = locale as Locale;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-16">
       <h1 className="text-4xl text-ink mb-10">{nav("artworks")}</h1>
 
-      {/* Theme filter. Plain links rather than a JS control, so each filtered
-          view is crawlable and shareable. Which combinations are indexable is
-          governed by the facet policy in proposal section 8.1. */}
+      {/* Two filters, both plain links rather than JS controls, so each
+          filtered view is crawlable and shareable. A category says what a
+          piece IS; a theme says what it is ABOUT. Which combinations are
+          indexable is governed by the facet policy in section 8.1. */}
+      <Suspense fallback={null}>
+        <CategoryFilter
+          categories={categories}
+          locale={l}
+          searchParams={searchParams}
+        />
+      </Suspense>
+
       <Suspense fallback={null}>
         <ThemeFilter themes={themes} locale={l} searchParams={searchParams} />
       </Suspense>
@@ -43,6 +59,69 @@ export default async function GalleryPage({
         <Results searchParams={searchParams} locale={l} />
       </Suspense>
     </div>
+  );
+}
+
+/** Shared pill styling, so the two filter rows cannot drift apart. */
+function pillClass(active: boolean): string {
+  return `inline-block border px-3 py-1.5 text-sm transition-colors ${
+    active ? "border-ink text-ink" : "border-line text-ink-muted hover:border-ink-faint"
+  }`;
+}
+
+async function CategoryFilter({
+  categories,
+  locale,
+  searchParams,
+}: {
+  categories: Awaited<ReturnType<typeof listCategories>>;
+  locale: Locale;
+  searchParams: Promise<Record<string, string | undefined>>;
+}) {
+  const sp = await searchParams;
+  const active = sp.category;
+
+  // Carried through so choosing a category does not silently drop the theme
+  // the visitor already picked, and vice versa.
+  const theme = sp.theme;
+
+  return (
+    <nav
+      aria-label={locale === "ne" ? "वर्गअनुसार छान्नुहोस्" : "Filter by category"}
+      className="mb-4"
+    >
+      <ul className="flex flex-wrap gap-2">
+        <li>
+          <Link
+            href={{ pathname: "/artworks", query: theme ? { theme } : {} }}
+            aria-current={!active ? "true" : undefined}
+            className={pillClass(!active)}
+          >
+            {locale === "ne" ? "सबै वर्ग" : "All work"}
+          </Link>
+        </li>
+        {categories.map((category) => {
+          const slug = slugFor(category, locale);
+          const name = localise(category, "name", locale);
+          const isActive = active === slug;
+          return (
+            <li key={category.id}>
+              <Link
+                href={{
+                  pathname: "/artworks",
+                  query: theme ? { category: slug, theme } : { category: slug },
+                }}
+                lang={name.lang}
+                aria-current={isActive ? "true" : undefined}
+                className={pillClass(isActive)}
+              >
+                {name.value}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
   );
 }
 
@@ -58,20 +137,23 @@ async function ThemeFilter({
   const sp = await searchParams;
   const active = sp.theme;
 
+  // Carried through, so picking a theme does not drop the category the
+  // visitor already chose.
+  const category = sp.category;
+
   return (
-    <nav aria-label="Filter by theme" className="mb-10">
+    <nav
+      aria-label={locale === "ne" ? "विषयअनुसार छान्नुहोस्" : "Filter by theme"}
+      className="mb-10"
+    >
       <ul className="flex flex-wrap gap-2">
         <li>
           <Link
-            href="/artworks"
+            href={{ pathname: "/artworks", query: category ? { category } : {} }}
             aria-current={!active ? "true" : undefined}
-            className={`inline-block border px-3 py-1.5 text-sm transition-colors ${
-              !active
-                ? "border-ink text-ink"
-                : "border-line text-ink-muted hover:border-ink-faint"
-            }`}
+            className={pillClass(!active)}
           >
-            {locale === "ne" ? "सबै" : "All"}
+            {locale === "ne" ? "सबै विषय" : "All themes"}
           </Link>
         </li>
         {themes.map((theme) => {
@@ -81,14 +163,13 @@ async function ThemeFilter({
           return (
             <li key={theme.id}>
               <Link
-                href={{ pathname: "/artworks", query: { theme: slug } }}
+                href={{
+                  pathname: "/artworks",
+                  query: category ? { theme: slug, category } : { theme: slug },
+                }}
                 lang={name.lang}
                 aria-current={isActive ? "true" : undefined}
-                className={`inline-block border px-3 py-1.5 text-sm transition-colors ${
-                  isActive
-                    ? "border-ink text-ink"
-                    : "border-line text-ink-muted hover:border-ink-faint"
-                }`}
+                className={pillClass(isActive)}
               >
                 {name.value}
               </Link>

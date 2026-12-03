@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { connectDb, AuditLog, Order, Payment, Reservation } from "@/lib/db";
 import { requireRole } from "@/lib/auth/guards";
+import { enqueueEmail } from "@/lib/email/outbox";
 import type { OrderStatus } from "./types";
 import {
   IllegalTransitionError,
@@ -74,7 +75,7 @@ export async function advanceOrderAction(
           statusEvents: { status: to, note, actor: user.id, createdAt: new Date() },
         },
       },
-      { new: true },
+      { returnDocument: "after" },
     );
 
     if (!advanced) {
@@ -108,12 +109,28 @@ export async function advanceOrderAction(
       for (const r of holds) await releaseReservation(String(r._id));
     }
 
-    // TODO: queue the customer email through the transactional outbox once it
-    // exists (proposal section 10.5, rule 7). Writing it inside the
-    // transaction above is what guarantees no email is sent for a change that
-    // rolled back, and none is lost to a provider failure.
-    if (NOTIFIES_CUSTOMER[to]) {
-      // intentionally not sent yet
+    /**
+     * Tell the customer, if this is a transition they care about
+     * (proposal section 5.4).
+     *
+     * Queued only after the status write succeeded, so no email goes out
+     * for a change that did not stick. The dedupe key pins the message to
+     * this order AND this status, so a replayed action cannot send two.
+     */
+    if (NOTIFIES_CUSTOMER[to] && advanced.guestEmail) {
+      await enqueueEmail({
+        to: advanced.guestEmail,
+        template: "ORDER_STATUS",
+        locale: (advanced.locale ?? "en") as "en" | "ne",
+        dedupeKey: `order-status:${orderId}:${to}`,
+        payload: {
+          orderNo: advanced.orderNo,
+          name: advanced.shippingAddress?.fullName ?? "",
+          status: to,
+          courier: advanced.courier ?? null,
+          trackingNo: advanced.trackingNo ?? null,
+        },
+      });
     }
 
     revalidatePath("/admin/orders");

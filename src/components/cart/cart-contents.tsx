@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import Image from "next/image";
+import { ProtectedImage } from "@/components/gallery/protected-image";
 import { useLocale } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import {
@@ -224,9 +224,12 @@ function CartRow({
 
   return (
     <li className="flex gap-4 border-b border-line py-5">
-      <div className="relative w-24 h-28 shrink-0 bg-paper-deep">
+      <div
+        data-artwork-figure
+        className="relative w-24 h-28 shrink-0 bg-paper-deep"
+      >
         {line.imageUrl && (
-          <Image
+          <ProtectedImage
             src={line.imageUrl}
             alt=""
             fill

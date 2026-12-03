@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { currentLocale } from "@/i18n/server";
 import { z } from "zod";
 import { consumeByIp, RULES } from "@/lib/security/rate-limit";
+import { enqueueEmail } from "@/lib/email/outbox";
 import { connectDb, User, VerificationToken } from "@/lib/db";
 import { hashPassword } from "./password";
 import { createSession, destroyAllSessions } from "./session";
@@ -20,10 +21,11 @@ import { absoluteUrl, localePath } from "@/lib/seo/urls";
  * session.ts, and for the same reason SHA-256 rather than Argon2 is correct
  * (there is no low-entropy secret to brute force).
  *
- * DELIVERY IS NOT IMPLEMENTED. There is no transactional email yet (proposal
- * section 10.5, rule 7), so `requestPasswordResetAction` logs the link in
- * development and otherwise does nothing with it. The flow is complete and
- * correct up to the point of sending; wiring it to the outbox is one call.
+ * The link is handed to the transactional outbox (proposal section 10.5,
+ * rule 7) rather than sent inline, so a mail outage cannot make the request
+ * hang or fail. Whether it actually reaches an inbox depends on the
+ * configured transport — with none configured it is written to the server
+ * log, which is how the link is reachable in development.
  */
 
 export type ResetState = {
@@ -106,13 +108,16 @@ export async function requestPasswordResetAction(
 
     const link = `${absoluteUrl(locale, "/reset-password")}?token=${raw}`;
 
-    // TODO: hand this to the transactional email outbox. Until that exists
-    // the link is only reachable from the development log, which is why this
-    // is explicitly gated on NODE_ENV rather than left as a stray console
-    // call that would leak reset links into production logs.
-    if (process.env.NODE_ENV !== "production") {
-      console.log(`[auth/reset] password reset link for ${email}: ${link}`);
-    }
+    // No dedupe key: asking for a second link is a legitimate thing to do,
+    // and the token issued above has already invalidated the previous one.
+    // The rate limit at the top of this action is what stops it being
+    // abused. In development the log transport prints the link.
+    await enqueueEmail({
+      to: email,
+      template: "PASSWORD_RESET",
+      locale,
+      payload: { link, expiresInHours: Math.round(TOKEN_TTL_MS / 3_600_000) },
+    });
   }
 
   return { ok: true };

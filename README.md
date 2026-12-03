@@ -38,6 +38,9 @@ Set these in `.env.local`:
 | `GOOGLE_CLIENT_ID` | Optional. Google OAuth client. Leave unset and the "Continue with Google" button is simply not rendered. |
 | `GOOGLE_CLIENT_SECRET` | Optional, as above. |
 | `CRON_SECRET` | Required by `/api/cron/sweep`. Minimum 16 characters. Without it the sweep endpoint refuses every request, so reservations never expire. |
+| `EMAIL_TRANSPORT` | `log` (default) or `resend`. With `log`, messages are written to the server log and nothing is delivered. |
+| `RESEND_API_KEY` | Required when `EMAIL_TRANSPORT=resend`. |
+| `EMAIL_FROM` | Sender address, e.g. `Nepal Fine Art Gallery <orders@example.com>`. |
 | `TRUSTED_PROXY_HOPS` | Optional. How many `x-forwarded-for` entries your own infrastructure appends, so rate limiting counts the right address. Leave unset behind a single reverse proxy. |
 
 For Google sign-in, register `<NEXT_PUBLIC_SITE_URL>/api/auth/google/callback`
@@ -80,10 +83,38 @@ minute by an external scheduler:
 
 ```
 * * * * * curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://<host>/api/cron/sweep
+* * * * * curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://<host>/api/cron/email
 ```
 
-Nothing else calls it. Without the schedule an abandoned cart holds a painting
-until someone else happens to try to buy the same one.
+Nothing else calls either one. Without the first, an abandoned cart holds a
+painting until someone else happens to try to buy the same one. Without the
+second, no order confirmation or password reset is ever delivered — the
+messages queue in the outbox and wait.
+
+### Email
+
+Nothing sends mail inline. An action that causes an email writes a row to the
+outbox and returns, and the worker above delivers it. That is what stops a
+slow provider slowing down checkout, and what stops a confirmation going out
+for an order that failed to save.
+
+With no `EMAIL_TRANSPORT` configured, messages render and go to the server
+log — which is how the password reset link is reachable in development. The
+admin dashboard says plainly when nothing is being delivered.
+
+### Artwork images
+
+Images render through `ProtectedImage`, which blocks right-click saving,
+dragging, text selection, the iOS long-press menu and printing, and dims the
+full-size view when the tab loses focus.
+
+**None of that stops a screenshot, and nothing in a browser can.** The pixels
+have to reach the screen to be looked at, so the operating system's own
+capture tool, a phone camera or a reader-mode extension will always get
+them. What actually protects the work is never serving a usable resolution —
+a screen-sized JPEG is no use for printing a 90cm canvas — plus visible
+watermarking and a takedown process. The first of those needs the media
+pipeline, which is not built yet; see PROGRESS.md.
 
 ## Project principles
 
@@ -101,4 +132,5 @@ until someone else happens to try to buy the same one.
 - [ ] 5. Media pipeline and deep-zoom tiling
 - [x] 6. Artwork catalogue — admin, gallery grid, detail page
 - [x] 7. Checkout — address, delivery zones, order placement, guest tracking
-- [ ] 8. Payment gateways — Khalti, eSewa, Fonepay *(blocked on credentials)*
+- [x] 8. Transactional email — outbox, worker, templates in both languages
+- [ ] 9. Payment gateways — Khalti, eSewa, Fonepay *(blocked on credentials)*

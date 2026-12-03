@@ -11,3 +11,4 @@ export * from "./commerce";
 export * from "./people";
 export * from "./content";
 export * from "./security";
+export * from "./email";

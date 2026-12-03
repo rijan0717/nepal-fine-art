@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { ProtectedImage } from "./protected-image";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
@@ -44,9 +44,12 @@ export async function ArtworkCard({
         href={{ pathname: "/artworks/[slug]", params: { slug } }}
         className="block"
       >
-        <div className="relative aspect-[4/5] bg-paper-deep overflow-hidden">
+        <div
+          data-artwork-figure
+          className="relative aspect-[4/5] bg-paper-deep overflow-hidden"
+        >
           {image ? (
-            <Image
+            <ProtectedImage
               src={image.url}
               alt={alt}
               fill

@@ -63,7 +63,13 @@ src/
 │   │   ├── actions.ts            Admin: advance status, verify payment
 │   │   └── actions-checkout.ts   Public: place an order, look one up
 │   ├── shipping/nepal.ts         Provinces, districts, zones, rates (pure)
+│   ├── email/
+│   │   ├── outbox.ts             Enqueue here; the worker sends later
+│   │   ├── templates.ts          Both languages, text and HTML
+│   │   ├── transport.ts          log (default) or Resend
+│   │   └── retry.ts              Backoff schedule, kept pure for tests
 │   ├── security/rate-limit.ts    Shared counters in MongoDB
+│   ├── security/cron-auth.ts     Shared secret for scheduler endpoints
 │   ├── seo/urls.ts               The only place a locale enters a path
 │   └── db/
 │       ├── mongoose.ts           Cached connection, transaction capability
@@ -76,8 +82,12 @@ src/
 │
 └── middleware.ts                 Locale detection and routing
 
-app/api/cron/sweep                Reservation expiry. Needs an external
-                                  scheduler and CRON_SECRET; see the README.
+app/api/cron/sweep                Reservation expiry.
+app/api/cron/email                Transactional email worker.
+                                  Both need an external scheduler and
+                                  CRON_SECRET; see the README.
+
+.github/workflows/ci.yml          Typecheck, lint, test, seed, verify, build.
 
 scripts/
 ├── seed.mjs                      Development data

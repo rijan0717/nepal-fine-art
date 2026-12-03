@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import { ProtectedImage } from "@/components/gallery/protected-image";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -152,6 +152,7 @@ export default async function ArtworkPage({ params }: Props) {
                 return (
                   <div
                     key={image.id}
+                    data-artwork-figure
                     className="relative bg-paper-deep"
                     style={{
                       aspectRatio:
@@ -160,7 +161,9 @@ export default async function ArtworkPage({ params }: Props) {
                           : "4 / 5",
                     }}
                   >
-                    <Image
+                    {/* The full-size view, so this is the one that dims
+                        when the tab loses focus. */}
+                    <ProtectedImage
                       src={image.url}
                       alt={alt || title.value}
                       fill
@@ -168,6 +171,7 @@ export default async function ArtworkPage({ params }: Props) {
                       placeholder={image.blurDataUrl ? "blur" : "empty"}
                       blurDataURL={image.blurDataUrl ?? undefined}
                       priority={i === 0}
+                      dimWhenUnfocused
                       className="object-contain"
                     />
                   </div>

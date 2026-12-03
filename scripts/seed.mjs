@@ -44,6 +44,10 @@ const CATEGORIES = [
   ["paintings", "chitra", "Paintings", "चित्रहरू"],
   ["sketches", "sketch", "Sketches", "स्केचहरू"],
   ["prints", "print", "Prints", "प्रिन्टहरू"],
+  // Older and collected pieces rather than the artist's current work. Kept
+  // a category rather than a theme: it says what a thing IS, which is what
+  // categories are for here, where themes say what it is ABOUT.
+  ["antique", "prachin", "Antique & Vintage", "प्राचीन तथा पुरातन"],
 ];
 
 const PLACES = [

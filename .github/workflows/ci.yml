@@ -1,0 +1,76 @@
+name: CI
+
+# Quality gates (proposal section 14.6). Every push and every pull request
+# runs the same four checks a developer runs locally, in the same order, so
+# nothing reaches main that would not build.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# A second push to the same branch cancels the first run rather than queueing
+# behind it — only the latest commit's result is interesting.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    # The build prerenders pages that read the catalogue, so it needs a
+    # database. A throwaway MongoDB is enough: the data model deliberately
+    # avoids multi-document transactions, so no replica set is required.
+    services:
+      mongodb:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      MONGODB_URI: mongodb://127.0.0.1:27017/nepal_fine_art_ci
+      # CI-only values. Real secrets never live in a workflow file; these
+      # exist so the build can start, and the database is thrown away after.
+      AUTH_SECRET: ci-only-not-a-real-secret-value
+      CRON_SECRET: ci-only-not-a-real-cron-secret
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
+
+      # Indexes before seed: the seed data must not be able to violate a
+      # constraint that only gets created later.
+      - name: Create indexes
+        run: npm run db:indexes
+
+      - name: Seed
+        run: npm run db:seed
+
+      - name: Verify integrity guarantees
+        run: npm run db:verify
+
+      - name: Build
+        run: npm run build

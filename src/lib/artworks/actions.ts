@@ -205,7 +205,7 @@ export async function updateArtworkAction(
     },
     // Mongoose skips schema validators on update unless asked, and those are
     // part of what keeps an original at quantity 1.
-    { new: true, runValidators: true },
+    { returnDocument: "after", runValidators: true },
   );
 
   await audit(user.id, "artwork.update", id, before, updated);
@@ -230,7 +230,7 @@ export async function deleteArtworkAction(id: string): Promise<void> {
   const after = await Artwork.findByIdAndUpdate(
     id,
     { $set: { deletedAt: new Date(), status: "ARCHIVED", publishedAt: null } },
-    { new: true },
+    { returnDocument: "after" },
   );
 
   await audit(user.id, "artwork.delete", id, before, after);
@@ -250,7 +250,7 @@ export async function restoreArtworkAction(id: string): Promise<void> {
   const after = await Artwork.findByIdAndUpdate(
     id,
     { $set: { deletedAt: null, status: "DRAFT" } },
-    { new: true },
+    { returnDocument: "after" },
   );
 
   await audit(user.id, "artwork.restore", id, before, after);

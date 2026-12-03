@@ -1,5 +1,9 @@
 import type { MetadataRoute } from "next";
-import { listAllSlugs, listThemes } from "@/lib/artworks/queries";
+import {
+  listAllSlugs,
+  listCategories,
+  listThemes,
+} from "@/lib/artworks/queries";
 import { locales, type Locale } from "@/i18n/routing";
 import { absoluteUrl, type Href } from "@/lib/seo/urls";
 
@@ -36,7 +40,11 @@ function bilingual(
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [artworks, themes] = await Promise.all([listAllSlugs(), listThemes()]);
+  const [artworks, themes, categories] = await Promise.all([
+    listAllSlugs(),
+    listThemes(),
+    listCategories(),
+  ]);
 
   const entries: MetadataRoute.Sitemap = [
     bilingual("/", { changeFrequency: "weekly", priority: 1 }),
@@ -95,6 +103,34 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           locales.map((l) => [
             l,
             absoluteUrl(l, { pathname: "/artworks", query: { theme: slugs[l] } }),
+          ]),
+        ),
+      },
+    });
+  }
+
+  // Categories are a clean facet — "all the antiques" is a page worth
+  // ranking — so unlike sort and page they belong in the index.
+  for (const category of categories) {
+    const slugs: Record<Locale, string> = {
+      en: category.slugEn,
+      ne: category.slugNe,
+    };
+    entries.push({
+      url: absoluteUrl("en", {
+        pathname: "/artworks",
+        query: { category: slugs.en },
+      }),
+      changeFrequency: "weekly",
+      priority: 0.6,
+      alternates: {
+        languages: Object.fromEntries(
+          locales.map((l) => [
+            l,
+            absoluteUrl(l, {
+              pathname: "/artworks",
+              query: { category: slugs[l] },
+            }),
           ]),
         ),
       },

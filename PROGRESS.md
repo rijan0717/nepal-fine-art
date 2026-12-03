@@ -3,7 +3,7 @@
 What is built, what is not, and what is blocked. Tracked against
 `Proposal v2.0`. Updated as work lands.
 
-**Last updated:** 03/12/2026 (fourth update — checkout, hardening, tests)
+**Last updated:** 03/12/2026 (fifth update — email outbox, CI, image protection)
 
 ---
 
@@ -12,7 +12,7 @@ What is built, what is not, and what is blocked. Tracked against
 | # | Blocker | Impact | Owner |
 |---|---|---|---|
 | 1 | **No `.env.local` in the repo.** Writing it is blocked by permission settings. | App will not start without it. Every variable is listed in the README; `CRON_SECRET` is new and the reservation sweep is inert without it. | Create locally |
-| 2 | **No transactional email.** Password reset tokens are issued correctly but the link is only logged in development. | Nobody can actually complete a reset in production. Email verification is also unsent. | Needs the §10.5 outbox |
+| 2 | **No email provider.** The outbox, worker and templates are built; no transport is configured, so messages queue and are written to the server log instead of delivered. | Order confirmations and password resets reach nobody until `EMAIL_TRANSPORT` and a key are set. The admin dashboard states this plainly. | Gallery — choose a provider |
 | 3 | **No payment gateway credentials.** Khalti / eSewa / Fonepay merchant onboarding. | Payment cannot be integrated beyond sandbox stubs. §13 flags this as long-lead. | Gallery |
 
 ---
@@ -109,6 +109,38 @@ What is built, what is not, and what is blocked. Tracked against
 - [x] Guest order tracking by order number + email, with a customer timeline
 - [x] Admin sees the order, advances it, and confirming payment marks it sold
 
+### Transactional email (§10.5 rule 7)
+- [x] Outbox model — enqueue, never send inline
+- [x] Unique dedupe key, so a replayed action cannot send twice
+- [x] Worker at `/api/cron/email`, claiming each message atomically so two
+      workers cannot both send it
+- [x] Widening retry backoff spanning most of a day, then ABANDONED
+- [x] Pluggable transport: log (default) or Resend, no SDK dependency
+- [x] Templates in both languages, text and HTML, with escaping
+- [x] Wired to order placed, order status change and password reset
+- [x] Admin dashboard says when nothing is being delivered
+
+### Catalogue
+- [x] **Antique & Vintage category**, browsable from the gallery
+- [x] Category filter row alongside the theme filter, both crawlable, each
+      preserving the other's selection
+- [x] Categories in the sitemap with cross-locale alternates
+
+### Artwork image protection
+- [x] `ProtectedImage` everywhere an artwork is shown
+- [x] Right-click, drag, selection and iOS long-press blocked
+- [x] Transparent shield layer so "Save image as…" never targets the file
+- [x] Printing omits the image and prints a copyright line instead
+- [x] Full-size view dims when the tab loses focus
+- [ ] **Downscale on upload** — needs the media pipeline. This is the part
+      that actually protects the work; see the known issues below.
+- [ ] Visible watermarking
+
+### Continuous integration (§14.6)
+- [x] GitHub Actions: typecheck, lint, test, indexes, seed, integrity, build
+- [x] Runs against a throwaway MongoDB service container
+- [ ] Accessibility (axe) and Lighthouse budgets in CI
+
 ### Platform hardening
 - [x] Security headers on every response: CSP, HSTS (production), X-Frame-Options,
       X-Content-Type-Options, Referrer-Policy, Permissions-Policy; `X-Powered-By` off
@@ -149,13 +181,14 @@ What is built, what is not, and what is blocked. Tracked against
 - [ ] Gift options
 
 ### Infrastructure
-- [ ] **Transactional email outbox** (§10.5 rule 7) — nothing emails anyone yet.
-      This is now the largest gap: an order is placed and nobody is told.
-- [ ] **Job queue** — the sweep has an endpoint and needs a scheduler pointed
-      at it; everything else still needs a queue
+- [ ] **Email provider** — the outbox is built and working; a provider must be
+      chosen and configured before anything is delivered
+- [ ] **Job scheduler** — both `/api/cron/sweep` and `/api/cron/email` need an
+      external scheduler pointed at them, once a minute. Neither runs on its
+      own, and nothing else drives them.
 - [ ] **Media pipeline** — image upload, AVIF/WebP, deep-zoom tiles. *No artwork images exist; cards show placeholders*
 - [ ] **Search engine** (Meilisearch) for Devanagari + romanised Nepali
-- [ ] CI/CD pipeline and quality gates (§14.6)
+
 
 ### Content and pages
 - [ ] Journal / culture articles
@@ -192,10 +225,12 @@ What is built, what is not, and what is blocked. Tracked against
 | Issue | Severity | Note |
 |---|---|---|
 | Nepali copy is unreviewed | **High** | All Nepali strings were written during development and have **not** been checked by a Nepali speaker. §6.4 makes artist review a mandatory gate before publishing. |
-| No artwork images | Medium | Cards and detail pages show placeholder tones. Needs the media pipeline and real photography. |
+| No artwork images | Medium | Cards and detail pages show placeholder tones. Needs the media pipeline and real photography. The media pipeline is also what enforces the resolution cap the image protection depends on. |
+| The antique category is empty | Low | The category exists and is browsable; no artwork has been assigned to it yet. The admin artwork form already offers it. |
 | Google sign-in untested end to end | Medium | The flow builds and typechecks but has never been run against real Google credentials — none are configured. Needs a console client and one manual pass before release. |
 | Nepali auth copy is machine-written | Medium | The new `auth` namespace in `messages/ne.json` was written during development like the rest and needs the same artist review (§6.4). |
-| Nobody is emailed about an order | **High** | An order is placed, the stock is held and the gallery sees it in the admin — but no confirmation reaches the buyer and no bank details are sent. The confirmation page is their only copy of the order number. Blocks launch. |
+| No email is delivered until a provider is configured | **High** | The outbox, worker and templates work end to end, but with no `EMAIL_TRANSPORT` set the messages are written to the server log. Nothing is lost — they stay queued — but the buyer hears nothing. Blocks launch. |
+| Image protection cannot stop a screenshot | **High** | `ProtectedImage` blocks right-click saving, dragging, printing and the iOS long-press menu, and dims when the tab loses focus. It does **not** stop a screenshot, and no browser code can: the pixels must reach the screen. The real protection is never serving a printable resolution, which needs the media pipeline, plus watermarking and a takedown process. Do not describe the site as screenshot-proof. |
 | Delivery rates are placeholders | **High** | The figures in `src/lib/shipping/nepal.ts` and the Rs 50,000 cash-on-delivery ceiling stand in for the gallery's real courier contract and risk appetite. Confirm both before launch. |
 | District names are Latin in both locales | Medium | Devanagari district names were deliberately not guessed — a misspelt place name on a shipping label is worse than a Latin one. Needs the artist, like the rest of the Nepali copy. |
 | CSP allows `'unsafe-inline'` for scripts | Medium | Required by Next's bootstrap and the JSON-LD blocks. A nonce would make every page dynamic and cost the prerendering the SEO strategy depends on. Revisit if the app ever renders user-supplied HTML. |

@@ -96,7 +96,7 @@ export async function consume(
     const doc = await RateLimit.findOneAndUpdate(
       { _id: bucketKey(rule, subject, windowStart) },
       { $inc: { count: 1 }, $setOnInsert: { expiresAt: resetAt } },
-      { upsert: true, new: true },
+      { upsert: true, returnDocument: "after" },
     ).lean();
 
     const count = doc?.count ?? 1;

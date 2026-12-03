@@ -123,7 +123,7 @@ export async function reserveOriginal(
       physicalLocation: { $ne: "ON_LOAN" },
     },
     { $set: { status: "RESERVED" } },
-    { new: true },
+    { returnDocument: "after" },
   );
 
   if (!claimed) return { ok: false, reason: "ALREADY_RESERVED" };
@@ -222,7 +222,7 @@ export async function confirmReservation(
   const reservation = await Reservation.findOneAndUpdate(
     { _id: reservationId },
     { $set: { status: "CONFIRMED", order: orderId } },
-    { new: true },
+    { returnDocument: "after" },
   );
 
   if (!reservation) return;

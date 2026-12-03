@@ -30,6 +30,22 @@ const INDEXES = [
     why: "At most one ACTIVE hold per original — the double-sale guard",
   },
   {
+    collection: "emailoutboxes",
+    keys: { dedupeKey: 1 },
+    options: {
+      unique: true,
+      partialFilterExpression: { dedupeKey: { $type: "string" } },
+      name: "email_dedupe_key",
+    },
+    why: "A replayed action cannot send a second confirmation",
+  },
+  {
+    collection: "emailoutboxes",
+    keys: { status: 1, sendAfter: 1 },
+    options: { name: "email_due" },
+    why: "The worker claims the oldest due message",
+  },
+  {
     collection: "ratelimits",
     keys: { expiresAt: 1 },
     options: { expireAfterSeconds: 0, name: "rate_limit_ttl" },

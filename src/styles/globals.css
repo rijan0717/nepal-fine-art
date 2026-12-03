@@ -167,3 +167,66 @@ p {
     scroll-behavior: auto !important;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Artwork image protection
+
+   Closes the easy copying routes: selection, drag, long-press on iOS, and
+   printing. It cannot stop a screenshot — nothing in a browser can, because
+   the pixels must reach the screen to be seen. See the comment at the top of
+   components/gallery/protected-image.tsx for what actually protects the work.
+   --------------------------------------------------------------------------- */
+
+.protected-image {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  /* Stops the iOS "Save Image / Copy" sheet on a long press. */
+  -webkit-touch-callout: none;
+  pointer-events: none;
+  transition: filter 150ms ease, opacity 150ms ease;
+}
+
+/* Obscured while the tab is in the background. A deterrent against capture
+   tools driven from another window, and a visible signal to the visitor
+   that the imagery is protected. */
+.protected-image--hidden {
+  filter: blur(18px);
+  opacity: 0.55;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .protected-image {
+    transition: none;
+  }
+}
+
+/* The transparent layer that intercepts a right click or a drag, so the
+   browser's own "Save image as…" never targets the <img> beneath it. It
+   sits inside the same positioned container as the image. */
+.protected-image__shield {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Printing the page must not be a way to export the artwork. The surrounding
+   text still prints, which is what someone printing a genuine record wants. */
+@media print {
+  .protected-image,
+  .protected-image__shield {
+    display: none !important;
+  }
+
+  [data-artwork-figure]::after {
+    content: "Image omitted — © Nepal Fine Art Gallery";
+    display: block;
+    padding: 2rem 0;
+    font-size: 0.75rem;
+    color: #666;
+  }
+}
