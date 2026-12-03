@@ -8,6 +8,8 @@ import { STATUS_LABEL, nextStatuses } from "@/lib/orders/state-machine";
 import type { OrderStatus } from "@/lib/orders/types";
 import { OrderStatusForm } from "@/components/admin/order-status-form";
 import { PROVINCES } from "@/lib/shipping/nepal";
+import { getPaymentForOrder } from "@/lib/payments/receipts";
+import { PaymentPanel } from "@/components/admin/payment-panel";
 
 /** Province codes are what the order stores; people read names. */
 function provinceName(code: string | null | undefined): string | null {
@@ -32,6 +34,8 @@ export default async function AdminOrderPage({
 
   const advance = advanceOrderAction.bind(null, String(order._id));
   const allowed = nextStatuses(order.status as OrderStatus);
+
+  const payment = await getPaymentForOrder(String(order._id));
 
   return (
     <div>
@@ -122,6 +126,25 @@ export default async function AdminOrderPage({
             courier={order.courier}
             trackingNo={order.trackingNo}
           />
+
+          {/* Verifying the payment is separate from advancing the order
+              on purpose: confirming money arrived and releasing the
+              artwork are two decisions, and bundling them means one
+              mis-click does both. */}
+          {payment && (
+            <PaymentPanel
+              paymentId={payment.id}
+              method={payment.method}
+              status={payment.status}
+              amountLabel={`Rs ${payment.amountNpr.toLocaleString("en-IN")}`}
+              receiptKey={payment.receiptKey}
+              verifiedAt={
+                payment.verifiedAt
+                  ? new Date(payment.verifiedAt).toLocaleString("en-GB")
+                  : null
+              }
+            />
+          )}
 
           <section className="border border-line bg-paper p-5">
             <h2 className="text-sm font-medium text-ink mb-3">Customer</h2>

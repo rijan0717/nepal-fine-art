@@ -57,3 +57,4 @@ next-env.d.ts
 /prisma/*.db-shm
 # generated Prisma client
 /src/generated/
+/.private-uploads/

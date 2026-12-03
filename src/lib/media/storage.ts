@@ -1,5 +1,5 @@
 import "server-only";
-import { mkdir, unlink, writeFile } from "node:fs/promises";
+import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { dirname, join, normalize, sep } from "node:path";
 
 /**
@@ -33,6 +33,15 @@ export type Storage = {
   putMaster(key: string, data: Buffer): Promise<{ key: string; bytes: number }>;
   /** Best effort. A derivative that cannot be deleted is litter, not a bug. */
   removeDerivative(key: string): Promise<void>;
+
+  /**
+   * Writes a file that no URL ever points at — a payment receipt, say.
+   * Reachable only through a route that checks who is asking.
+   */
+  putPrivate(namespace: string, key: string, data: Buffer): Promise<{ key: string }>;
+
+  /** Reads one back. Null when it is not there. */
+  getPrivate(namespace: string, key: string): Promise<Buffer | null>;
 };
 
 /**
@@ -55,6 +64,13 @@ function assertSafeKey(key: string): void {
 
 const PUBLIC_DIR = process.env.MEDIA_PUBLIC_DIR ?? "public/media";
 const MASTER_DIR = process.env.MEDIA_MASTER_DIR ?? ".media-masters";
+
+/**
+ * Everything the public must never reach: payment receipts today, anything
+ * similar later. Outside the web root, like the masters, and with no route
+ * that serves it except one that checks a role first.
+ */
+const PRIVATE_DIR = process.env.MEDIA_PRIVATE_DIR ?? ".private-uploads";
 const PUBLIC_PREFIX = process.env.MEDIA_PUBLIC_PREFIX ?? "/media";
 
 /**
@@ -97,6 +113,25 @@ const localStorage: Storage = {
       await unlink(join(process.cwd(), PUBLIC_DIR, key));
     } catch {
       // Already gone, or never written. Either way there is nothing to do.
+    }
+  },
+
+  async putPrivate(namespace, key, data) {
+    assertSafeKey(namespace);
+    assertSafeKey(key);
+    const path = join(process.cwd(), PRIVATE_DIR, namespace, key);
+    await mkdir(dirname(path), { recursive: true });
+    await writeFile(path, data);
+    return { key };
+  },
+
+  async getPrivate(namespace, key) {
+    try {
+      assertSafeKey(namespace);
+      assertSafeKey(key);
+      return await readFile(join(process.cwd(), PRIVATE_DIR, namespace, key));
+    } catch {
+      return null;
     }
   },
 };

@@ -3,7 +3,7 @@
 What is built, what is not, and what is blocked. Tracked against
 `Proposal v2.0`. Updated as work lands.
 
-**Last updated:** 03/12/2026 (sixth update — media pipeline, blog and pages CMS)
+**Last updated:** 03/12/2026 (seventh update — bank transfer receipts)
 
 ---
 
@@ -143,6 +143,17 @@ What is built, what is not, and what is blocked. Tracked against
 - [x] Runs against a throwaway MongoDB service container
 - [ ] Accessibility (axe) and Lighthouse budgets in CI
 
+### Payments
+- [x] Receipt upload, authorised by the tracking token or account ownership
+- [x] Receipts stored OUTSIDE the web root — a bank slip carries an account
+      number, so there is no URL to one
+- [x] Served only through an admin-guarded route, as an attachment, never
+      rendered inline
+- [x] Images decoded and re-encoded; PDFs checked by magic bytes
+- [x] Rate limited, since the endpoint is unauthenticated and writes a file
+- [x] Verifying the payment is a separate action from advancing the order,
+      so one mis-click cannot both confirm money and release the artwork
+
 ### Platform hardening
 - [x] Security headers on every response: CSP, HSTS (production), X-Frame-Options,
       X-Content-Type-Options, Referrer-Policy, Permissions-Policy; `X-Powered-By` off
@@ -171,9 +182,11 @@ What is built, what is not, and what is blocked. Tracked against
 
 ### Commerce — what is left
 - [ ] **Payment integrations** — Khalti, eSewa, Fonepay *(blocked: credentials)*
-- [ ] **Bank transfer receipt upload** — the admin can verify a payment, but the
-      buyer cannot yet attach proof, and the account details are not sent
-      because nothing emails anyone
+- [x] **Bank transfer receipt upload** — the buyer attaches a photo or PDF
+      from the confirmation page, guest or signed in; the admin downloads
+      it and marks the payment received or not
+- [ ] Bank account details are still not *sent* — that needs the email
+      provider, not more code
 - [ ] PDF invoice
 - [ ] Magic-link order access (number + email works today)
 - [ ] Cart merge on login (§5.2)

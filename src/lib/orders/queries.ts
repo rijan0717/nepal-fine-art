@@ -14,6 +14,12 @@ export type CustomerOrder = {
   /** How the buyer chose to pay. Null only for an order placed before the
    *  payment record existed. */
   paymentMethod: PaymentMethod | null;
+  /**
+   * The payment, returned with the order rather than looked up again.
+   * `receiptKey` is only ever a storage key — there is no URL to a
+   * receipt, and the only way to read one is the admin-guarded route.
+   */
+  payment: { status: PaymentStatus; receiptKey: string | null } | null;
   placedAt: Date;
   subtotalNpr: number;
   shippingNpr: number;
@@ -58,7 +64,7 @@ export async function getCustomerOrder(
   if (!order) return null;
 
   const payment = await Payment.findOne({ order: order._id })
-    .select("method")
+    .select("method status receiptUrl")
     .lean();
 
   const user = await peekSessionUser();
@@ -71,6 +77,12 @@ export async function getCustomerOrder(
     status: order.status as OrderStatus,
     paymentStatus: order.paymentStatus as PaymentStatus,
     paymentMethod: (payment?.method as PaymentMethod) ?? null,
+    payment: payment
+      ? {
+          status: payment.status as PaymentStatus,
+          receiptKey: payment.receiptUrl ?? null,
+        }
+      : null,
     placedAt: new Date(order.placedAt),
     subtotalNpr: order.subtotalNpr,
     shippingNpr: order.shippingNpr,

@@ -208,6 +208,12 @@
     "trackSearching": "Searching…",
     "trackNothing": "No order found.",
     "courier": "Courier",
-    "trackingNo": "Tracking number"
+    "trackingNo": "Tracking number",
+    "receiptLabel": "Photo or PDF of the transfer",
+    "receiptHint": "A screenshot from your banking app is fine. Make sure the amount and the reference are readable. Up to 10MB.",
+    "receiptSend": "Send proof of payment",
+    "receiptSending": "Uploading…",
+    "receiptThanks": "Thank you. The gallery will check it and confirm your order by email.",
+    "receiptReceived": "We have your proof of payment and are checking it. You will hear from the gallery shortly."
   }
 }

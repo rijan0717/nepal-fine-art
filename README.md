@@ -44,6 +44,7 @@ Set these in `.env.local`:
 | `RESEND_API_KEY` | Required when `EMAIL_TRANSPORT=resend`. |
 | `EMAIL_FROM` | Sender address, e.g. `Nepal Fine Art Gallery <orders@example.com>`. |
 | `CMS_DATABASE_URL` | SQLite file for the blog and pages CMS. Defaults to `file:./prisma/cms.db`. |
+| `MEDIA_PRIVATE_DIR` | Where payment receipts are written. Must stay outside the web root. Defaults to `.private-uploads`. |
 | `MEDIA_STORAGE` | `local` (default). Where processed images are written. |
 | `MEDIA_WATERMARK` | Optional text drawn into the corner of every derivative. Unset means no watermark. |
 | `MEDIA_PUBLIC_DIR` / `MEDIA_MASTER_DIR` | Override the derivative and master directories. Masters must stay outside the web root. |

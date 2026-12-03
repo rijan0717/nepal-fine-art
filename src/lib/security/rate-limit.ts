@@ -127,6 +127,8 @@ export const RULES = {
   login: { name: "login", limit: 10, windowSeconds: 300 },
   /** Placing an order. Generous, since a genuine buyer may retry. */
   checkout: { name: "checkout", limit: 10, windowSeconds: 600 },
+  /** Receipt uploads. Unauthenticated and they write a file, so tighter. */
+  receiptUpload: { name: "receipt-upload", limit: 6, windowSeconds: 600 },
   /** Guest order lookups — the one place an order number can be guessed at. */
   orderLookup: { name: "order-lookup", limit: 8, windowSeconds: 600 },
 } as const satisfies Record<string, RateLimitRule>;
