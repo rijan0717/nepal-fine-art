@@ -1,0 +1,85 @@
+// Blog and page CMS.
+//
+// NOTE ON THE ARCHITECTURE. The rest of this application runs on MongoDB
+// through Mongoose; the catalogue, orders and accounts all live there. This
+// schema adds a second datastore for editorial content only. That was an
+// explicit instruction rather than a drift, and it is worth knowing what it
+// costs: two migration stories, two backup stories, and no way to write a
+// query that joins a post to an artwork. Nothing here references the
+// catalogue, which is what keeps the split tolerable.
+//
+// SQLite also means a single writer and a file on local disk, so on a
+// platform with an ephemeral filesystem the content disappears on deploy —
+// the same caveat the media pipeline carries.
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+// Prisma 7 no longer accepts a connection URL here. It lives in
+// prisma.config.ts for the CLI, and is handed to the client through a
+// driver adapter — see src/lib/cms/prisma.ts.
+datasource db {
+  provider = "sqlite"
+}
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+}
+
+/// A blog post. Dated, tagged, and listed at /blog.
+model Post {
+  id    String @id @default(cuid())
+  /// Unique so two posts cannot claim the same URL. Generated from the
+  /// title and then owned by the editor — changing a title must not
+  /// silently break a link that has already been shared.
+  slug  String @unique
+  title String
+
+  /// The card and header image. One per post.
+  featuredImage String?
+  /// Everything else, as a JSON array of { url, alt }. SQLite has no array
+  /// type and a join table for an ordered list of strings is more
+  /// machinery than this earns.
+  galleryJson String?
+
+  /// Tiptap output, stored as HTML. Sanitised on the way in, never on the
+  /// way out, so a render cannot be the thing that forgets.
+  body String @default("")
+
+  /// Comma-separated on the way in from the form, normalised to a JSON
+  /// array here so filtering does not have to do string matching.
+  tagsJson String?
+
+  status      ContentStatus @default(DRAFT)
+  /// Set the first time the post is published, and kept thereafter, so the
+  /// published date does not jump when a typo is fixed.
+  publishedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  /// The list query is "published, newest first" — this is that index.
+  @@index([status, publishedAt])
+}
+
+/// A standalone page, served at /<slug>. No tags, no date.
+model Page {
+  id    String @id @default(cuid())
+  slug  String @unique
+  title String
+
+  featuredImage String?
+  galleryJson   String?
+  body          String @default("")
+
+  status      ContentStatus @default(DRAFT)
+  publishedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+}

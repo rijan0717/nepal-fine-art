@@ -48,3 +48,12 @@ next-env.d.ts
 # originals and belong in a backup, not in git
 /public/media/
 /.media-masters/
+
+# CMS uploads and database
+/public/uploads/
+/prisma/*.db
+/prisma/*.db-journal
+/prisma/*.db-wal
+/prisma/*.db-shm
+# generated Prisma client
+/src/generated/

@@ -60,7 +60,16 @@ export async function SiteHeader() {
           <Suspense fallback={<AccountMenuFallback />}>
             <AccountMenu />
           </Suspense>
-          <SiteLanguageSwitcher />
+          {/*
+            The switcher reads usePathname, which is only known at request
+            time. Outside a boundary that blocks the whole page from being
+            prerendered — and the gallery's SEO depends on those pages
+            being static. The fallback reserves the same space so the
+            header does not jump when it streams in.
+          */}
+          <Suspense fallback={<span className="h-5 w-24" aria-hidden="true" />}>
+            <SiteLanguageSwitcher />
+          </Suspense>
         </div>
       </div>
     </header>

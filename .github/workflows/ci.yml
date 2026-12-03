@@ -40,6 +40,8 @@ jobs:
       AUTH_SECRET: ci-only-not-a-real-secret-value
       CRON_SECRET: ci-only-not-a-real-cron-secret
       NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      # The CMS is a separate SQLite database; a throwaway file is enough.
+      CMS_DATABASE_URL: file:./prisma/ci.db
 
     steps:
       - uses: actions/checkout@v4
@@ -51,6 +53,11 @@ jobs:
 
       - name: Install
         run: npm ci
+
+      # npm ci runs `prisma generate` through postinstall, but the CMS
+      # tables have to exist before anything queries them.
+      - name: Apply CMS migrations
+        run: npm run cms:migrate
 
       - name: Typecheck
         run: npm run typecheck

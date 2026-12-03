@@ -11,7 +11,9 @@ Built against `Proposal v2.0`.
 | Framework | Next.js 16 (App Router, React Server Components) |
 | Language | TypeScript (strict) |
 | Styling | Tailwind CSS v4 (CSS-first config) |
-| Database | MongoDB + Mongoose |
+| Database | MongoDB + Mongoose (catalogue, orders, accounts) |
+| CMS database | SQLite + Prisma (blog posts and pages only) |
+| Editor | Tiptap, with server-side HTML sanitising |
 | i18n | next-intl — English at `/`, Nepali at `/ne` |
 | Search | Meilisearch (Devanagari + romanised Nepali, typo tolerant) |
 | Media | CDN object storage + pre-generated deep-zoom tiles |
@@ -41,6 +43,7 @@ Set these in `.env.local`:
 | `EMAIL_TRANSPORT` | `log` (default) or `resend`. With `log`, messages are written to the server log and nothing is delivered. |
 | `RESEND_API_KEY` | Required when `EMAIL_TRANSPORT=resend`. |
 | `EMAIL_FROM` | Sender address, e.g. `Nepal Fine Art Gallery <orders@example.com>`. |
+| `CMS_DATABASE_URL` | SQLite file for the blog and pages CMS. Defaults to `file:./prisma/cms.db`. |
 | `MEDIA_STORAGE` | `local` (default). Where processed images are written. |
 | `MEDIA_WATERMARK` | Optional text drawn into the corner of every derivative. Unset means no watermark. |
 | `MEDIA_PUBLIC_DIR` / `MEDIA_MASTER_DIR` | Override the derivative and master directories. Masters must stay outside the web root. |
@@ -68,6 +71,8 @@ replica set.
 | `npm run db:verify` | Prove the section 10.5 guarantees hold |
 | `npm run db:verify:checkout` | Prove the checkout guarantees hold (needs the app running) |
 | `npm test` | Unit tests |
+| `npm run cms:migrate` | Apply the CMS migrations |
+| `npm run cms:studio` | Browse the CMS database |
 
 ### URLs
 
@@ -124,6 +129,38 @@ them. What actually protects the work is never serving a usable resolution —
 a screen-sized JPEG is no use for printing a 90cm canvas — plus visible
 watermarking and a takedown process. The first of those needs the media
 pipeline, which is not built yet; see PROGRESS.md.
+
+## Blog and pages CMS
+
+Editorial content lives in a **separate SQLite database** through Prisma,
+while the catalogue, orders and accounts stay in MongoDB. That split was a
+deliberate instruction rather than drift; it costs two migration stories and
+two backup stories, and nothing in the CMS references the catalogue, which
+is what keeps it workable.
+
+| Area | Path |
+|---|---|
+| Posts | `/admin/posts` — editor role or above |
+| Pages | `/admin/pages` |
+| Public blog | `/blog`, `/blog/<slug>` |
+| Public pages | `/<slug>` |
+
+The body editor is Tiptap: headings H1–H4, bold, italic, underline,
+strikethrough, text and highlight colour, alignment, lists, quotes, links,
+inline image upload, undo/redo, clear formatting, and a paste handler that
+strips Word's `mso-` styling.
+
+**Editor HTML is sanitised on the way in, never on the way out.** A render
+that forgets to sanitise is a stored-XSS hole; a store that forgets is one
+bad row. `/api/upload` is closed to anyone below editor, decodes every file
+with sharp before believing its `Content-Type`, re-encodes to WebP, strips
+EXIF, and names the file itself so a caller cannot choose the path.
+
+Pages cannot claim a slug the application already owns — the reserved list
+in `src/lib/cms/slug.ts` covers every route in both languages.
+
+Both the uploads directory and the SQLite file are gitignored, as is the
+generated Prisma client; `npm ci` regenerates it through `postinstall`.
 
 ## Project principles
 

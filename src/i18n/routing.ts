@@ -47,6 +47,10 @@ export const routing = defineRouting({
     "/places": { en: "/places", ne: "/sthan" },
     "/map": { en: "/map", ne: "/nakshaa" },
     "/journal": { en: "/journal", ne: "/patrika" },
+    // The CMS blog. The Nepali label is "patrika", matching the journal
+    // link that already existed in the navigation.
+    "/blog": { en: "/blog", ne: "/blog" },
+    "/blog/[slug]": { en: "/blog/[slug]", ne: "/blog/[slug]" },
     "/commissions": { en: "/commissions", ne: "/adesh" },
     "/press": { en: "/press", ne: "/press" },
     "/about": { en: "/about", ne: "/hamro-barema" },
@@ -73,7 +77,17 @@ export const routing = defineRouting({
     "/admin/orders/[id]": "/admin/orders/[id]",
     "/admin/artworks/new": "/admin/artworks/new",
     "/admin/artworks/[id]": "/admin/artworks/[id]",
+    "/admin/posts": "/admin/posts",
+    "/admin/posts/new": "/admin/posts/new",
+    "/admin/posts/[id]": "/admin/posts/[id]",
+    "/admin/pages": "/admin/pages",
+    "/admin/pages/new": "/admin/pages/new",
+    "/admin/pages/[id]": "/admin/pages/[id]",
 
     "/type-test": "/type-test",
+
+    // CMS pages, at the root. Declared LAST: next-intl matches in order
+    // and this would otherwise swallow every path above it.
+    "/[slug]": { en: "/[slug]", ne: "/[slug]" },
   },
 });

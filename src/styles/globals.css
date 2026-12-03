@@ -230,3 +230,115 @@ p {
     color: #666;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   CMS prose
+
+   Shared by the Tiptap editor and the public article, so what an author
+   sees while writing is what a reader gets. Tailwind's preflight removes
+   all default element styling, so editor output — which is plain HTML with
+   no classes — would otherwise render as an undifferentiated wall of text.
+   --------------------------------------------------------------------------- */
+
+.cms-prose {
+  color: var(--color-ink);
+  line-height: var(--leading-body, 1.7);
+}
+
+.cms-prose > * + * {
+  margin-top: 1em;
+}
+
+.cms-prose h1,
+.cms-prose h2,
+.cms-prose h3,
+.cms-prose h4 {
+  font-family: var(--font-display-latin), Georgia, serif;
+  font-weight: 500;
+  line-height: var(--leading-display, 1.2);
+  margin-top: 1.6em;
+  text-wrap: balance;
+}
+
+.cms-prose h1 { font-size: 2rem; }
+.cms-prose h2 { font-size: 1.6rem; }
+.cms-prose h3 { font-size: 1.3rem; }
+.cms-prose h4 { font-size: 1.1rem; }
+
+.cms-prose p {
+  text-wrap: pretty;
+}
+
+.cms-prose a {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cms-prose ul,
+.cms-prose ol {
+  padding-left: 1.5rem;
+}
+
+.cms-prose ul { list-style: disc; }
+.cms-prose ol { list-style: decimal; }
+.cms-prose li::marker { color: var(--color-ink-faint); }
+.cms-prose li + li { margin-top: 0.3em; }
+
+.cms-prose blockquote {
+  border-left: 2px solid var(--color-accent);
+  padding-left: 1.1rem;
+  color: var(--color-ink-muted);
+  font-style: italic;
+}
+
+.cms-prose hr {
+  border: 0;
+  border-top: 1px solid var(--color-line);
+  margin: 2.2em 0;
+}
+
+.cms-prose img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+.cms-prose code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9em;
+  background: var(--color-paper-deep);
+  padding: 0.1em 0.35em;
+}
+
+.cms-prose pre {
+  background: var(--color-paper-deep);
+  padding: 1rem;
+  overflow-x: auto;
+}
+
+.cms-prose pre code {
+  background: none;
+  padding: 0;
+}
+
+.cms-prose table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.cms-prose th,
+.cms-prose td {
+  border: 1px solid var(--color-line);
+  padding: 0.5rem 0.7rem;
+  text-align: left;
+}
+
+/* Tiptap's placeholder, shown only in the empty editor. */
+.cms-prose p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: var(--color-ink-faint);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}

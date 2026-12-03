@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { SignJWT, jwtVerify, type JWTPayload } from "jose";
 import { connectDb, Session, User } from "@/lib/db";
 
@@ -263,6 +264,18 @@ export async function peekSessionUser(): Promise<SessionUser | null> {
  * action or route handler to do it in.
  */
 export async function readSessionUser(): Promise<SessionUser | null> {
+  /**
+   * Declares this as request-bound before anything else happens.
+   *
+   * Verifying the access token reads the current time — jose has to, to
+   * check `exp` — and with `cacheComponents` enabled Next treats an
+   * unstable read during a prerender as an error. Reading cookies already
+   * makes the route dynamic, but the prerender pass still runs and still
+   * flags it. `connection()` says plainly that there is no answer without
+   * a request, which is true: this function is about who is asking.
+   */
+  await connection();
+
   const jar = await cookies();
 
   const access = jar.get(ACCESS_COOKIE)?.value;

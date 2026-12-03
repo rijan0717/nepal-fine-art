@@ -3,7 +3,7 @@
 What is built, what is not, and what is blocked. Tracked against
 `Proposal v2.0`. Updated as work lands.
 
-**Last updated:** 03/12/2026 (fifth update — email outbox, CI, image protection)
+**Last updated:** 03/12/2026 (sixth update — media pipeline, blog and pages CMS)
 
 ---
 
@@ -196,8 +196,22 @@ What is built, what is not, and what is blocked. Tracked against
 - [ ] **Search engine** (Meilisearch) for Devanagari + romanised Nepali
 
 
+### Blog and pages CMS
+- [x] Prisma + SQLite, separate from the MongoDB catalogue
+- [x] Full CRUD for posts and pages at `/admin/posts` and `/admin/pages`
+- [x] Tiptap editor: H1–H4, bold, italic, underline, strikethrough, colour,
+      highlight, alignment, lists, quotes, links, inline images, undo/redo,
+      clear formatting, clean paste from Word
+- [x] Featured image and multiple additional images
+- [x] Auto slug from the title, editable, reserved-route protected
+- [x] Draft/published, with publish date set once and kept
+- [x] Tags on posts, deduplicated and case-folded
+- [x] Public `/blog`, `/blog/[slug]` and `/[slug]`, published only
+- [x] Server-side HTML sanitising on save; `/api/upload` guarded, decoded
+      and re-encoded
+
 ### Content and pages
-- [ ] Journal / culture articles
+- [ ] Journal / culture articles *(the CMS now covers this — needs content)*
 - [ ] Interactive Nepal map and place pages
 - [x] Commissions page and brief form  *(done)*
 - [x] Press kit page  *(done)*
@@ -232,6 +246,9 @@ What is built, what is not, and what is blocked. Tracked against
 |---|---|---|
 | Nepali copy is unreviewed | **High** | All Nepali strings were written during development and have **not** been checked by a Nepali speaker. §6.4 makes artist review a mandatory gate before publishing. |
 | No real photography | Medium | The pipeline works; the gallery still has to supply actual photographs. Cards show plain tones until then. |
+| Two databases | Medium | Editorial content is in SQLite via Prisma; everything else is in MongoDB. Two migration and backup stories, and no query can join a post to an artwork. Was an explicit instruction; moving the CMS to Mongoose would remove the split. |
+| SQLite on local disk | Medium | Like the media pipeline, the CMS database is a file. On a platform with an ephemeral filesystem the content disappears on deploy. |
+| `prisma` CLI pulls a vulnerable `effect` | Low | GHSA-7589-6fvf-x4pw, a ReDoS, reaches only through the Prisma CLI, which is a devDependency and not in the runtime path. The fix is a downgrade to Prisma 6, which would undo the v7 driver-adapter setup. |
 | Refresh tokens no longer rotate on their own | Medium | Route guards had to stop rotating: rotation writes cookies, which throws inside a Server Component render and was 500-ing the whole admin area. Rotation now happens only at sign-in, so a refresh token lives its full 30 days. Reuse detection still works. Restoring periodic rotation needs a route handler to do it in. |
 | The antique category is empty | Low | The category exists and is browsable; no artwork has been assigned to it yet. The admin artwork form already offers it. |
 | Google sign-in untested end to end | Medium | The flow builds and typechecks but has never been run against real Google credentials — none are configured. Needs a console client and one manual pass before release. |
