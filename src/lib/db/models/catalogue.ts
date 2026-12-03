@@ -137,6 +137,21 @@ const artworkImageSchema = new Schema(
     blurDataUrl: String,
     width: Number,
     height: Number,
+
+    /**
+     * Where the subject of the photograph is, as a fraction of the frame.
+     *
+     * The site crops the same photograph to several shapes — a 3:4 card,
+     * a 4:5 grid tile, a 96px cart thumbnail — and a centre crop decapitates
+     * a portrait and cuts a horizon in half. These two numbers become the
+     * CSS `object-position`, so every crop keeps the part that matters.
+     *
+     * Set automatically on upload from sharp's attention analysis, and
+     * overridable by an editor who disagrees with it, which for artwork
+     * they often will.
+     */
+    focalX: { type: Number, default: 0.5, min: 0, max: 1 },
+    focalY: { type: Number, default: 0.5, min: 0, max: 1 },
     altEn: translatable(),
     altNe: translatable(),
     position: { type: Number, default: 0 },

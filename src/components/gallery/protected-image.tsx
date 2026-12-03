@@ -31,6 +31,13 @@ import { useEffect, useState } from "react";
  */
 
 type ProtectedImageProps = Omit<ImageProps, "onContextMenu" | "draggable"> & {
+  /**
+   * Where to crop from, as fractions of the frame. The site shows one
+   * photograph at several shapes, and a centre crop takes the top off a
+   * portrait. Set on upload and adjustable in the admin.
+   */
+  focalX?: number;
+  focalY?: number;
   /** Dims the image while the tab is not focused. A deterrent against
    *  screen-capture tools that work from another window, and a visible
    *  signal that the image is protected. Off for thumbnails, where it is
@@ -40,7 +47,10 @@ type ProtectedImageProps = Omit<ImageProps, "onContextMenu" | "draggable"> & {
 
 export function ProtectedImage({
   dimWhenUnfocused = false,
+  focalX,
+  focalY,
   className = "",
+  style,
   // Pulled out rather than spread. `ImageProps` already requires it, but
   // the a11y lint rule only sees an explicit prop, and alt text on artwork
   // is not something to let a linter lose track of.
@@ -72,6 +82,14 @@ export function ProtectedImage({
       <Image
         {...props}
         alt={alt}
+        style={
+          focalX !== undefined || focalY !== undefined
+            ? {
+                ...style,
+                objectPosition: `${((focalX ?? 0.5) * 100).toFixed(1)}% ${((focalY ?? 0.5) * 100).toFixed(1)}%`,
+              }
+            : style
+        }
         draggable={false}
         onContextMenu={(event) => event.preventDefault()}
         onDragStart={(event) => event.preventDefault()}

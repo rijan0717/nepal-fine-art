@@ -3,7 +3,12 @@ import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { routing, type Locale } from "@/i18n/routing";
-import { listFeatured, listThemes } from "@/lib/artworks/queries";
+import {
+  listFeatured,
+  listHeroArtworks,
+  listThemes,
+} from "@/lib/artworks/queries";
+import { HeroShowcase } from "@/components/home/hero-showcase";
 import { localise, slugFor } from "@/lib/content/localise";
 import { ArtworkCard } from "@/components/gallery/artwork-card";
 import { ContactForm } from "@/components/forms/contact-form";
@@ -23,16 +28,26 @@ export default async function HomePage({
   const contact = await getTranslations("contact");
   const about = await getTranslations("about");
 
-  const [featured, themes] = await Promise.all([
+  const [featured, themes, heroWorks] = await Promise.all([
     listFeatured(6),
     listThemes(),
+    listHeroArtworks(7),
   ]);
 
   return (
     <>
-      {/* Hero. Deliberately typographic rather than a full-bleed image: the
-          artwork below should be the first picture a visitor sees, and a hero
-          image would compete with it and cost the LCP budget. */}
+      {/*
+        The hero is the sliding wall of work when there are photographs to
+        show, and the typographic version when there are not.
+
+        Not a decorative fallback: a catalogue part-way through photography
+        would otherwise render an empty black band as the first thing on
+        the page. The text hero is a complete opening in its own right, so
+        the site never looks broken while the images are being made.
+      */}
+      {heroWorks.length > 0 ? (
+        <HeroShowcase artworks={heroWorks} />
+      ) : (
       <section className="mx-auto max-w-7xl px-4 pt-20 pb-16">
         <p className="text-xs uppercase tracking-[0.2em] text-ink-faint mb-5">
           {/* Brand name — Latin in every locale. */}
@@ -49,6 +64,7 @@ export default async function HomePage({
           {nav("artworks")}
         </Link>
       </section>
+      )}
 
       {featured.length > 0 && (
         <section className="mx-auto max-w-7xl px-4 py-16 border-t border-line">

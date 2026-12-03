@@ -6,6 +6,7 @@ import {
   moveArtworkImageAction,
   removeArtworkImageAction,
   setArtworkImageAltAction,
+  setArtworkImageFocusAction,
   uploadArtworkImageAction,
   type MediaState,
 } from "@/lib/media/actions";
@@ -29,6 +30,8 @@ export type AdminImage = {
   height: number | null;
   altEn: string | null;
   altNe: string | null;
+  focalX: number;
+  focalY: number;
 };
 
 export function ImageManager({
@@ -55,6 +58,8 @@ export function ImageManager({
           The first image is used on the gallery grid, in the cart and in link
           previews. Uploads are resized to {MAX_EDGE}px on the longest edge and
           stripped of EXIF; the original is kept privately and is never served.
+          The crop focus is detected automatically on upload — click an image
+          below to move it.
         </p>
       </div>
 
@@ -162,15 +167,12 @@ function ImageRow({
 
   return (
     <li className="flex gap-5 border-b border-line py-5">
-      <div className="relative w-28 h-28 shrink-0 bg-paper-deep">
-        <Image
-          src={image.thumbUrl ?? image.url}
-          alt={altEn || "Artwork photograph"}
-          fill
-          sizes="112px"
-          className="object-contain"
-        />
-      </div>
+      <FocusPicker
+        artworkId={artworkId}
+        image={image}
+        alt={altEn}
+        onError={setError}
+      />
 
       <div className="flex-1 min-w-0 space-y-3">
         <p className="text-xs uppercase tracking-wider text-ink-faint">
@@ -287,5 +289,96 @@ function ImageRow({
         </div>
       </div>
     </li>
+  );
+}
+
+/**
+ * Sets where a photograph is cropped from.
+ *
+ * The site shows one image at several shapes — a 3:4 hero card, a 4:5
+ * grid tile, a 96px cart thumbnail — and a centre crop takes the top off
+ * a portrait or halves a horizon. Clicking the picture says "keep this
+ * part", and the marker shows what is currently kept.
+ *
+ * The preview is deliberately cropped square with the live focus applied,
+ * so an editor sees the consequence of the click rather than having to
+ * imagine it. A detected focus is just a starting point; on artwork the
+ * detector is wrong often enough that overriding it is routine.
+ */
+function FocusPicker({
+  artworkId,
+  image,
+  alt,
+  onError,
+}: {
+  artworkId: string;
+  image: AdminImage;
+  alt: string;
+  onError: (message: string | null) => void;
+}) {
+  const [focus, setFocus] = useState({ x: image.focalX, y: image.focalY });
+  const [pending, startTransition] = useTransition();
+  const [saved, setSaved] = useState(false);
+
+  function place(event: React.MouseEvent<HTMLButtonElement>) {
+    const box = event.currentTarget.getBoundingClientRect();
+    const x = (event.clientX - box.left) / box.width;
+    const y = (event.clientY - box.top) / box.height;
+
+    const next = {
+      x: Math.min(1, Math.max(0, x)),
+      y: Math.min(1, Math.max(0, y)),
+    };
+
+    setFocus(next);
+    setSaved(false);
+    onError(null);
+
+    startTransition(async () => {
+      const result = await setArtworkImageFocusAction(
+        artworkId,
+        image.mediaId,
+        next.x,
+        next.y,
+      );
+      if (result.error) onError(result.error);
+      else setSaved(true);
+    });
+  }
+
+  const position = `${(focus.x * 100).toFixed(1)}% ${(focus.y * 100).toFixed(1)}%`;
+
+  return (
+    <div className="shrink-0 w-28">
+      <button
+        type="button"
+        onClick={place}
+        aria-label="Set the crop focus by clicking the subject"
+        title="Click the subject to set the crop focus"
+        className="relative block w-28 h-28 bg-paper-deep cursor-crosshair"
+      >
+        <Image
+          src={image.thumbUrl ?? image.url}
+          alt={alt || "Artwork photograph"}
+          fill
+          sizes="112px"
+          // Cropped square with the live focus, so the click's effect is
+          // visible immediately rather than described.
+          style={{ objectPosition: position }}
+          className="object-cover"
+        />
+
+        {/* Where the crop is anchored. */}
+        <span
+          aria-hidden="true"
+          className="absolute w-4 h-4 -ml-2 -mt-2 rounded-full border-2 border-paper shadow-[0_0_0_1px_rgba(0,0,0,0.6)]"
+          style={{ left: `${focus.x * 100}%`, top: `${focus.y * 100}%` }}
+        />
+      </button>
+
+      <p className="mt-1 text-[11px] text-ink-faint tabular-nums">
+        {pending ? "Saving…" : saved ? "Focus saved" : "Crop focus"}
+      </p>
+    </div>
   );
 }

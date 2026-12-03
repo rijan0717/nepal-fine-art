@@ -123,6 +123,15 @@ trusted, EXIF (including GPS) is stripped, and derivatives are capped at
 small to print a 90cm canvas. The photographer's original is kept in
 `.media-masters/`, outside the web root, and no route serves it.
 
+Each image carries a **crop focus** — two fractions saying where the
+subject is. The site shows one photograph at several shapes (a 3:4 hero
+card, a 4:5 grid tile, a 96px cart thumbnail) and a centre crop takes the
+top off a portrait or halves a horizon. The focus is detected on upload
+from sharp's attention analysis and becomes the CSS `object-position`
+everywhere the image is cropped; an editor can click the picture in the
+admin to move it, which on artwork is routine — the detector is a
+heuristic and it is often wrong about paintings.
+
 **None of that stops a screenshot, and nothing in a browser can.** The pixels
 have to reach the screen to be looked at, so the operating system's own
 capture tool, a phone camera or a reader-mode extension will always get
@@ -162,6 +171,15 @@ in `src/lib/cms/slug.ts` covers every route in both languages.
 
 Both the uploads directory and the SQLite file are gitignored, as is the
 generated Prisma client; `npm ci` regenerates it through `postinstall`.
+
+## Changing a Mongoose schema
+
+The model registry is cached on `globalThis` so that Next's hot reload
+does not exhaust connections. That cache holds the SCHEMA too, so adding
+a field and saving the file is not enough — with `strict` on, writes to
+the new path are silently discarded until the dev server is restarted.
+Silently is the problem: the action succeeds and the value never appears.
+Restart after any schema change.
 
 ## Certificates of authenticity
 

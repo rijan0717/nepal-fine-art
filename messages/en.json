@@ -238,5 +238,15 @@
     "year": "Year",
     "privacyNote": "The gallery does not publish who owns a work. This page confirms the certificate, not the owner.",
     "viewWork": "View this work"
+  },
+  "hero": {
+    "headline": "A world of Nepal, held still on canvas",
+    "subhead": "Original paintings and sketches of the places, festivals and everyday life of Nepal — each one catalogued by hand and sold with a certificate of authenticity.",
+    "explore": "Explore the art",
+    "carouselLabel": "Featured work",
+    "previous": "Previous work",
+    "next": "Next work",
+    "pause": "Pause the slideshow",
+    "play": "Play the slideshow"
   }
 }

@@ -50,6 +50,8 @@ export type ArtworkListItem = {
     blurDataUrl: string | null;
     width: number | null;
     height: number | null;
+    focalX: number;
+    focalY: number;
   }[];
   themes: {
     nameEn: string;
@@ -94,6 +96,10 @@ function toListItem(doc: any): ArtworkListItem {
       blurDataUrl: i.blurDataUrl ?? null,
       width: i.width ?? null,
       height: i.height ?? null,
+      // Where the crop is anchored. Defaults to centre for images
+      // uploaded before focus detection existed.
+      focalX: i.focalX ?? 0.5,
+      focalY: i.focalY ?? 0.5,
     })),
     themes: (doc.themes ?? [])
       .filter((t: any) => t && typeof t === "object" && "nameEn" in t)
@@ -201,6 +207,82 @@ export async function listFeatured(take = 6): Promise<ArtworkListItem[]> {
     .lean();
 
   return docs.map(toListItem);
+}
+
+/**
+ * Work for the home-page hero carousel.
+ *
+ * Its own shape rather than `ArtworkListItem`: the hero needs the story
+ * text, which the grid does not, and the grid carries theme and price
+ * fields the hero never shows. Selecting only what is displayed keeps the
+ * payload of the page's largest component small.
+ *
+ * Only pieces that actually have a photograph. The hero is a slideshow of
+ * images, so a piece still waiting on photography would contribute a
+ * blank tone — worse than not being in the rotation at all. Availability
+ * is deliberately NOT filtered: a sold piece is still the artist's best
+ * work, and section 5.1 keeps sold work on the site.
+ */
+export type HeroArtwork = {
+  id: string;
+  slugEn: string;
+  slugNe: string;
+  titleEn: string;
+  titleNe: string | null;
+  storyEn: string | null;
+  storyNe: string | null;
+  mediumEn: string | null;
+  mediumNe: string | null;
+  year: number | null;
+  status: string;
+  image: {
+    url: string;
+    altEn: string | null;
+    altNe: string | null;
+    blurDataUrl: string | null;
+    focalX: number;
+    focalY: number;
+  };
+};
+
+export async function listHeroArtworks(take = 6): Promise<HeroArtwork[]> {
+  "use cache";
+  cacheTag(ARTWORKS_TAG);
+  cacheLife("hours");
+
+  await connectDb();
+  const docs: any[] = await Artwork.find({
+    ...PUBLIC_WHERE,
+    "images.0": { $exists: true },
+  })
+    .select(
+      "slugEn slugNe titleEn titleNe storyEn storyNe mediumEn mediumNe year status images",
+    )
+    .sort({ publishedAt: -1 })
+    .limit(take)
+    .lean();
+
+  return docs.map((doc) => ({
+    id: String(doc._id),
+    slugEn: doc.slugEn,
+    slugNe: doc.slugNe,
+    titleEn: doc.titleEn,
+    titleNe: doc.titleNe ?? null,
+    storyEn: doc.storyEn ?? null,
+    storyNe: doc.storyNe ?? null,
+    mediumEn: doc.mediumEn ?? null,
+    mediumNe: doc.mediumNe ?? null,
+    year: doc.year ?? null,
+    status: doc.status,
+    image: {
+      url: doc.images[0].url,
+      altEn: doc.images[0].altEn ?? null,
+      altNe: doc.images[0].altNe ?? null,
+      blurDataUrl: doc.images[0].blurDataUrl ?? null,
+      focalX: doc.images[0].focalX ?? 0.5,
+      focalY: doc.images[0].focalY ?? 0.5,
+    },
+  }));
 }
 
 /** Resolves a slug from EITHER locale, so an English link shared with a

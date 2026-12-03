@@ -39,6 +39,9 @@ export type ProcessedImage = {
   id: string;
   width: number;
   height: number;
+  /** Where the subject is, as a fraction of the frame. See `findFocalPoint`. */
+  focalX: number;
+  focalY: number;
   /** Tiny inline placeholder, for `blurDataURL`. */
   blurDataUrl: string;
   renditions: ProcessedRendition[];
@@ -84,6 +87,53 @@ function watermarkSvg(width: number, height: number, text: string): Buffer {
 function watermarkText(): string | null {
   const value = process.env.MEDIA_WATERMARK?.trim();
   return value ? value : null;
+}
+
+/**
+ * Finds the subject of a photograph.
+ *
+ * sharp's "attention" strategy picks the crop window with the most
+ * detail and contrast, and reports where it landed. Running it against a
+ * square tells us roughly where the interesting part of the frame is,
+ * which becomes the default `object-position` for every crop on the site.
+ *
+ * It is a heuristic and it is wrong often enough to matter — a painting
+ * with a busy border and a quiet subject fools it — so the editor can
+ * always override it. Centre is the fallback if the analysis fails: no
+ * worse than having never tried.
+ */
+async function findFocalPoint(
+  input: Buffer,
+  width: number,
+  height: number,
+): Promise<{ focalX: number; focalY: number }> {
+  const centre = { focalX: 0.5, focalY: 0.5 };
+
+  try {
+    const side = Math.min(width, height);
+    const { info } = await sharp(input)
+      .rotate()
+      .resize(side, side, { fit: "cover", position: sharp.strategy.attention })
+      .toBuffer({ resolveWithObject: true });
+
+    // sharp reports where it cropped from. The centre of that window is
+    // the focal point, expressed as a fraction of the original frame.
+    const left = info.cropOffsetLeft ?? 0;
+    const top = info.cropOffsetTop ?? 0;
+
+    // Offsets come back negative (how far the source was shifted).
+    const x = (Math.abs(left) + side / 2) / width;
+    const y = (Math.abs(top) + side / 2) / height;
+
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return centre;
+
+    return {
+      focalX: Math.min(1, Math.max(0, Number(x.toFixed(4)))),
+      focalY: Math.min(1, Math.max(0, Number(y.toFixed(4)))),
+    };
+  } catch {
+    return centre;
+  }
 }
 
 /**
@@ -163,6 +213,10 @@ export async function processUpload(
   });
   const thumb = await thumbSource.toBuffer({ resolveWithObject: true });
 
+  // Analysed from the already-resized copy rather than the original: the
+  // answer is the same and it is far cheaper on a 24-megapixel file.
+  const focal = await findFocalPoint(sized.data, width, height);
+
   // AVIF first, WebP second, JPEG last. The first two are a third of the
   // weight; the JPEG exists because an old browser must still see the work.
   const [avif, webp, jpeg, thumbAvif, thumbWebp, thumbJpeg, blur] =
@@ -211,6 +265,8 @@ export async function processUpload(
       id,
       width,
       height,
+      focalX: focal.focalX,
+      focalY: focal.focalY,
       blurDataUrl: `data:image/webp;base64,${blur.toString("base64")}`,
       renditions,
       // The master keeps its original bytes, EXIF and all — it is never

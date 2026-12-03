@@ -57,6 +57,8 @@ export async function ArtworkCard({
               placeholder={image.blurDataUrl ? "blur" : "empty"}
               blurDataURL={image.blurDataUrl ?? undefined}
               priority={priority}
+              focalX={image.focalX}
+              focalY={image.focalY}
               className="object-cover transition-transform duration-500 group-hover:scale-[1.02]"
             />
           ) : (

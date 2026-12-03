@@ -92,6 +92,9 @@ export async function uploadArtworkImageAction(
     thumbUrl: urlByKey.get(`${image.id}-thumb.jpg`),
     width: image.width,
     height: image.height,
+    // Detected on upload; the editor can move it afterwards.
+    focalX: image.focalX,
+    focalY: image.focalY,
     blurDataUrl: image.blurDataUrl,
     altEn: alt,
     altNe: null,
@@ -200,6 +203,54 @@ export async function moveArtworkImageAction(
   });
 
   await artwork.save();
+
+  updateTag(ARTWORKS_TAG);
+  revalidatePath(`/admin/artworks/${artworkId}`);
+  return { ok: true };
+}
+
+/**
+ * Moves the crop focus.
+ *
+ * The site shows one photograph at several aspect ratios, and a centre
+ * crop cuts the top off a portrait or halves a horizon. This is where an
+ * editor says "keep this bit" — the numbers become `object-position`
+ * wherever the image is cropped.
+ *
+ * The automatic guess from upload is a heuristic and is wrong often
+ * enough on artwork to need overriding, which is the whole reason this
+ * exists rather than trusting the detector.
+ */
+export async function setArtworkImageFocusAction(
+  artworkId: string,
+  mediaId: string,
+  focalX: number,
+  focalY: number,
+): Promise<MediaState> {
+  await requireRole("EDITOR");
+
+  if (!isValidId(artworkId)) return { error: "That artwork no longer exists." };
+
+  // Clamped rather than rejected: the value comes from a click on an
+  // image, and a rounding error at the very edge is not worth an error
+  // message to a human.
+  const clamp = (n: number) =>
+    Number.isFinite(n) ? Math.min(1, Math.max(0, Number(n.toFixed(4)))) : 0.5;
+
+  await connectDb();
+  const result = await Artwork.updateOne(
+    { _id: artworkId, "images.mediaId": mediaId },
+    {
+      $set: {
+        "images.$.focalX": clamp(focalX),
+        "images.$.focalY": clamp(focalY),
+      },
+    },
+  );
+
+  if (result.matchedCount === 0) {
+    return { error: "That image has already been removed." };
+  }
 
   updateTag(ARTWORKS_TAG);
   revalidatePath(`/admin/artworks/${artworkId}`);

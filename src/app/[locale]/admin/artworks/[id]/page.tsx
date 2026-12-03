@@ -103,6 +103,8 @@ export default async function EditArtworkPage({
             height: i.height ?? null,
             altEn: i.altEn ?? null,
             altNe: i.altNe ?? null,
+            focalX: i.focalX ?? 0.5,
+            focalY: i.focalY ?? 0.5,
           }))}
         />
       </div>
