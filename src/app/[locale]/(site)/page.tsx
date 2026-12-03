@@ -6,10 +6,19 @@ import { routing, type Locale } from "@/i18n/routing";
 import {
   listFeatured,
   listHeroArtworks,
-  listThemes,
+  listThemesWithCovers,
 } from "@/lib/artworks/queries";
+import { listPublishedPosts } from "@/lib/cms/queries";
+import { ThemeCard } from "@/components/gallery/theme-card";
+import {
+  ArtistIntro,
+  CertificateExplainer,
+  JournalPreview,
+  MapPreview,
+  PressStrip,
+  ShippingAndFraming,
+} from "@/components/home/home-sections";
 import { HeroShowcase } from "@/components/home/hero-showcase";
-import { localise, slugFor } from "@/lib/content/localise";
 import { ArtworkCard } from "@/components/gallery/artwork-card";
 import { ContactForm } from "@/components/forms/contact-form";
 
@@ -26,13 +35,23 @@ export default async function HomePage({
   const nav = await getTranslations("nav");
   const common = await getTranslations("common");
   const contact = await getTranslations("contact");
-  const about = await getTranslations("about");
 
-  const [featured, themes, heroWorks] = await Promise.all([
-    listFeatured(6),
-    listThemes(),
+  const [featured, themes, heroWorks, posts] = await Promise.all([
+    listFeatured(8),
+    listThemesWithCovers(),
     listHeroArtworks(7),
+    listPublishedPosts(),
   ]);
+
+  /**
+   * Press quotations.
+   *
+   * Empty on purpose. There are no real ones yet, and inventing praise
+   * on a gallery whose whole proposition is verifiable provenance would
+   * undercut the thing being sold. The section renders nothing until
+   * this array has something true in it.
+   */
+  const press: { quote: string; source: string }[] = [];
 
   return (
     <>
@@ -67,7 +86,7 @@ export default async function HomePage({
       )}
 
       {featured.length > 0 && (
-        <section className="container-page py-16 border-t border-line">
+        <section className="container-page section rise">
           <div className="flex items-end justify-between gap-4 mb-10">
             <h2 className="text-3xl text-ink">{nav("artworks")}</h2>
             <Link
@@ -78,7 +97,7 @@ export default async function HomePage({
             </Link>
           </div>
 
-          <div className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-x-6 gap-y-12 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {featured.map((artwork, i) => (
               <ArtworkCard
                 key={artwork.id}
@@ -93,70 +112,86 @@ export default async function HomePage({
         </section>
       )}
 
-      {themes.length > 0 && (
-        <section className="container-page py-16 border-t border-line">
-          <h2 className="text-3xl text-ink mb-3" id="themes">{nav("themes")}</h2>
-          <p className="max-w-2xl text-ink-muted mb-10">
-            {locale === "ne"
-              ? "विषयअनुसार हेर्नुहोस् — हिमाल, चाडपर्व, सम्पदा र दैनिक जीवन।"
-              : "Browse by subject — mountains, festivals, heritage and everyday life."}
-          </p>
+      <ArtistIntro locale={locale as Locale} />
 
-          <ul className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
-            {themes.map((theme) => {
-              const name = localise(theme, "name", locale as Locale);
-              const description = localise(
-                theme,
-                "description",
-                locale as Locale,
-              );
-              return (
-                <li key={theme.id}>
-                  <Link
-                    href={{
-                      pathname: "/artworks",
-                      query: { theme: slugFor(theme, locale as Locale) },
-                    }}
-                    className="block border border-line p-5 hover:border-ink-faint transition-colors h-full"
-                  >
-                    <span
-                      lang={name.lang}
-                      className="block text-xl text-ink mb-1"
-                    >
-                      {name.value}
-                    </span>
-                    {description.value && (
-                      <span
-                        lang={description.lang}
-                        className="block text-sm text-ink-muted"
-                      >
-                        {description.value}
-                      </span>
-                    )}
-                  </Link>
-                </li>
-              );
-            })}
+      <CertificateExplainer />
+
+      {themes.length > 0 && (
+        <section className="container-page section rise">
+          <div className="max-w-2xl mb-10">
+            <h2 className="text-3xl text-ink" id="themes">
+              {nav("themes")}
+            </h2>
+            <p className="mt-3 text-ink-muted">
+              {locale === "ne"
+                ? "विषयअनुसार हेर्नुहोस् — हिमाल, चाडपर्व, सम्पदा र दैनिक जीवन।"
+                : "Browse by subject — mountains, festivals, heritage and everyday life."}
+            </p>
+          </div>
+
+          <ul className="grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+            {themes.map((theme) => (
+              <ThemeCard
+                key={theme.id}
+                theme={theme}
+                locale={locale as Locale}
+              />
+            ))}
           </ul>
         </section>
       )}
+
+      <MapPreview locale={locale as Locale} />
+
+      <JournalPreview posts={posts} locale={locale as Locale} />
+
+      <ShippingAndFraming />
+
+      <PressStrip quotes={press} />
 
       {/* Contact. On the home page rather than only behind a link: a visitor
           who has just scrolled past the work is at the point of highest
           intent, and asking them to navigate away to ask a question loses
           most of them. The form writes to the same inbox as /contact. */}
-      <section
-        id="contact"
-        className="container-page py-16 border-t border-line"
-      >
+      <section id="contact" className="container-page section border-t border-line">
         <div className="grid gap-12 lg:grid-cols-2">
           <div>
             <h2 className="text-3xl text-ink mb-4">{contact("title")}</h2>
-            <p className="text-lg text-ink-muted mb-6 max-w-md">
+            <p className="text-lg text-ink-muted mb-8 max-w-md">
               {contact("lead")}
             </p>
+
+            {/* The practical details, which were previously nowhere on
+                the site. Someone deciding whether to spend a month's
+                salary on a painting wants to know a real person is at a
+                real address. */}
+            <dl className="space-y-4 max-w-md mb-8">
+              <ContactDetail label={contact("emailLabel")}>
+                <a
+                  href={`mailto:${contact("emailValue")}`}
+                  className="text-ink underline underline-offset-4 decoration-line hover:decoration-ink"
+                >
+                  {contact("emailValue")}
+                </a>
+              </ContactDetail>
+              <ContactDetail label={contact("phoneLabel")}>
+                <a
+                  href={`tel:${contact("phoneValue").replace(/[^+d]/g, "")}`}
+                  className="text-ink underline underline-offset-4 decoration-line hover:decoration-ink"
+                >
+                  {contact("phoneValue")}
+                </a>
+              </ContactDetail>
+              <ContactDetail label={contact("addressLabel")}>
+                {contact("addressValue")}
+              </ContactDetail>
+              <ContactDetail label={contact("hoursLabel")}>
+                {contact("hoursValue")}
+              </ContactDetail>
+            </dl>
+
             <p className="text-sm text-ink-faint max-w-md">
-              {about("visitBody")}
+              {contact("detailsNote")}
             </p>
           </div>
 
@@ -166,5 +201,21 @@ export default async function HomePage({
         </div>
       </section>
     </>
+  );
+}
+
+/** One label-and-value pair in the contact block. */
+function ContactDetail({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="grid grid-cols-[7rem_1fr] gap-4 text-sm">
+      <dt className="text-ink-faint">{label}</dt>
+      <dd className="text-ink-muted">{children}</dd>
+    </div>
   );
 }

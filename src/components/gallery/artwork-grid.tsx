@@ -31,23 +31,51 @@ export async function ArtworkGrid({
 
   const pages = Math.ceil(total / PAGE_SIZE);
 
+  const ne = locale === "ne";
+
   if (items.length === 0) {
     return (
-      <div className="border border-line p-12 text-center">
-        <p className="text-ink-muted">
-          {locale === "ne"
-            ? "यस छनोटमा कुनै कलाकृति फेला परेन।"
-            : "No works match this selection."}
+      <div className="border border-line bg-paper px-6 py-20 text-center">
+        <p className="text-2xl text-ink mb-2">
+          {ne ? "यहाँ अहिले केही छैन।" : "Nothing here just yet."}
         </p>
-        <Link
-          href="/artworks"
-          className="mt-4 inline-block text-sm text-ink underline underline-offset-4"
-        >
-          {locale === "ne" ? "सबै हेर्नुहोस्" : "See everything"}
-        </Link>
+        <p className="text-ink-muted max-w-sm mx-auto mb-7">
+          {ne
+            ? "यो छनोटमा कुनै कलाकृति मिलेन। सबै हेर्नुहोस्, वा तपाईंले खोज्नुभएको कुरा हामीलाई भन्नुहोस्।"
+            : "No works match this selection. Browse everything, or tell us what you are looking for and we will let you know when something arrives."}
+        </p>
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <Link
+            href="/artworks"
+            className="bg-ink text-paper px-6 py-3 text-sm hover:bg-deep transition-colors"
+          >
+            {ne ? "सबै कलाकृति" : "See every work"}
+          </Link>
+          <Link
+            href="/contact"
+            className="border border-line px-6 py-3 text-sm text-ink hover:border-ink transition-colors"
+          >
+            {ne ? "सोध्नुहोस्" : "Tell us what you want"}
+          </Link>
+        </div>
       </div>
     );
   }
+
+  /**
+   * The grid steps up to four columns, but only when there is enough work
+   * to fill them. Three pieces spread across four columns reads as a page
+   * that failed to load rather than a small collection — so a short list
+   * is centred at a comfortable width instead of stretched.
+   */
+  const columns =
+    items.length === 1
+      ? "grid-cols-1 max-w-sm"
+      : items.length === 2
+        ? "grid-cols-1 sm:grid-cols-2 max-w-3xl"
+        : items.length === 3
+          ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
+          : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
 
   return (
     <>
@@ -55,7 +83,7 @@ export async function ArtworkGrid({
         {total} {total === 1 ? "work" : "works"}
       </p>
 
-      <div className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+      <div className={`grid gap-x-6 gap-y-12 ${columns} ${items.length < 3 ? "mx-auto" : ""}`}>
         {items.map((artwork, i) => (
           <ArtworkCard
             key={artwork.id}
@@ -103,10 +131,10 @@ export async function ArtworkGrid({
 export function ArtworkGridSkeleton() {
   return (
     <div
-      className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3"
+      className="grid gap-x-6 gap-y-12 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
       aria-hidden="true"
     >
-      {Array.from({ length: 6 }).map((_, i) => (
+      {Array.from({ length: 8 }).map((_, i) => (
         <div key={i}>
           <div className="aspect-[4/5] bg-paper-sunk" />
           <div className="pt-3 space-y-2">

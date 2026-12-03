@@ -430,6 +430,70 @@ export async function listCategories() {
   }));
 }
 
+/**
+ * Themes with a cover image taken from a work inside each one.
+ *
+ * One aggregation rather than a query per theme: with a dozen themes the
+ * naive version is a dozen round trips on a page that is otherwise
+ * static, and it grows with the catalogue.
+ *
+ * A theme with no photographed work comes back with a null cover, and
+ * the card falls back to a plain tone.
+ */
+export async function listThemesWithCovers() {
+  "use cache";
+  cacheTag(ARTWORKS_TAG);
+  cacheLife("hours");
+
+  await connectDb();
+
+  const themes = await Theme.find().sort({ position: 1 }).lean();
+
+  const covers = await Artwork.aggregate<{
+    _id: unknown;
+    url: string;
+    blurDataUrl: string | null;
+    focalX: number | null;
+    focalY: number | null;
+  }>([
+    { $match: { ...PUBLIC_WHERE, "images.0": { $exists: true } } },
+    { $sort: { publishedAt: -1 } },
+    { $unwind: "$themes" },
+    {
+      $group: {
+        _id: "$themes",
+        url: { $first: { $arrayElemAt: ["$images.url", 0] } },
+        blurDataUrl: { $first: { $arrayElemAt: ["$images.blurDataUrl", 0] } },
+        focalX: { $first: { $arrayElemAt: ["$images.focalX", 0] } },
+        focalY: { $first: { $arrayElemAt: ["$images.focalY", 0] } },
+      },
+    },
+  ]);
+
+  const coverByTheme = new Map(covers.map((c) => [String(c._id), c]));
+
+  return themes.map((t) => {
+    const cover = coverByTheme.get(String(t._id));
+    return {
+      id: String(t._id),
+      slugEn: t.slugEn,
+      slugNe: t.slugNe,
+      nameEn: t.nameEn,
+      nameNe: t.nameNe ?? null,
+      descriptionEn: t.descriptionEn ?? null,
+      descriptionNe: t.descriptionNe ?? null,
+      cover: cover?.url
+        ? {
+            url: cover.url,
+            blurDataUrl: cover.blurDataUrl ?? null,
+            focalX: cover.focalX ?? 0.5,
+            focalY: cover.focalY ?? 0.5,
+          }
+        : null,
+    };
+  });
+}
+
 /** Every published slug in both locales, for sitemap generation. */
 export async function listAllSlugs() {
   "use cache";

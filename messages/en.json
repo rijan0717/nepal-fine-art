@@ -49,7 +49,9 @@
     "place": "Place",
     "story": "The story behind this work",
     "certificate": "Includes a certificate of authenticity",
-    "relatedWorks": "Related works"
+    "relatedWorks": "Related works",
+    "enquirePrice": "Enquire about this piece",
+    "viewWork": "View this work"
   },
   "common": {
     "loading": "Loading",
@@ -79,7 +81,16 @@
     "namePlaceholder": "Sita Gurung",
     "emailPlaceholder": "sita@example.com",
     "phonePlaceholder": "98XXXXXXXX",
-    "messagePlaceholder": "I saw Sunrise over Phewa Lake and would like to know whether it is still available, and what framing options there are."
+    "messagePlaceholder": "I saw Sunrise over Phewa Lake and would like to know whether it is still available, and what framing options there are.",
+    "emailLabel": "Email",
+    "emailValue": "hello@example.com",
+    "phoneLabel": "Phone",
+    "phoneValue": "+977 1 000 0000",
+    "addressLabel": "Studio",
+    "addressValue": "Patan, Lalitpur, Kathmandu Valley, Nepal",
+    "hoursLabel": "Viewing hours",
+    "hoursValue": "Sunday to Friday, 10am – 5pm. By appointment on Saturdays.",
+    "detailsNote": "Visits are welcome, but please write first so someone is there."
   },
   "commissions": {
     "title": "Commission a piece",
@@ -251,5 +262,38 @@
     "next": "Next work",
     "pause": "Pause the slideshow",
     "play": "Play the slideshow"
+  },
+  "homeSections": {
+    "artistEyebrow": "The artist",
+    "artistTitle": "Bishnu Shree",
+    "artistLead": "Thirty years of painting the same country, and still finding new light in it.",
+    "artistBody": "Bishnu works mainly in acrylic and ink, from sketches made on the spot — at a festival, on a trekking route, in a courtyard in Patan. Every piece on this site is an original: there are no reproductions, and when a painting sells it stays on record here rather than disappearing.",
+    "artistLink": "Read the full biography",
+    "certTitle": "Every original comes with a certificate",
+    "certLead": "Provenance you can check yourself, not just a signature on the back.",
+    "certStep1Title": "Issued when you buy",
+    "certStep1Body": "Each painting is catalogued by hand and given its own certificate the moment the sale completes.",
+    "certStep2Title": "Printed and posted with the work",
+    "certStep2Body": "The card travels with the painting and carries a verification code unique to that piece.",
+    "certStep3Title": "Verifiable by anyone, forever",
+    "certStep3Body": "Type the code into this site and it will confirm the work, the artist and the date. That holds for a future owner, an insurer or a valuer — not only for you.",
+    "certCta": "Verify a certificate",
+    "mapTitle": "Painted in real places",
+    "mapLead": "Phewa Lake at dawn, a carved window in Patan, prayer flags above Solukhumbu. Each work is tied to where it was made, so you can follow the country through the collection.",
+    "mapLink": "Browse the collection",
+    "journalTitle": "From the studio",
+    "journalLead": "Notes on the places, festivals and traditions behind the work.",
+    "journalAll": "All writing",
+    "shipTitle": "Shipping and framing",
+    "shipLead": "What happens between buying a painting and hanging it.",
+    "shipPackTitle": "Packed by hand",
+    "shipPackBody": "Works are rolled or flat-packed depending on size, wrapped in acid-free tissue and boarded. Nothing leaves the studio without being photographed first.",
+    "shipNepalTitle": "Delivered across Nepal",
+    "shipNepalBody": "Two to three working days inside the Kathmandu Valley, four to seven elsewhere. Delivery is included on larger purchases.",
+    "shipFrameTitle": "Framing",
+    "shipFrameBody": "Most works are sold unframed so you can choose, and because glass does not travel well. We are glad to recommend framers in Kathmandu and Pokhara.",
+    "shipReturnsTitle": "If it is not right",
+    "shipReturnsBody": "Tell us within seven days of delivery and we will arrange the return. An original should feel right in the room, and sometimes it does not.",
+    "pressTitle": "Press"
   }
 }

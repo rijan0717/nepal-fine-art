@@ -105,6 +105,31 @@ export async function ArtworkCard({
           </p>
         </div>
       </Link>
+
+      {/*
+        An action, not a dead end.
+
+        "Price on request" and "Sold" both used to be the last word on a
+        card: the visitor most interested in a piece was given a label and
+        nowhere to go. Both now lead somewhere — to an enquiry for a
+        price, or to a commission conversation for something already sold.
+
+        Outside the Link above, deliberately. Nesting an interactive
+        element inside an anchor is invalid HTML and gives a keyboard user
+        an ambiguous target.
+      */}
+      <p className="mt-2">
+        <Link
+          href={{ pathname: "/artworks/[slug]", params: { slug } }}
+          className="inline-flex items-center gap-1.5 text-sm text-ink border-b border-line hover:border-ink transition-colors pb-0.5"
+        >
+          {isSold ? t("commissionSimilar") : price ? t("viewWork") : t("enquirePrice")}
+          <span aria-hidden="true" className="text-ink-faint">→</span>
+          {/* Names the piece for anyone listening to a list of links,
+              who would otherwise hear "Enquire" twenty times. */}
+          <span className="sr-only"> — {title.value}</span>
+        </Link>
+      </p>
     </article>
   );
 }

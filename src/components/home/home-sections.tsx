@@ -1,0 +1,296 @@
+import Image from "next/image";
+import { getTranslations } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
+import type { Locale } from "@/i18n/routing";
+import type { PublicPost } from "@/lib/cms/queries";
+
+/**
+ * The sections between the work and the contact form.
+ *
+ * Each one answers a question a visitor has before they will spend money
+ * on an original painting from a gallery they have not heard of: who
+ * made it, how do I know it is genuine, what else is here, how does it
+ * reach me, and has anyone else trusted them.
+ *
+ * Kept in one file because they are a sequence rather than a library —
+ * they are only ever used together, in this order, on this page.
+ */
+
+/** A heading and optional lead, set the same way in every section. */
+function SectionHead({
+  title,
+  lead,
+  id,
+}: {
+  title: string;
+  lead?: string;
+  id?: string;
+}) {
+  return (
+    <div className="max-w-2xl mb-10">
+      <h2 id={id} className="text-3xl text-ink">
+        {title}
+      </h2>
+      {lead && <p className="mt-3 text-ink-muted">{lead}</p>}
+    </div>
+  );
+}
+
+/** Who made the work. The single most common question about an unknown
+ *  artist, and the one a catalogue cannot answer on its own. */
+export async function ArtistIntro({ locale }: { locale: Locale }) {
+  const t = await getTranslations("homeSections");
+  const ne = locale === "ne";
+
+  return (
+    <section className="container-page section border-t border-line rise">
+      <div className="grid gap-10 lg:grid-cols-[1fr_1.2fr] lg:gap-16 items-center">
+        {/* A portrait slot, ready for a real photograph. Until one exists
+            it is a tone rather than a stock image — an invented face on an
+            artist's page would be worse than none. */}
+        <div className="relative aspect-[4/5] max-w-xs bg-paper-deep">
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 grid place-items-center text-xs uppercase tracking-wider text-ink-faint"
+          >
+            {ne ? "कलाकारको तस्बिर" : "Portrait to come"}
+          </span>
+        </div>
+
+        <div>
+          <p className="text-xs uppercase tracking-[0.14em] text-ink-faint mb-4">
+            {t("artistEyebrow")}
+          </p>
+          <h2 className="text-3xl text-ink mb-5">{t("artistTitle")}</h2>
+          <p className="text-lg text-ink-muted mb-4">{t("artistLead")}</p>
+          <p className="text-ink-muted mb-7">{t("artistBody")}</p>
+          <Link
+            href="/artist"
+            className="inline-flex items-center gap-2 text-sm text-ink border-b border-line hover:border-ink transition-colors pb-0.5"
+          >
+            {t("artistLink")}
+            <span aria-hidden="true" className="text-ink-faint">→</span>
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** What a buyer actually gets, and why the certificate is worth
+ *  something. Three steps, because the scheme only works if people
+ *  understand they can check it themselves. */
+export async function CertificateExplainer() {
+  const t = await getTranslations("homeSections");
+
+  const steps = [
+    { title: t("certStep1Title"), body: t("certStep1Body") },
+    { title: t("certStep2Title"), body: t("certStep2Body") },
+    { title: t("certStep3Title"), body: t("certStep3Body") },
+  ];
+
+  return (
+    <section className="bg-paper-sunk border-y border-line rise">
+      <div className="container-page section">
+        <SectionHead title={t("certTitle")} lead={t("certLead")} />
+
+        <ol className="grid gap-8 sm:grid-cols-3">
+          {steps.map((step, i) => (
+            <li key={step.title}>
+              <span
+                aria-hidden="true"
+                className="block text-xs tabular-nums text-accent mb-3"
+              >
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <h3 className="text-lg text-ink mb-2">{step.title}</h3>
+              <p className="text-sm text-ink-muted">{step.body}</p>
+            </li>
+          ))}
+        </ol>
+
+        <p className="mt-10">
+          <Link
+            href="/verify"
+            className="inline-block border border-line bg-paper px-6 py-3 text-sm text-ink hover:border-ink transition-colors"
+          >
+            {t("certCta")}
+          </Link>
+        </p>
+      </div>
+    </section>
+  );
+}
+
+/** Where the work comes from. A map is the clearest way to say "these
+ *  are real places", which is most of the appeal. */
+export async function MapPreview({ locale }: { locale: Locale }) {
+  const t = await getTranslations("homeSections");
+  const ne = locale === "ne";
+
+  return (
+    <section className="container-page section rise">
+      <div className="grid gap-10 lg:grid-cols-2 lg:gap-16 items-center">
+        <div>
+          <h2 className="text-3xl text-ink mb-4">{t("mapTitle")}</h2>
+          <p className="text-ink-muted mb-7">{t("mapLead")}</p>
+          <Link
+            href="/artworks"
+            className="inline-flex items-center gap-2 text-sm text-ink border-b border-line hover:border-ink transition-colors pb-0.5"
+          >
+            {t("mapLink")}
+            <span aria-hidden="true" className="text-ink-faint">→</span>
+          </Link>
+        </div>
+
+        {/* The interactive map is not built yet, so this is honest about
+            being a placeholder rather than a broken control. */}
+        <div className="relative aspect-[4/3] bg-paper-deep border border-line grid place-items-center">
+          <p className="text-sm text-ink-faint px-6 text-center">
+            {ne
+              ? "अन्तर्क्रियात्मक नक्सा तयार हुँदैछ।"
+              : "The interactive map is in progress."}
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** The journal, if anything is published. Hidden entirely when empty —
+ *  an empty "Latest writing" heading advertises neglect. */
+export async function JournalPreview({
+  posts,
+  locale,
+}: {
+  posts: PublicPost[];
+  locale: Locale;
+}) {
+  if (posts.length === 0) return null;
+
+  const t = await getTranslations("homeSections");
+  const dates = new Intl.DateTimeFormat(locale === "ne" ? "ne-NP" : "en-GB", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  });
+
+  return (
+    <section className="container-page section border-t border-line rise">
+      <div className="flex items-end justify-between gap-6 mb-10">
+        <SectionHead title={t("journalTitle")} lead={t("journalLead")} />
+        <Link
+          href="/blog"
+          className="shrink-0 mb-10 text-sm text-ink-muted hover:text-ink underline underline-offset-4"
+        >
+          {t("journalAll")}
+        </Link>
+      </div>
+
+      <ul className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+        {posts.slice(0, 3).map((post) => (
+          <li key={post.slug}>
+            <Link
+              href={{ pathname: "/blog/[slug]", params: { slug: post.slug } }}
+              className="group block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              <div className="relative aspect-[3/2] bg-paper-deep overflow-hidden mb-4">
+                {post.featuredImage && (
+                  <Image
+                    src={post.featuredImage}
+                    alt=""
+                    fill
+                    sizes="(min-width: 1024px) 380px, (min-width: 640px) 45vw, 90vw"
+                    loading="lazy"
+                    className="object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none"
+                  />
+                )}
+              </div>
+              {post.publishedAt && (
+                <p className="text-xs uppercase tracking-wider text-ink-faint mb-1">
+                  {dates.format(post.publishedAt)}
+                </p>
+              )}
+              <h3 className="text-xl text-ink group-hover:text-deep transition-colors">
+                {post.title}
+              </h3>
+              <p className="mt-1 text-sm text-ink-muted">{post.excerpt}</p>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/**
+ * Shipping and framing.
+ *
+ * Both are the questions that stop a purchase at the last moment, and
+ * both were previously answered nowhere a buyer would look before
+ * reaching checkout.
+ */
+export async function ShippingAndFraming() {
+  const t = await getTranslations("homeSections");
+
+  const facts = [
+    { title: t("shipPackTitle"), body: t("shipPackBody") },
+    { title: t("shipNepalTitle"), body: t("shipNepalBody") },
+    { title: t("shipFrameTitle"), body: t("shipFrameBody") },
+    { title: t("shipReturnsTitle"), body: t("shipReturnsBody") },
+  ];
+
+  return (
+    <section className="bg-paper-sunk border-y border-line rise">
+      <div className="container-page section">
+        <SectionHead title={t("shipTitle")} lead={t("shipLead")} />
+
+        <dl className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          {facts.map((fact) => (
+            <div key={fact.title}>
+              <dt className="text-lg text-ink mb-2">{fact.title}</dt>
+              <dd className="text-sm text-ink-muted">{fact.body}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Press.
+ *
+ * Real quotations only — there are none yet, so this renders nothing
+ * rather than inventing praise. Invented testimonials on a gallery
+ * selling provenance would undercut the thing being sold.
+ */
+export async function PressStrip({
+  quotes,
+}: {
+  quotes: { quote: string; source: string }[];
+}) {
+  if (quotes.length === 0) return null;
+
+  const t = await getTranslations("homeSections");
+
+  return (
+    <section className="container-page section border-t border-line rise">
+      <SectionHead title={t("pressTitle")} />
+      <ul className="grid gap-10 sm:grid-cols-2 lg:grid-cols-3">
+        {quotes.map((q) => (
+          <li key={q.source}>
+            <figure>
+              <blockquote className="text-lg text-ink">
+                &ldquo;{q.quote}&rdquo;
+              </blockquote>
+              <figcaption className="mt-3 text-xs uppercase tracking-wider text-ink-faint">
+                {q.source}
+              </figcaption>
+            </figure>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

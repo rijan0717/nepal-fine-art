@@ -423,12 +423,21 @@ p {
    IntersectionObserver, no JavaScript, and nothing to run on the main
    thread. Browsers without it simply show the content, which is the correct
    fallback — the animation is decoration, not meaning.
+
+   IT ANIMATES TRANSFORM ONLY, NEVER OPACITY. An earlier version faded in
+   from zero, which meant every section below the fold was genuinely
+   invisible until something scrolled: a full-page screenshot came out
+   blank, printing lost most of the page, and anything that renders without
+   scrolling saw nothing. A scroll-driven fade hides content by default and
+   trusts the scroll to give it back, which is the wrong default for a
+   gallery. A few pixels of movement reads as arrival on its own and cannot
+   lose anybody the content.
 --------------------------------------------------------------------------- */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     @keyframes rise-in {
-      from { opacity: 0; transform: translateY(14px); }
-      to   { opacity: 1; transform: translateY(0); }
+      from { transform: translateY(16px); }
+      to   { transform: translateY(0); }
     }
 
     .rise {
