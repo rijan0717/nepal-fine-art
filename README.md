@@ -12,7 +12,7 @@ Built against `Proposal v2.0`.
 | Language | TypeScript (strict) |
 | Styling | Tailwind CSS v4 (CSS-first config) |
 | Database | MongoDB + Mongoose |
-| i18n | next-intl — locale routing `/en` and `/ne` |
+| i18n | next-intl — English at `/`, Nepali at `/ne` |
 | Search | Meilisearch (Devanagari + romanised Nepali, typo tolerant) |
 | Media | CDN object storage + pre-generated deep-zoom tiles |
 | Jobs | Durable queue for reservation expiry, email outbox, feeds |
@@ -37,6 +37,8 @@ Set these in `.env.local`:
 | `NEXT_PUBLIC_SITE_URL` | Absolute origin for canonical URLs, sitemap and Open Graph. Also builds the Google redirect URI. |
 | `GOOGLE_CLIENT_ID` | Optional. Google OAuth client. Leave unset and the "Continue with Google" button is simply not rendered. |
 | `GOOGLE_CLIENT_SECRET` | Optional, as above. |
+| `CRON_SECRET` | Required by `/api/cron/sweep`. Minimum 16 characters. Without it the sweep endpoint refuses every request, so reservations never expire. |
+| `TRUSTED_PROXY_HOPS` | Optional. How many `x-forwarded-for` entries your own infrastructure appends, so rate limiting counts the right address. Leave unset behind a single reverse proxy. |
 
 For Google sign-in, register `<NEXT_PUBLIC_SITE_URL>/api/auth/google/callback`
 as an authorised redirect URI in the Google Cloud console. It must match
@@ -58,6 +60,30 @@ replica set.
 | `npm run db:seed` | Development data |
 | `npm run db:indexes` | Create the integrity indexes (idempotent) |
 | `npm run db:verify` | Prove the section 10.5 guarantees hold |
+| `npm run db:verify:checkout` | Prove the checkout guarantees hold (needs the app running) |
+| `npm test` | Unit tests |
+
+### URLs
+
+English is served unprefixed — `/artworks`, `/about` — and Nepali under
+`/ne` with romanised slugs, `/ne/kalakriti`. `/en/...` redirects to the bare
+path, so each page has exactly one address.
+
+Never hand-write a locale into a path. `localePath` and `absoluteUrl` in
+`src/lib/seo/urls.ts` resolve both sides correctly; `/ne/artworks` does not
+exist, and `/en/artworks` is a redirect.
+
+### Scheduled work
+
+`/api/cron/sweep` expires lapsed reservations and must be called about once a
+minute by an external scheduler:
+
+```
+* * * * * curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://<host>/api/cron/sweep
+```
+
+Nothing else calls it. Without the schedule an abandoned cart holds a painting
+until someone else happens to try to buy the same one.
 
 ## Project principles
 
@@ -74,3 +100,5 @@ replica set.
 - [x] 4. Mongoose models and MongoDB
 - [ ] 5. Media pipeline and deep-zoom tiling
 - [x] 6. Artwork catalogue — admin, gallery grid, detail page
+- [x] 7. Checkout — address, delivery zones, order placement, guest tracking
+- [ ] 8. Payment gateways — Khalti, eSewa, Fonepay *(blocked on credentials)*

@@ -3,10 +3,13 @@
 import { createHash, randomBytes } from "node:crypto";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { currentLocale } from "@/i18n/server";
 import { z } from "zod";
+import { consumeByIp, RULES } from "@/lib/security/rate-limit";
 import { connectDb, User, VerificationToken } from "@/lib/db";
 import { hashPassword } from "./password";
 import { createSession, destroyAllSessions } from "./session";
+import { absoluteUrl, localePath } from "@/lib/seo/urls";
 
 /**
  * Password reset.
@@ -59,25 +62,6 @@ function hashToken(raw: string): string {
   return createHash("sha256").update(raw).digest("hex");
 }
 
-/** Crude in-process rate limit, matching the one in lib/inquiries/actions.ts.
- *  Does not survive a restart or span instances — see the known issues list. */
-const recent = new Map<string, number[]>();
-const WINDOW_MS = 60 * 60 * 1000;
-const MAX_PER_WINDOW = 5;
-
-async function rateLimited(): Promise<boolean> {
-  const h = await headers();
-  const ip =
-    h.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-    h.get("x-real-ip") ??
-    "unknown";
-  const now = Date.now();
-  const hits = (recent.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
-  hits.push(now);
-  recent.set(ip, hits);
-  return hits.length > MAX_PER_WINDOW;
-}
-
 export async function requestPasswordResetAction(
   _prev: ResetState,
   formData: FormData,
@@ -95,7 +79,7 @@ export async function requestPasswordResetAction(
   // the same `ok`. Saying "no account with that email" here would undo the
   // care taken in registerAction and loginAction not to reveal which
   // addresses are registered.
-  if (await rateLimited()) return { ok: true };
+  if ((await consumeByIp(RULES.passwordReset)).limited) return { ok: true };
 
   const { email, locale } = parsed.data;
 
@@ -120,9 +104,7 @@ export async function requestPasswordResetAction(
       expiresAt: new Date(Date.now() + TOKEN_TTL_MS),
     });
 
-    const origin = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-    const path = locale === "ne" ? "/ne/naya-password" : "/en/reset-password";
-    const link = `${origin}${path}?token=${raw}`;
+    const link = `${absoluteUrl(locale, "/reset-password")}?token=${raw}`;
 
     // TODO: hand this to the transactional email outbox. Until that exists
     // the link is only reachable from the development log, which is why this
@@ -215,5 +197,5 @@ export async function resetPasswordAction(
     },
   );
 
-  redirect("/");
+  redirect(localePath(await currentLocale(), "/"));
 }

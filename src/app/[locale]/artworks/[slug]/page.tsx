@@ -6,6 +6,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { locales, routing, type Locale } from "@/i18n/routing";
 import { getArtworkBySlug, listAllSlugs, listRelated, type ArtworkDetail } from "@/lib/artworks/queries";
+import { localePath } from "@/lib/seo/urls";
 
 type ArtworkImage = ArtworkDetail["images"][number];
 import {
@@ -58,10 +59,22 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description:
       seoDesc.value || story.value.slice(0, 155) || undefined,
     alternates: {
-      canonical: `/${locale}/artworks/${slugFor(artwork, l)}`,
+      // Built through `localePath` rather than written out: the Nepali
+      // canonical is /ne/kalakriti/…, not /ne/artworks/…, and English now
+      // carries no prefix at all.
+      canonical: localePath(l, {
+        pathname: "/artworks/[slug]",
+        params: { slug: slugFor(artwork, l) },
+      }),
       languages: {
-        en: `/en/artworks/${artwork.slugEn}`,
-        "ne-NP": `/ne/kalakriti/${artwork.slugNe}`,
+        en: localePath("en", {
+          pathname: "/artworks/[slug]",
+          params: { slug: artwork.slugEn },
+        }),
+        "ne-NP": localePath("ne", {
+          pathname: "/artworks/[slug]",
+          params: { slug: artwork.slugNe },
+        }),
         "x-default": "/",
       },
     },

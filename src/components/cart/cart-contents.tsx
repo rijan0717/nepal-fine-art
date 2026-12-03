@@ -3,6 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import Image from "next/image";
 import { useLocale } from "next-intl";
+import { Link, useRouter } from "@/i18n/navigation";
 import {
   cartTotal,
   removeFromCart,
@@ -26,6 +27,7 @@ import {
 export function CartContents() {
   const locale = useLocale();
   const cart = useCart();
+  const router = useRouter();
   const [fetched, setFetched] = useState<CartLineState[] | null>(null);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -56,12 +58,12 @@ export function CartContents() {
         <p className="text-ink-muted mb-4">
           {ne ? "तपाईंको कार्ट खाली छ।" : "Your cart is empty."}
         </p>
-        <a
-          href={`/${locale}/${ne ? "kalakriti" : "artworks"}`}
+        <Link
+          href="/artworks"
           className="text-sm text-ink underline underline-offset-4"
         >
           {ne ? "ग्यालरी हेर्नुहोस्" : "Browse the gallery"}
-        </a>
+        </Link>
       </div>
     );
   }
@@ -87,6 +89,15 @@ export function CartContents() {
     }
   }
 
+  /**
+   * Takes the hold here, then hands over to the checkout page.
+   *
+   * The reservation is claimed before navigating rather than on the checkout
+   * page alone, so a piece that has just gone is reported against the cart
+   * line the visitor is looking at instead of on a page they have not read
+   * yet. The checkout page re-takes the same hold on mount, which extends it
+   * rather than conflicting — see `reserveOriginal`.
+   */
   function handleCheckout() {
     setCheckoutError(null);
     startTransition(async () => {
@@ -111,11 +122,7 @@ export function CartContents() {
         return;
       }
 
-      setCheckoutError(
-        ne
-          ? "कलाकृति १५ मिनेटका लागि आरक्षित गरियो। भुक्तानी चरण निर्माणाधीन छ।"
-          : "Reserved for 15 minutes. The payment step is still being built.",
-      );
+      router.push("/checkout");
     });
   }
 

@@ -6,10 +6,8 @@ import { fontVariables } from "@/styles/fonts";
 import { locales, localeTags, routing, type Locale } from "@/i18n/routing";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
+import { localePath, SITE_URL } from "@/lib/seo/urls";
 import "@/styles/globals.css";
-
-const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
 /** Render both locales at build time rather than on first request. */
 export function generateStaticParams() {
@@ -34,14 +32,14 @@ export async function generateMetadata({
     },
     description: t("description"),
     alternates: {
-      canonical: `/${locale}`,
+      canonical: localePath(locale, "/"),
       languages: {
         // Reciprocal hreflang for each locale, plus x-default pointing at the
         // site root. The root redirects on the visitor's Accept-Language, so
         // it is the correct neutral entry point for unmatched locales
         // (proposal sections 4 and 8.1).
         ...Object.fromEntries(
-          locales.map((l) => [localeTags[l], `/${l}`]),
+          locales.map((l) => [localeTags[l], localePath(l, "/")]),
         ),
         "x-default": "/",
       },
@@ -50,7 +48,7 @@ export async function generateMetadata({
       type: "website",
       siteName: t("name"),
       locale: localeTags[locale as Locale].replace("-", "_"),
-      url: `/${locale}`,
+      url: localePath(locale, "/"),
     },
   };
 }

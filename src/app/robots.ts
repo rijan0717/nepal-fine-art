@@ -1,6 +1,5 @@
 import type { MetadataRoute } from "next";
-
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+import { SITE_URL } from "@/lib/seo/urls";
 
 /**
  * Crawl policy (proposal section 8.1).
@@ -23,18 +22,34 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
+        // English is unprefixed and Nepali sits under /ne, so each private
+        // area is listed at both addresses. A bare "/login" rule would not
+        // cover "/ne/pravesh", and a "/*/login" rule no longer covers the
+        // English one at all.
         disallow: [
           "/api/",
-          "/*/admin",
-          "/*/admin/",
-          "/*/login",
-          "/*/register",
-          "/*/pravesh",
-          "/*/darta",
-          "/*/account",
-          "/*/khata",
-          "/*/type-test",
-          "/*/cart",
+          "/admin",
+          "/ne/admin",
+          "/login",
+          "/register",
+          "/account",
+          "/forgot-password",
+          "/reset-password",
+          "/ne/pravesh",
+          "/ne/darta",
+          "/ne/khata",
+          "/ne/password-birsiyo",
+          "/ne/naya-password",
+          "/type-test",
+          "/ne/type-test",
+          "/cart",
+          "/ne/cart",
+          "/checkout",
+          "/ne/bhuktani",
+          "/order/",
+          "/ne/order/",
+          "/track",
+          "/ne/track",
           "/*?sort=",
           "/*?page=",
           "/*?availability=",

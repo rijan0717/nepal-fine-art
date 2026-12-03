@@ -1,7 +1,7 @@
 "use server";
 
-import { headers } from "next/headers";
 import { z } from "zod";
+import { consumeByIp, RULES } from "@/lib/security/rate-limit";
 import { connectDb, Inquiry, Waitlist } from "@/lib/db";
 
 /**
@@ -53,39 +53,6 @@ const waitlistSchema = z.object({
   locale: z.enum(["en", "ne"]).default("en"),
 });
 
-/**
- * Crude in-process rate limit.
- *
- * Adequate for a single instance and enough to stop casual form spam. It does
- * NOT survive a restart or work across instances — before this goes behind
- * more than one server it needs moving to the database or a shared store.
- */
-const recent = new Map<string, number[]>();
-const WINDOW_MS = 60_000;
-const MAX_PER_WINDOW = 5;
-
-async function rateLimited(): Promise<boolean> {
-  const h = await headers();
-  const ip =
-    h.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-    h.get("x-real-ip") ??
-    "unknown";
-
-  const now = Date.now();
-  const hits = (recent.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
-  hits.push(now);
-  recent.set(ip, hits);
-
-  // Keep the map from growing without bound on a long-running process.
-  if (recent.size > 5000) {
-    for (const [key, times] of recent) {
-      if (times.every((t) => now - t >= WINDOW_MS)) recent.delete(key);
-    }
-  }
-
-  return hits.length > MAX_PER_WINDOW;
-}
-
 export async function submitInquiryAction(
   _prev: InquiryState,
   formData: FormData,
@@ -108,7 +75,7 @@ export async function submitInquiryAction(
   // Honeypot filled: accept silently so the bot does not learn it was caught.
   if (parsed.data.website) return { ok: true };
 
-  if (await rateLimited()) {
+  if ((await consumeByIp(RULES.publicForm)).limited) {
     return { error: "Too many messages just now. Please try again shortly." };
   }
 
@@ -147,7 +114,7 @@ export async function joinWaitlistAction(
     return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
   }
 
-  if (await rateLimited()) {
+  if ((await consumeByIp(RULES.publicForm)).limited) {
     return { error: "Too many requests just now. Please try again shortly." };
   }
 

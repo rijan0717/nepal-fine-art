@@ -1,5 +1,7 @@
-import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { currentLocale } from "@/i18n/server";
+import { redirect } from "next/navigation";
+import { localePath } from "@/lib/seo/urls";
 import { loginAction, getSession } from "@/lib/auth/actions";
 import { isGoogleEnabled } from "@/lib/auth/google";
 import { CredentialsForm } from "@/components/auth/credentials-form";
@@ -22,7 +24,7 @@ export default async function LoginPage({
 }: {
   searchParams: Promise<{ error?: string }>;
 }) {
-  if (await getSession()) redirect("/");
+  if (await getSession()) redirect(localePath(await currentLocale(), "/"));
 
   const { error } = await searchParams;
   const t = await getTranslations("auth");

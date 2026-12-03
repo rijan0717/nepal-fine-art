@@ -22,11 +22,11 @@ export const routing = defineRouting({
   locales,
   defaultLocale,
 
-  // Every locale carries its prefix, including the default. Proposal section 7
-  // requires each language to be a complete, separately indexed version of the
-  // site; a bare, unprefixed English route would give English two addresses
-  // and hand Google a duplicate to resolve.
-  localePrefix: "always",
+  // English is served unprefixed at `/`; Nepali carries `/ne`. next-intl
+  // redirects `/en/…` to the bare path, so English still has exactly one
+  // address and there is no duplicate for Google to resolve. The shorter
+  // default is also what people actually type and share.
+  localePrefix: "as-needed",
 
   // First visit uses the browser's Accept-Language as a hint; the choice is
   // then remembered in a cookie (proposal section 7).
@@ -53,6 +53,8 @@ export const routing = defineRouting({
     "/faq": { en: "/faq", ne: "/prashnottar" },
     "/contact": { en: "/contact", ne: "/sampark" },
     "/cart": { en: "/cart", ne: "/cart" },
+    "/checkout": { en: "/checkout", ne: "/bhuktani" },
+    "/order/[orderNo]": { en: "/order/[orderNo]", ne: "/order/[orderNo]" },
     "/track": { en: "/track", ne: "/track" },
 
     // Accounts

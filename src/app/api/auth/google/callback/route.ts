@@ -4,6 +4,7 @@ import { connectDb, User } from "@/lib/db";
 import { exchangeCode, googleConfig, OAUTH_COOKIES } from "@/lib/auth/google";
 import { createSession } from "@/lib/auth/session";
 import { defaultLocale, locales, type Locale } from "@/i18n/routing";
+import { localePath } from "@/lib/seo/urls";
 
 /**
  * Google sign-in callback.
@@ -25,7 +26,7 @@ export async function GET(request: NextRequest) {
     ? (storedLocale as Locale)
     : defaultLocale;
 
-  const loginPath = locale === "ne" ? "/ne/pravesh" : "/en/login";
+  const loginPath = localePath(locale, "/login");
   const fail = (reason: string) => {
     clearFlowCookies(jar);
     return NextResponse.redirect(
@@ -123,8 +124,8 @@ export async function GET(request: NextRequest) {
     next && next.startsWith("/") && !next.startsWith("//")
       ? next
       : user.role === "CUSTOMER"
-        ? `/${locale}`
-        : "/admin";
+        ? localePath(locale, "/")
+        : localePath(locale, "/admin");
 
   return NextResponse.redirect(new URL(destination, request.nextUrl.origin));
 }

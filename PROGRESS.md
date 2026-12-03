@@ -3,7 +3,7 @@
 What is built, what is not, and what is blocked. Tracked against
 `Proposal v2.0`. Updated as work lands.
 
-**Last updated:** 02/12/2026 (third update — MongoDB migration)
+**Last updated:** 03/12/2026 (fourth update — checkout, hardening, tests)
 
 ---
 
@@ -11,7 +11,7 @@ What is built, what is not, and what is blocked. Tracked against
 
 | # | Blocker | Impact | Owner |
 |---|---|---|---|
-| 1 | **No `.env` in the repo.** Permission settings block writing it. | App will not start without it. The variables are listed in the README. | Create locally |
+| 1 | **No `.env.local` in the repo.** Writing it is blocked by permission settings. | App will not start without it. Every variable is listed in the README; `CRON_SECRET` is new and the reservation sweep is inert without it. | Create locally |
 | 2 | **No transactional email.** Password reset tokens are issued correctly but the link is only logged in development. | Nobody can actually complete a reset in production. Email verification is also unsent. | Needs the §10.5 outbox |
 | 3 | **No payment gateway credentials.** Khalti / eSewa / Fonepay merchant onboarding. | Payment cannot be integrated beyond sandbox stubs. §13 flags this as long-lead. | Gallery |
 
@@ -28,7 +28,9 @@ What is built, what is not, and what is blocked. Tracked against
 - [x] CONTRIBUTING.md, ARCHITECTURE.md
 
 ### Internationalisation (§7)
-- [x] `next-intl` locale routing, `/en` and `/ne`
+- [x] `next-intl` locale routing — English unprefixed at `/`, Nepali at `/ne`
+- [x] `/en/…` redirects to the bare path, so each page has one address
+- [x] `localePath` / `absoluteUrl` helpers; no locale is written into a path by hand
 - [x] Localised pathnames with romanised Nepali slugs (`/ne/kalakriti`)
 - [x] Language switcher preserving the current page
 - [x] Reciprocal `hreflang` + `x-default`
@@ -95,6 +97,32 @@ What is built, what is not, and what is blocked. Tracked against
 - [x] Cart re-validated against the catalogue on load
 - [x] All-or-nothing checkout reservation
 - [x] Enquiry, offer and waitlist capture with honeypot and rate limiting
+- [x] **Checkout page** — contact, address, delivery and payment in one form
+- [x] All 7 provinces and 77 districts; district validated against its province
+- [x] Delivery zones and rates (valley / domestic), free over a threshold
+- [x] Cash on delivery, restricted by zone and order value, enforced server-side
+- [x] **Order creation from a reserved cart** — prices and totals computed
+      server-side from the held reservations, never from the browser
+- [x] Order numbers: random, unambiguous alphabet, unique index with retry
+- [x] A placed order's hold survives the expiry sweep
+- [x] Order confirmation page, reachable by a hashed single-use tracking token
+- [x] Guest order tracking by order number + email, with a customer timeline
+- [x] Admin sees the order, advances it, and confirming payment marks it sold
+
+### Platform hardening
+- [x] Security headers on every response: CSP, HSTS (production), X-Frame-Options,
+      X-Content-Type-Options, Referrer-Policy, Permissions-Policy; `X-Powered-By` off
+- [x] Rate limiting moved to MongoDB — shared across instances, survives restart,
+      TTL-swept, fails open
+- [x] `/api/cron/sweep`, bearer-authenticated with a timing-safe comparison,
+      404 rather than 401, closed by default when the secret is unset
+- [x] Order number alone is never a credential — the token or the account is
+
+### Tests
+- [x] `npm test` — 35 unit tests over the state machine, delivery zones and
+      order numbers
+- [x] `npm run db:verify:checkout` — proves the order/stock guarantees against
+      a live database, including sweep survival
 
 ### SEO (§8)
 - [x] `VisualArtwork` + `Offer` JSON-LD generated from the record
@@ -107,15 +135,13 @@ What is built, what is not, and what is blocked. Tracked against
 
 ## Not done
 
-### Commerce — the main gap
-- [ ] **Checkout address and shipping step** — province/district/municipality, zones, rates
+### Commerce — what is left
 - [ ] **Payment integrations** — Khalti, eSewa, Fonepay *(blocked: credentials)*
-- [ ] **Bank transfer with receipt upload** and admin verification
-- [ ] **Cash on delivery** for approved areas
-- [ ] **Order creation from a reserved cart** — currently the reservation is taken and the flow stops
-- [ ] Order number generation
+- [ ] **Bank transfer receipt upload** — the admin can verify a payment, but the
+      buyer cannot yet attach proof, and the account details are not sent
+      because nothing emails anyone
 - [ ] PDF invoice
-- [ ] Guest order tracking by order number + email, and magic link
+- [ ] Magic-link order access (number + email works today)
 - [ ] Cart merge on login (§5.2)
 - [ ] Multi-currency display
 - [ ] Abandoned-cart recovery
@@ -123,12 +149,13 @@ What is built, what is not, and what is blocked. Tracked against
 - [ ] Gift options
 
 ### Infrastructure
-- [ ] **Transactional email outbox** (§10.5 rule 7) — nothing emails anyone yet
-- [ ] **Job queue and scheduler** — reservation sweep exists as a function but nothing calls it
+- [ ] **Transactional email outbox** (§10.5 rule 7) — nothing emails anyone yet.
+      This is now the largest gap: an order is placed and nobody is told.
+- [ ] **Job queue** — the sweep has an endpoint and needs a scheduler pointed
+      at it; everything else still needs a queue
 - [ ] **Media pipeline** — image upload, AVIF/WebP, deep-zoom tiles. *No artwork images exist; cards show placeholders*
 - [ ] **Search engine** (Meilisearch) for Devanagari + romanised Nepali
 - [ ] CI/CD pipeline and quality gates (§14.6)
-- [ ] Rate limiter moved to a shared store (currently in-process)
 
 ### Content and pages
 - [ ] Journal / culture articles
@@ -151,7 +178,8 @@ What is built, what is not, and what is blocked. Tracked against
 - [ ] Scrollytelling exhibition
 
 ### Quality (§16)
-- [ ] Automated tests — **none written yet**
+- [x] Unit tests for the pure logic (state machine, zones, order numbers)
+- [ ] Integration tests for the order action itself
 - [ ] Integrity tests (`scripts/verify-integrity.mjs` exists; needs a seeded MongoDB)
 - [ ] Accessibility audit, axe in CI
 - [ ] Lighthouse budgets in CI
@@ -167,6 +195,9 @@ What is built, what is not, and what is blocked. Tracked against
 | No artwork images | Medium | Cards and detail pages show placeholder tones. Needs the media pipeline and real photography. |
 | Google sign-in untested end to end | Medium | The flow builds and typechecks but has never been run against real Google credentials — none are configured. Needs a console client and one manual pass before release. |
 | Nepali auth copy is machine-written | Medium | The new `auth` namespace in `messages/ne.json` was written during development like the rest and needs the same artist review (§6.4). |
-| Rate limiter is in-process | Medium | Will not survive a restart or span instances. Must move to a shared store before scaling. |
+| Nobody is emailed about an order | **High** | An order is placed, the stock is held and the gallery sees it in the admin — but no confirmation reaches the buyer and no bank details are sent. The confirmation page is their only copy of the order number. Blocks launch. |
+| Delivery rates are placeholders | **High** | The figures in `src/lib/shipping/nepal.ts` and the Rs 50,000 cash-on-delivery ceiling stand in for the gallery's real courier contract and risk appetite. Confirm both before launch. |
+| District names are Latin in both locales | Medium | Devanagari district names were deliberately not guessed — a misspelt place name on a shipping label is worse than a Latin one. Needs the artist, like the rest of the Nepali copy. |
+| CSP allows `'unsafe-inline'` for scripts | Medium | Required by Next's bootstrap and the JSON-LD blocks. A nonce would make every page dynamic and cost the prerendering the SEO strategy depends on. Revisit if the app ever renders user-supplied HTML. |
 | Admin area is English only | Low | Deliberate — it is an internal tool. The content edited through it is bilingual. |
 | No `Suspense` around some admin reads | Low | Admin pages are `instant = false`, so they render per request. Fine for an internal tool. |

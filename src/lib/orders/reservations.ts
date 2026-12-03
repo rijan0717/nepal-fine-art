@@ -62,9 +62,16 @@ export async function reserveOriginal(
   const expiresAt = new Date(Date.now() + RESERVATION_MINUTES * 60 * 1000);
 
   // Sweep this artwork's lapsed holds first, so an abandoned cart never
-  // blocks a genuine buyer.
+  // blocks a genuine buyer. `order: null` is essential: once a hold belongs
+  // to a placed order it is no longer a shopping timer, and expiring it
+  // would hand away a painting somebody is at the bank paying for.
   await Reservation.updateMany(
-    { artwork: artworkId, status: "ACTIVE", expiresAt: { $lt: new Date() } },
+    {
+      artwork: artworkId,
+      status: "ACTIVE",
+      order: null,
+      expiresAt: { $lt: new Date() },
+    },
     { $set: { status: "EXPIRED" } },
   );
 
@@ -74,6 +81,7 @@ export async function reserveOriginal(
     artwork: artworkId,
     status: "ACTIVE",
     variantId: null,
+    order: null,
     cartId,
   });
 
@@ -181,6 +189,9 @@ export async function sweepExpiredReservations(): Promise<number> {
 
   const expired = await Reservation.find({
     status: "ACTIVE",
+    // A hold attached to an order is held by that order, not by a browsing
+    // timer, and is released only by cancelling the order.
+    order: null,
     expiresAt: { $lt: new Date() },
   })
     .select("_id artwork")

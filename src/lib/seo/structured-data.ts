@@ -1,5 +1,6 @@
 import type { Locale } from "@/i18n/routing";
 import { localise, slugFor } from "@/lib/content/localise";
+import { absoluteUrl, SITE_URL } from "@/lib/seo/urls";
 
 /**
  * JSON-LD for an artwork (proposal section 8.1).
@@ -14,8 +15,6 @@ import { localise, slugFor } from "@/lib/content/localise";
  * markup, so a sold piece cannot show "in stock" to a crawler while showing
  * "Sold" to a visitor.
  */
-
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
 type ArtworkForJsonLd = {
   slugEn: string;
@@ -39,8 +38,10 @@ export function artworkJsonLd(artwork: ArtworkForJsonLd, locale: Locale) {
   const title = localise(artwork, "title", locale).value;
   const story = localise(artwork, "story", locale).value;
   const artistName = localise(artwork.artist, "name", locale).value;
-  const path = locale === "ne" ? "kalakriti" : "artworks";
-  const url = `${SITE_URL}/${locale}/${path}/${slugFor(artwork, locale)}`;
+  const url = absoluteUrl(locale, {
+    pathname: "/artworks/[slug]",
+    params: { slug: slugFor(artwork, locale) },
+  });
 
   const availability =
     artwork.status === "AVAILABLE"
@@ -61,7 +62,7 @@ export function artworkJsonLd(artwork: ArtworkForJsonLd, locale: Locale) {
     creator: {
       "@type": "Person",
       name: artistName,
-      url: `${SITE_URL}/${locale}/${locale === "ne" ? "kalakar" : "artist"}`,
+      url: absoluteUrl(locale, "/artist"),
     },
     ...(localise(artwork, "medium", locale).value
       ? { artMedium: localise(artwork, "medium", locale).value }

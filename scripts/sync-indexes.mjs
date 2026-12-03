@@ -30,6 +30,12 @@ const INDEXES = [
     why: "At most one ACTIVE hold per original — the double-sale guard",
   },
   {
+    collection: "ratelimits",
+    keys: { expiresAt: 1 },
+    options: { expireAfterSeconds: 0, name: "rate_limit_ttl" },
+    why: "MongoDB removes spent rate-limit counters itself",
+  },
+  {
     collection: "payments",
     keys: { idempotencyKey: 1 },
     options: { unique: true, name: "payment_idempotency_key" },

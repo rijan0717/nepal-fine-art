@@ -1,5 +1,7 @@
-import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { currentLocale } from "@/i18n/server";
+import { redirect } from "next/navigation";
+import { localePath } from "@/lib/seo/urls";
 import { registerAction, getSession } from "@/lib/auth/actions";
 import { isGoogleEnabled } from "@/lib/auth/google";
 import { CredentialsForm } from "@/components/auth/credentials-form";
@@ -7,7 +9,7 @@ import { CredentialsForm } from "@/components/auth/credentials-form";
 export const metadata = { title: "Create an account" };
 
 export default async function RegisterPage() {
-  if (await getSession()) redirect("/");
+  if (await getSession()) redirect(localePath(await currentLocale(), "/"));
 
   const t = await getTranslations("auth");
 

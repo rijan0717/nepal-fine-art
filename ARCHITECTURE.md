@@ -54,7 +54,17 @@ src/
 │   │   ├── reset.ts              Password reset request and redemption
 │   │   └── actions.ts            Server actions: register, login, logout
 │   ├── inquiries/                Enquiries, offers, commissions, waitlist
-│   ├── orders/                   Reservations, state machine, order types
+│   ├── orders/
+│   │   ├── reservations.ts       Atomic holds — the double-sale guard
+│   │   ├── state-machine.ts      Legal order transitions, as data
+│   │   ├── order-number.ts       Unambiguous, random, customer-facing
+│   │   ├── checkout.ts           Held cart -> order. Prices computed here.
+│   │   ├── queries.ts            One customer's view of their own order
+│   │   ├── actions.ts            Admin: advance status, verify payment
+│   │   └── actions-checkout.ts   Public: place an order, look one up
+│   ├── shipping/nepal.ts         Provinces, districts, zones, rates (pure)
+│   ├── security/rate-limit.ts    Shared counters in MongoDB
+│   ├── seo/urls.ts               The only place a locale enters a path
 │   └── db/
 │       ├── mongoose.ts           Cached connection, transaction capability
 │       ├── models/               Mongoose schemas — the data model
@@ -66,10 +76,14 @@ src/
 │
 └── middleware.ts                 Locale detection and routing
 
+app/api/cron/sweep                Reservation expiry. Needs an external
+                                  scheduler and CRON_SECRET; see the README.
+
 scripts/
 ├── seed.mjs                      Development data
 ├── sync-indexes.mjs              Creates the integrity indexes, idempotently
-└── verify-integrity.mjs          Asserts those guarantees against the database
+├── verify-integrity.mjs          Asserts those guarantees against the database
+└── verify-checkout.mjs           Asserts the order and stock guarantees
 ```
 
 ## Conventions

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { addToCart, useCart } from "@/lib/cart/store";
 
 export function AddToCartButton({
@@ -40,12 +41,12 @@ export function AddToCartButton({
         >
           {locale === "ne" ? "कार्टमा थपियो।" : "Added to your cart."}
         </p>
-        <a
-          href={`/${locale}/cart`}
+        <Link
+          href="/cart"
           className="block w-full bg-ink text-paper px-6 py-3.5 text-sm text-center hover:bg-deep transition-colors"
         >
           {locale === "ne" ? "कार्ट हेर्नुहोस्" : "View cart"}
-        </a>
+        </Link>
       </div>
     );
   }
@@ -68,8 +69,8 @@ export function CartIndicator() {
   const count = cart.lines.length;
 
   return (
-    <a
-      href={`/${locale}/cart`}
+    <Link
+      href="/cart"
       className="text-sm text-ink-muted hover:text-ink transition-colors"
     >
       {locale === "ne" ? "कार्ट" : "Cart"}
@@ -78,6 +79,6 @@ export function CartIndicator() {
           {count}
         </span>
       )}
-    </a>
+    </Link>
   );
 }

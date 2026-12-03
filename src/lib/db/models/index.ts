@@ -10,3 +10,4 @@ export * from "./catalogue";
 export * from "./commerce";
 export * from "./people";
 export * from "./content";
+export * from "./security";

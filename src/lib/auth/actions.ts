@@ -1,12 +1,21 @@
 "use server";
 
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { currentLocale } from "@/i18n/server";
 import { z } from "zod";
+import { redirect } from "next/navigation";
+import { localePath } from "@/lib/seo/urls";
 import { connectDb, User } from "@/lib/db";
 import { hashPassword, verifyPassword, wasteTimeLikeAVerify } from "./password";
 import { createSession, destroySession, getCurrentUser } from "./session";
 
+/**
+ * Locale-aware redirect after an auth step.
+ *
+ * With `localePrefix: "as-needed"` the bare "/" is a real English page, so a
+ * plain `redirect("/")` silently drops a Nepali visitor into English. These
+ * go through next-intl's redirect with the request's own locale instead.
+ */
 export type AuthState = {
   error?: string;
   fieldErrors?: Record<string, string[]>;
@@ -97,7 +106,7 @@ export async function registerAction(
     await requestMeta(),
   );
 
-  redirect("/");
+  redirect(localePath(await currentLocale(), "/"));
 }
 
 export async function loginAction(
@@ -146,14 +155,15 @@ export async function loginAction(
     await requestMeta(),
   );
 
-  const destination =
-    user.role === "CUSTOMER" ? "/" : "/admin";
-  redirect(destination);
+  redirect(
+    localePath(await currentLocale(), user.role === "CUSTOMER" ? "/" : "/admin"),
+  );
 }
 
 export async function logoutAction(): Promise<void> {
+  const locale = await currentLocale();
   await destroySession();
-  redirect("/");
+  redirect(localePath(locale, "/"));
 }
 
 export async function getSession() {

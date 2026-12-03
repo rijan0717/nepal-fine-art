@@ -51,6 +51,10 @@ export async function SiteFooter() {
       links: [
         { href: "/contact", label: nav("contact") },
         { href: "/faq", label: nav("faq") },
+        // Order tracking belongs in the footer rather than behind an
+        // account: most buyers here check out as guests, and the footer is
+        // the one place they can reliably find it again.
+        { href: "/track", label: nav("track") },
       ] as const,
     },
   ];

@@ -7,6 +7,13 @@ import { advanceOrderAction } from "@/lib/orders/actions";
 import { STATUS_LABEL, nextStatuses } from "@/lib/orders/state-machine";
 import type { OrderStatus } from "@/lib/orders/types";
 import { OrderStatusForm } from "@/components/admin/order-status-form";
+import { PROVINCES } from "@/lib/shipping/nepal";
+
+/** Province codes are what the order stores; people read names. */
+function provinceName(code: string | null | undefined): string | null {
+  if (!code) return null;
+  return PROVINCES.find((p) => p.code === code)?.nameEn ?? code;
+}
 
 export const metadata = { title: "Order", robots: { index: false } };
 
@@ -129,11 +136,19 @@ export default async function AdminOrderPage({
                 {order.shippingAddress.fullName}
                 <br />
                 {order.shippingAddress.line1}
+                {order.shippingAddress.line2 && (
+                  <>
+                    <br />
+                    {order.shippingAddress.line2}
+                  </>
+                )}
                 <br />
                 {[
                   order.shippingAddress.municipality,
                   order.shippingAddress.district,
-                  order.shippingAddress.province,
+                  // Stored as a code; a courier label needs the name.
+                  provinceName(order.shippingAddress.province),
+                  order.shippingAddress.postalCode,
                 ]
                   .filter(Boolean)
                   .join(", ")}
