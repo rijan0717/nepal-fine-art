@@ -3,7 +3,7 @@
 What is built, what is not, and what is blocked. Tracked against
 `Proposal v2.0`. Updated as work lands.
 
-**Last updated:** 03/12/2026 (eighth update — certificates of authenticity)
+**Last updated:** 03/12/2026 (ninth update — hero carousel and crop focus)
 
 ---
 
@@ -143,6 +143,27 @@ What is built, what is not, and what is blocked. Tracked against
 - [x] Runs against a throwaway MongoDB service container
 - [ ] Accessibility (axe) and Lighthouse budgets in CI
 
+### Home page
+- [x] Hero showcase — an arc of work that slides on its own, with the
+      headline, an "Explore the art" call to action, tap-to-advance,
+      prev/next and a counter
+- [x] Sourced from published artwork that has a photograph; falls back to
+      the typographic hero when none does, so a part-photographed
+      catalogue never opens with an empty band
+- [x] Size, rotation, drop and slide are one transform under one
+      transition, so a piece grows as it arrives rather than after
+- [x] Autoplay pauses on hover and focus, has a real pause control, and is
+      off entirely under `prefers-reduced-motion` (WCAG 2.2.2)
+- [x] Only the centre piece is in the tab order
+
+### Artwork crop focus
+- [x] Detected on upload from sharp's attention analysis
+- [x] Editor can click the image in the admin to move it, with the preview
+      cropped live so the effect is visible rather than described
+- [x] Applied as `object-position` on the hero, the gallery cards and the
+      cart — the three places one photograph is cropped differently
+- [x] Images uploaded before this existed default to centre
+
 ### Certificates of authenticity (§12)
 - [x] Issued automatically when an order's payment is confirmed
 - [x] Idempotent by artwork — a piece cannot be certified twice
@@ -269,6 +290,7 @@ What is built, what is not, and what is blocked. Tracked against
 |---|---|---|
 | Nepali copy is unreviewed | **High** | All Nepali strings were written during development and have **not** been checked by a Nepali speaker. §6.4 makes artist review a mandatory gate before publishing. |
 | No real photography | Medium | The pipeline works; the gallery still has to supply actual photographs. Cards show plain tones until then. |
+| A Mongoose schema change needs a restart | Low | The model registry is cached on `globalThis` to survive hot reload, and that cache holds the schema. With `strict` on, writes to a newly added field are silently discarded until the dev server restarts — the action succeeds and the value never appears. Documented in the README. |
 | Two databases | Medium | Editorial content is in SQLite via Prisma; everything else is in MongoDB. Two migration and backup stories, and no query can join a post to an artwork. Was an explicit instruction; moving the CMS to Mongoose would remove the split. |
 | SQLite on local disk | Medium | Like the media pipeline, the CMS database is a file. On a platform with an ephemeral filesystem the content disappears on deploy. |
 | `prisma` CLI pulls a vulnerable `effect` | Low | GHSA-7589-6fvf-x4pw, a ReDoS, reaches only through the Prisma CLI, which is a devDependency and not in the runtime path. The fix is a downgrade to Prisma 6, which would undo the v7 driver-adapter setup. |
