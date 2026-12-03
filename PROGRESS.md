@@ -3,7 +3,7 @@
 What is built, what is not, and what is blocked. Tracked against
 `Proposal v2.0`. Updated as work lands.
 
-**Last updated:** 03/12/2026 (ninth update — hero carousel and crop focus)
+**Last updated:** 03/12/2026 (tenth update — hero rebuild, admin panel)
 
 ---
 
@@ -142,6 +142,20 @@ What is built, what is not, and what is blocked. Tracked against
 - [x] GitHub Actions: typecheck, lint, test, indexes, seed, integrity, build
 - [x] Runs against a throwaway MongoDB service container
 - [ ] Accessibility (axe) and Lighthouse budgets in CI
+
+### Admin panel
+- [x] Grouped sidebar — Overview, Catalogue, Shop, Writing, People — with
+      the current section marked and counts on what is waiting
+- [x] Items filtered by role, so nobody is shown a link they cannot open
+- [x] Dashboard leads with **what needs attention**, then quick actions,
+      then the numbers; zero-count tiles are hidden rather than shown as
+      reassuring noise
+- [x] Analytics: confirmed revenue (money actually received, not orders
+      placed), last 30 days, average order, orders by status, catalogue
+      and content counts, latest orders
+- [x] Quick "add" actions for artwork, blog post and page
+- [x] Admin is no longer wrapped in the storefront header and footer — a
+      `(site)` route group carries that chrome, so no URL changed
 
 ### Home page
 - [x] Hero showcase — an arc of work that slides on its own, with the

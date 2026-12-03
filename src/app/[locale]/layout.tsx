@@ -4,10 +4,26 @@ import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { fontVariables } from "@/styles/fonts";
 import { locales, localeTags, routing, type Locale } from "@/i18n/routing";
-import { SiteHeader } from "@/components/layout/site-header";
-import { SiteFooter } from "@/components/layout/site-footer";
 import { localePath, SITE_URL } from "@/lib/seo/urls";
 import "@/styles/globals.css";
+
+/**
+ * The document shell, and nothing else.
+ *
+ * Deliberately free of the site header and footer. Everything a visitor
+ * sees lives under the `(site)` route group, which adds that chrome; the
+ * admin sits outside it and brings its own. Before this split the admin
+ * was framed by the storefront navigation — a gallery administrator
+ * looking at the order book does not need a "Create account" button, and
+ * the two sets of navigation competing for the same corner of the screen
+ * made the tool feel like a page of the shop.
+ *
+ * A route group is the right instrument because it changes the layout
+ * tree without touching a single URL, and costs nothing at runtime — the
+ * alternative, reading the path in this layout to decide what to render,
+ * would make every page dynamic and lose the prerendering the SEO
+ * strategy depends on.
+ */
 
 /** Render both locales at build time rather than on first request. */
 export function generateStaticParams() {
@@ -68,27 +84,13 @@ export default async function LocaleLayout({
   // the SEO strategy depends on.
   setRequestLocale(locale);
 
-  const t = await getTranslations({ locale, namespace: "nav" });
-
   return (
     <html
       lang={localeTags[locale as Locale]}
       className={`${fontVariables} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-paper text-ink font-body">
-        <NextIntlClientProvider>
-          <a
-            href="#main"
-            className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:bg-ink focus:text-paper focus:px-4 focus:py-2"
-          >
-            {t("skipToContent")}
-          </a>
-          <SiteHeader />
-          <main id="main" className="flex-1">
-            {children}
-          </main>
-          <SiteFooter />
-        </NextIntlClientProvider>
+        <NextIntlClientProvider>{children}</NextIntlClientProvider>
       </body>
     </html>
   );

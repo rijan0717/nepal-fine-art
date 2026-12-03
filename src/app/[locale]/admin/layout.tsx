@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { connectDb, Inquiry, Order, Payment } from "@/lib/db";
 import { requireRole } from "@/lib/auth/guards";
 import { logoutAction } from "@/lib/auth/actions";
+import { AdminSidebar } from "@/components/admin/admin-sidebar";
 
 /**
  * The admin area is intentionally monolingual (English). It is an internal
@@ -11,6 +13,11 @@ import { logoutAction } from "@/lib/auth/actions";
  * Access is checked here in the layout AND again in every server action.
  * A layout guard alone is not sufficient: server actions are reachable
  * directly over HTTP and do not pass through this component.
+ *
+ * The sidebar carries counts for the things that wait on a person. They
+ * are queried here rather than in the sidebar itself so it can stay a
+ * client component for `usePathname` without pulling the database into
+ * the browser bundle.
  */
 export default async function AdminLayout({
   children,
@@ -19,36 +26,27 @@ export default async function AdminLayout({
 }) {
   const user = await requireRole("TRANSLATOR");
 
-  const nav = [
-    { href: "/admin", label: "Dashboard" },
-    { href: "/admin/artworks", label: "Artworks" },
-    { href: "/admin/posts", label: "Posts" },
-    { href: "/admin/pages", label: "Pages" },
-    { href: "/admin/orders", label: "Orders" },
-    { href: "/admin/certificates", label: "Certificates" },
-    { href: "/admin/enquiries", label: "Enquiries" },
-  ];
+  await connectDb();
+  const [unpaidOrders, receiptsToCheck, newEnquiries] = await Promise.all([
+    Order.countDocuments({ status: "PLACED" }),
+    Payment.countDocuments({ status: "AWAITING_VERIFICATION" }),
+    Inquiry.countDocuments({ status: "NEW" }),
+  ]);
 
   return (
     <div lang="en" className="min-h-screen bg-paper-sunk">
-      <div className="border-b border-line bg-paper">
-        <div className="mx-auto max-w-7xl px-4 py-3 flex items-center justify-between gap-6">
-          <div className="flex items-center gap-8">
-            <span className="text-sm font-medium text-ink">Gallery admin</span>
-            <nav aria-label="Admin">
-              <ul className="flex items-center gap-6">
-                {nav.map((item) => (
-                  <li key={item.href}>
-                    <Link
-                      href={item.href}
-                      className="text-sm text-ink-muted hover:text-ink transition-colors"
-                    >
-                      {item.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
+      <header className="border-b border-line bg-paper">
+        <div className="mx-auto max-w-[90rem] px-4 py-3 flex items-center justify-between gap-6">
+          <div className="flex items-baseline gap-3">
+            <Link href="/admin" className="text-sm font-medium text-ink">
+              Gallery admin
+            </Link>
+            <Link
+              href="/"
+              className="text-xs text-ink-faint hover:text-ink underline underline-offset-4"
+            >
+              View the site
+            </Link>
           </div>
 
           <div className="flex items-center gap-4">
@@ -65,9 +63,25 @@ export default async function AdminLayout({
             </form>
           </div>
         </div>
-      </div>
+      </header>
 
-      <div className="mx-auto max-w-7xl px-4 py-8">{children}</div>
+      {/*
+        Sidebar beside the content on a wide screen, stacked above it on a
+        narrow one. No hamburger: this is a handful of links used by a few
+        people, and hiding them behind a toggle would cost a tap every
+        time to save space nobody needed.
+      */}
+      <div className="mx-auto max-w-[90rem] px-4 py-8 grid gap-8 lg:grid-cols-[13rem_minmax(0,1fr)]">
+        <AdminSidebar
+          role={user.role}
+          badges={{
+            "/admin/orders": unpaidOrders + receiptsToCheck,
+            "/admin/enquiries": newEnquiries,
+          }}
+        />
+
+        <main className="min-w-0">{children}</main>
+      </div>
     </div>
   );
 }
