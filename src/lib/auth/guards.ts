@@ -1,6 +1,6 @@
 import "server-only";
 import { notFound } from "next/navigation";
-import { getCurrentUser, type Role, type SessionUser } from "./session";
+import { readSessionUser, type Role, type SessionUser } from "./session";
 
 /**
  * Role hierarchy (proposal section 5.3).
@@ -43,13 +43,16 @@ export function canManageOrders(user: SessionUser | null): boolean {
  * 404 tells them nothing. Genuine staff always know the admin path already.
  */
 export async function requireRole(minimum: Role): Promise<SessionUser> {
-  const user = await getCurrentUser();
+  // readSessionUser, not getCurrentUser: guards run inside Server Component
+  // renders as well as inside actions, and rotating the refresh token during
+  // a render throws. See the comment on readSessionUser.
+  const user = await readSessionUser();
   if (!hasRole(user, minimum)) notFound();
   return user!;
 }
 
 export async function requireUser(): Promise<SessionUser> {
-  const user = await getCurrentUser();
+  const user = await readSessionUser();
   if (!user) notFound();
   return user;
 }

@@ -73,7 +73,11 @@
     "phone": "Phone",
     "message": "Message",
     "send": "Send message",
-    "sent": "Thank you. We will reply shortly."
+    "sent": "Thank you. We will reply shortly.",
+    "namePlaceholder": "Sita Gurung",
+    "emailPlaceholder": "sita@example.com",
+    "phonePlaceholder": "98XXXXXXXX",
+    "messagePlaceholder": "I saw Sunrise over Phewa Lake and would like to know whether it is still available, and what framing options there are."
   },
   "commissions": {
     "title": "Commission a piece",
@@ -84,7 +88,8 @@
     "deadline": "Needed by",
     "send": "Send brief",
     "sent": "Thank you. We will come back to you with a quote.",
-    "note": "A deposit is taken once the brief and the quote are agreed."
+    "note": "A deposit is taken once the brief and the quote are agreed.",
+    "subjectPlaceholder": "A view of Boudhanath at dawn, for a hallway — roughly 100 × 70 cm, in acrylic."
   },
   "faq": {
     "title": "Frequently asked questions"

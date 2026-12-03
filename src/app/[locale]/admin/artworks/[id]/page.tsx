@@ -7,6 +7,8 @@ import {
   deleteArtworkAction,
 } from "@/lib/artworks/actions";
 import { ArtworkForm } from "@/components/admin/artwork-form";
+import { ImageManager } from "@/components/admin/image-manager";
+import { describeStorage } from "@/lib/media/storage";
 
 export const metadata = { title: "Edit artwork", robots: { index: false } };
 
@@ -85,6 +87,25 @@ export default async function EditArtworkPage({
           seoDescNe: artwork.seoDescNe,
         }}
       />
+
+      {/* Photographs are managed separately from the record. An upload is a
+          multi-second job with its own failure modes, and bundling it into
+          the main save would mean a failed upload losing an edit. */}
+      <div className="mt-10">
+        <ImageManager
+          artworkId={artworkId}
+          storage={describeStorage()}
+          images={(artwork.images ?? []).map((i: any) => ({
+            mediaId: String(i.mediaId ?? i._id),
+            url: i.url,
+            thumbUrl: i.thumbUrl ?? null,
+            width: i.width ?? null,
+            height: i.height ?? null,
+            altEn: i.altEn ?? null,
+            altNe: i.altNe ?? null,
+          }))}
+        />
+      </div>
     </div>
   );
 }

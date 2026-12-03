@@ -43,3 +43,8 @@ next-env.d.ts
 # playwright mcp artefacts
 .playwright-mcp/
 
+
+# uploaded media — derivatives are regenerable, masters are the photographer's
+# originals and belong in a backup, not in git
+/public/media/
+/.media-masters/

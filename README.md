@@ -41,6 +41,9 @@ Set these in `.env.local`:
 | `EMAIL_TRANSPORT` | `log` (default) or `resend`. With `log`, messages are written to the server log and nothing is delivered. |
 | `RESEND_API_KEY` | Required when `EMAIL_TRANSPORT=resend`. |
 | `EMAIL_FROM` | Sender address, e.g. `Nepal Fine Art Gallery <orders@example.com>`. |
+| `MEDIA_STORAGE` | `local` (default). Where processed images are written. |
+| `MEDIA_WATERMARK` | Optional text drawn into the corner of every derivative. Unset means no watermark. |
+| `MEDIA_PUBLIC_DIR` / `MEDIA_MASTER_DIR` | Override the derivative and master directories. Masters must stay outside the web root. |
 | `TRUSTED_PROXY_HOPS` | Optional. How many `x-forwarded-for` entries your own infrastructure appends, so rate limiting counts the right address. Leave unset behind a single reverse proxy. |
 
 For Google sign-in, register `<NEXT_PUBLIC_SITE_URL>/api/auth/google/callback`
@@ -107,6 +110,12 @@ admin dashboard says plainly when nothing is being delivered.
 Images render through `ProtectedImage`, which blocks right-click saving,
 dragging, text selection, the iOS long-press menu and printing, and dims the
 full-size view when the tab loses focus.
+
+Uploads go through `src/lib/media/`: every file is decoded before it is
+trusted, EXIF (including GPS) is stripped, and derivatives are capped at
+1600px on the longest edge — large enough to look right on any screen, too
+small to print a 90cm canvas. The photographer's original is kept in
+`.media-masters/`, outside the web root, and no route serves it.
 
 **None of that stops a screenshot, and nothing in a browser can.** The pixels
 have to reach the screen to be looked at, so the operating system's own

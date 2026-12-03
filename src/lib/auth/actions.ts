@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { localePath } from "@/lib/seo/urls";
 import { connectDb, User } from "@/lib/db";
 import { hashPassword, verifyPassword, wasteTimeLikeAVerify } from "./password";
-import { createSession, destroySession, getCurrentUser } from "./session";
+import { createSession, destroySession, readSessionUser } from "./session";
 
 /**
  * Locale-aware redirect after an auth step.
@@ -167,5 +167,7 @@ export async function logoutAction(): Promise<void> {
 }
 
 export async function getSession() {
-  return getCurrentUser();
+  // Read-only. Every caller is a page render deciding what to show, and
+  // rotating the refresh token during a render throws.
+  return readSessionUser();
 }

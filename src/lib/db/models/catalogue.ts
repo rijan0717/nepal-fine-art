@@ -118,7 +118,19 @@ const placeSchema = new Schema(
 
 const artworkImageSchema = new Schema(
   {
+    /**
+     * Ties this row to the files on disk.
+     *
+     * Every rendition is named `<mediaId>.<ext>`, so deleting an image
+     * needs no stored list of paths and a file on disk can always be traced
+     * back to the artwork that owns it. Unguessable, so media URLs cannot be
+     * walked to find unpublished work.
+     */
+    mediaId: { type: String, index: true },
     url: { type: String, required: true },
+    /** Card and cart size. Serving the full rendition into a 96px box
+     *  wastes most of the bytes on a connection that cannot spare them. */
+    thumbUrl: String,
     /** Base path for the deep-zoom tile pyramid. The full-resolution master
      *  is never served directly (proposal section 13). */
     tileBaseUrl: String,

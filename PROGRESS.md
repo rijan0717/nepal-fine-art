@@ -132,9 +132,11 @@ What is built, what is not, and what is blocked. Tracked against
 - [x] Transparent shield layer so "Save image as…" never targets the file
 - [x] Printing omits the image and prints a copyright line instead
 - [x] Full-size view dims when the tab loses focus
-- [ ] **Downscale on upload** — needs the media pipeline. This is the part
-      that actually protects the work; see the known issues below.
-- [ ] Visible watermarking
+- [x] **Downscale on upload to 1600px** — the part that actually protects
+      the work: a copied file cannot be printed at a useful size
+- [x] Visible watermarking, optional, via `MEDIA_WATERMARK`
+- [x] EXIF stripped, including GPS from phone photography
+- [x] Masters kept outside the web root; no route serves them
 
 ### Continuous integration (§14.6)
 - [x] GitHub Actions: typecheck, lint, test, indexes, seed, integrity, build
@@ -186,7 +188,11 @@ What is built, what is not, and what is blocked. Tracked against
 - [ ] **Job scheduler** — both `/api/cron/sweep` and `/api/cron/email` need an
       external scheduler pointed at them, once a minute. Neither runs on its
       own, and nothing else drives them.
-- [ ] **Media pipeline** — image upload, AVIF/WebP, deep-zoom tiles. *No artwork images exist; cards show placeholders*
+- [x] **Media pipeline** — upload, decode-before-trust, downscale, AVIF/WebP/JPEG
+      renditions, thumbnails, blur placeholders, admin upload and reordering
+- [ ] Deep-zoom tile pyramid (the viewer's prerequisite)
+- [ ] Object-storage adapter — the local-disk default will not survive a
+      deploy on an ephemeral filesystem
 - [ ] **Search engine** (Meilisearch) for Devanagari + romanised Nepali
 
 
@@ -225,7 +231,8 @@ What is built, what is not, and what is blocked. Tracked against
 | Issue | Severity | Note |
 |---|---|---|
 | Nepali copy is unreviewed | **High** | All Nepali strings were written during development and have **not** been checked by a Nepali speaker. §6.4 makes artist review a mandatory gate before publishing. |
-| No artwork images | Medium | Cards and detail pages show placeholder tones. Needs the media pipeline and real photography. The media pipeline is also what enforces the resolution cap the image protection depends on. |
+| No real photography | Medium | The pipeline works; the gallery still has to supply actual photographs. Cards show plain tones until then. |
+| Refresh tokens no longer rotate on their own | Medium | Route guards had to stop rotating: rotation writes cookies, which throws inside a Server Component render and was 500-ing the whole admin area. Rotation now happens only at sign-in, so a refresh token lives its full 30 days. Reuse detection still works. Restoring periodic rotation needs a route handler to do it in. |
 | The antique category is empty | Low | The category exists and is browsable; no artwork has been assigned to it yet. The admin artwork form already offers it. |
 | Google sign-in untested end to end | Medium | The flow builds and typechecks but has never been run against real Google credentials — none are configured. Needs a console client and one manual pass before release. |
 | Nepali auth copy is machine-written | Medium | The new `auth` namespace in `messages/ne.json` was written during development like the rest and needs the same artist review (§6.4). |

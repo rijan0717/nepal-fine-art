@@ -51,15 +51,38 @@ export function ContactForm({ variant }: { variant: "GENERAL" | "COMMISSION" }) 
       </div>
 
       <Field label={c("name")} htmlFor="c-name" errors={f?.name}>
-        <input id="c-name" name="name" required autoComplete="name" className={inputClass} />
+        <input
+          id="c-name"
+          name="name"
+          required
+          autoComplete="name"
+          placeholder={c("namePlaceholder")}
+          className={inputClass}
+        />
       </Field>
 
       <Field label={c("email")} htmlFor="c-email" errors={f?.email}>
-        <input id="c-email" name="email" type="email" required autoComplete="email" className={inputClass} />
+        <input
+          id="c-email"
+          name="email"
+          type="email"
+          required
+          autoComplete="email"
+          placeholder={c("emailPlaceholder")}
+          className={inputClass}
+        />
       </Field>
 
       <Field label={c("phone")} htmlFor="c-phone" errors={f?.phone}>
-        <input id="c-phone" name="phone" type="tel" autoComplete="tel" className={inputClass} />
+        <input
+          id="c-phone"
+          name="phone"
+          type="tel"
+          autoComplete="tel"
+          inputMode="tel"
+          placeholder={c("phonePlaceholder")}
+          className={inputClass}
+        />
       </Field>
 
       {isCommission && (
@@ -73,11 +96,16 @@ export function ContactForm({ variant }: { variant: "GENERAL" | "COMMISSION" }) 
         htmlFor="c-message"
         errors={f?.message}
       >
+        {/* An example rather than a repeat of the label: it shows the kind
+            of detail that gets a useful reply first time. */}
         <textarea
           id="c-message"
           name="message"
           rows={isCommission ? 6 : 5}
           required
+          placeholder={
+            isCommission ? t("subjectPlaceholder") : c("messagePlaceholder")
+          }
           className={inputClass}
         />
       </Field>

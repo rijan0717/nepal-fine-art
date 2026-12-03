@@ -241,4 +241,75 @@ export async function peekSessionUser(): Promise<SessionUser | null> {
   return verifyAccessToken(access);
 }
 
+/**
+ * The signed-in user, for a render that must be *correct* rather than cheap.
+ *
+ * `peekSessionUser` returns null the moment the fifteen-minute access token
+ * lapses, which is right for a header but catastrophic for a route guard:
+ * an administrator reading one page for a quarter of an hour would be shown
+ * a 404 on their next click. `getCurrentUser` gets it right but rotates the
+ * refresh token, and rotation inside a Server Component throws —
+ * "Cookies can only be modified in a Server Action or Route Handler" — and
+ * the admin area 500s.
+ *
+ * Rotating anyway and swallowing the cookie error would be worse than
+ * either: the database would record the new token while the browser kept
+ * the old one, and the next request would look exactly like a stolen token
+ * being replayed. Reuse detection would then revoke every session the user
+ * has.
+ *
+ * So this validates the refresh token WITHOUT rotating it and writes
+ * nothing. Rotation stays in `getCurrentUser`, where there is a server
+ * action or route handler to do it in.
+ */
+export async function readSessionUser(): Promise<SessionUser | null> {
+  const jar = await cookies();
+
+  const access = jar.get(ACCESS_COOKIE)?.value;
+  if (access) {
+    const user = await verifyAccessToken(access);
+    if (user) return user;
+  }
+
+  const raw = jar.get(REFRESH_COOKIE)?.value;
+  if (!raw) return null;
+
+  await connectDb();
+
+  /**
+   * Expiry is compared by the database, not by this process.
+   *
+   * `new Date()` read during a render is an unstable value, and with
+   * `cacheComponents` enabled Next refuses to prerender the route that
+   * contains it — which took out the admin area and the sign-in page.
+   * `$$NOW` is MongoDB's own clock, evaluated server-side, so the query
+   * says the same thing without an unstable read. It is also more correct:
+   * the database's clock is the one the token was written against.
+   */
+  const session = await Session.findOne({
+    refreshTokenHash: hashToken(raw),
+    revokedAt: null,
+    replacedBy: null,
+    $expr: { $gt: ["$expiresAt", "$$NOW"] },
+  }).populate("user");
+
+  // Revoked, already rotated, or lapsed — all indistinguishable from "no
+  // session" here. Notably this is NOT treated as token reuse: this path
+  // never rotates, so it cannot have caused a mismatch, and revoking
+  // someone's sessions because they read a page for too long would be a
+  // bug of its own.
+  if (!session) return null;
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const u = session.user as any;
+  if (!u || u.deletedAt) return null;
+
+  return {
+    id: String(u._id),
+    email: u.email,
+    name: u.name,
+    role: u.role,
+  };
+}
+
 export { ACCESS_COOKIE, REFRESH_COOKIE, User };
