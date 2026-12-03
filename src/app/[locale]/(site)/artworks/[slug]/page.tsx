@@ -224,7 +224,7 @@ export default async function ArtworkPage({ params }: Props) {
                 )}
               </p>
               {onLoan && !isSold && (
-                <p className="mt-2 text-sm text-accent">
+                <p className="mt-2 text-sm text-accent-ink">
                   {l === "ne"
                     ? "यो कलाकृति हाल प्रदर्शनीमा छ।"
                     : "This piece is currently on loan to an exhibition."}

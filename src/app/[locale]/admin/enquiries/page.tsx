@@ -15,7 +15,7 @@ const TYPE_LABEL: Record<string, string> = {
 };
 
 const STATUS_STYLE: Record<string, string> = {
-  NEW: "text-accent border-accent",
+  NEW: "text-accent-ink border-accent",
   IN_PROGRESS: "text-ink border-ink",
   QUOTED: "text-ink border-line-strong",
   ACCEPTED: "text-available border-available",

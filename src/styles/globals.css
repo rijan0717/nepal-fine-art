@@ -22,7 +22,11 @@
   /* Ink */
   --color-ink: #1c1917;
   --color-ink-muted: #57534e;
-  --color-ink-faint: #8a8279;
+  /* Darkened from #8a8279, which measured 3.69:1 on paper and 3.05:1 on
+     paper-deep — both below the 4.5:1 that WCAG AA requires for text
+     under 24px, and this token is used almost exclusively for small
+     text. It now clears 4.5:1 on every surface it appears on. */
+  --color-ink-faint: #6b645c;
 
   /* Lines and edges */
   --color-line: #e2ddd4;
@@ -32,6 +36,14 @@
   --color-accent: #a8812c;
   --color-accent-soft: #c9a227;
   --color-accent-wash: #faf5e8;
+
+  /* The same gold, dark enough to be read.
+
+     #a8812c is fine for a focus ring or a rule — non-text UI needs only
+     3:1 — but measured 3.22:1 as small text on paper-sunk. Keeping two
+     tokens is better than darkening one: the ring stays the brand gold
+     and the text becomes legible. */
+  --color-accent-ink: #7a5c18;
 
   /* Depth — used for the artist identity and headers, never large areas. */
   --color-deep: #5c2634;

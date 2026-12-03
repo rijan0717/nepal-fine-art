@@ -99,7 +99,7 @@ export async function CertificateExplainer() {
             <li key={step.title}>
               <span
                 aria-hidden="true"
-                className="block text-xs tabular-nums text-accent mb-3"
+                className="block text-xs tabular-nums text-accent-ink mb-3"
               >
                 {String(i + 1).padStart(2, "0")}
               </span>

@@ -90,7 +90,10 @@
     "addressValue": "Patan, Lalitpur, Kathmandu Valley, Nepal",
     "hoursLabel": "Viewing hours",
     "hoursValue": "Sunday to Friday, 10am – 5pm. By appointment on Saturdays.",
-    "detailsNote": "Visits are welcome, but please write first so someone is there."
+    "detailsNote": "Visits are welcome, but please write first so someone is there.",
+    "sending": "Sending…",
+    "sentDetail": "We read every message and usually reply within two working days.",
+    "errorSummary": "Please check the fields below."
   },
   "commissions": {
     "title": "Commission a piece",

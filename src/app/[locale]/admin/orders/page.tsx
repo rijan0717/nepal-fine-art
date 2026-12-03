@@ -8,7 +8,7 @@ import type { OrderStatus } from "@/lib/orders/types";
 export const metadata = { title: "Orders", robots: { index: false } };
 
 const STATUS_STYLE: Record<string, string> = {
-  PLACED: "text-accent border-accent",
+  PLACED: "text-accent-ink border-accent",
   PAYMENT_CONFIRMED: "text-available border-available",
   SHIPPED: "text-ink border-ink",
   DELIVERED: "text-available border-available",

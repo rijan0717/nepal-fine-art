@@ -41,7 +41,7 @@ export function SiteLanguageSwitcher() {
           return (
             <li key={locale} className="flex items-center">
               {i > 0 && (
-                <span aria-hidden="true" className="text-line-strong px-1">
+                <span aria-hidden="true" className="text-ink-faint px-1">
                   /
                 </span>
               )}

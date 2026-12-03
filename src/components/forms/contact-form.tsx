@@ -1,12 +1,12 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import {
   submitInquiryAction,
   type InquiryState,
 } from "@/lib/inquiries/actions";
-import { Field, FormError, inputClass } from "@/components/ui/field";
+import { Field, inputClass } from "@/components/ui/field";
 
 /**
  * General contact and commission brief.
@@ -23,24 +23,85 @@ export function ContactForm({ variant }: { variant: "GENERAL" | "COMMISSION" }) 
     {},
   );
 
+  const confirmation = useRef<HTMLDivElement>(null);
+  const errorSummary = useRef<HTMLDivElement>(null);
+
+  // Move focus to whatever just appeared. Without this the page looks
+  // unchanged to anyone not watching the top of the form — which
+  // includes every screen-reader user and anyone who submitted from the
+  // bottom of a long page on a phone.
+  useEffect(() => {
+    if (state.ok) confirmation.current?.focus();
+    else if (state.error || state.fieldErrors) errorSummary.current?.focus();
+  }, [state]);
+
+  /**
+   * Success replaces the form rather than sitting above it.
+   *
+   * A message above a still-filled form invites a second submission, and
+   * the commonest support email a gallery gets is "did that go through?".
+   * `role="status"` announces it politely; `tabIndex={-1}` with the ref
+   * below moves focus to it, so a screen-reader user is told what
+   * happened instead of being left on a submit button that has vanished.
+   */
   if (state.ok) {
     return (
-      <p
+      <div
+        ref={confirmation}
+        tabIndex={-1}
         role="status"
-        className="border-l-2 border-available bg-paper p-5 text-ink"
+        className="border-l-2 border-available bg-paper p-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
-        {t("sent")}
-      </p>
+        <p className="text-lg text-ink mb-1">{t("sent")}</p>
+        <p className="text-sm text-ink-muted">{c("sentDetail")}</p>
+      </div>
     );
   }
 
   const f = state.fieldErrors;
   const isCommission = variant === "COMMISSION";
 
+  const fieldErrorCount = Object.keys(f ?? {}).length;
+
   return (
-    <form action={action} className="space-y-5 max-w-lg">
+    <form action={action} className="space-y-5 max-w-lg" noValidate>
       <input type="hidden" name="type" value={variant} />
-      <FormError message={state.error} />
+
+      {/*
+        One summary at the top, listing what needs fixing and linking to
+        each field. Per-field messages alone leave someone who submitted
+        from the bottom of a long form with no idea anything failed.
+
+        `noValidate` above turns off the browser's own bubbles: they are
+        unstyled, they vanish on blur and they stop at the first problem,
+        where this reports everything at once and in the page's language.
+      */}
+      {(state.error || fieldErrorCount > 0) && (
+        <div
+          ref={errorSummary}
+          tabIndex={-1}
+          role="alert"
+          className="border-l-2 border-danger bg-paper p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          <p className="text-sm text-danger">
+            {state.error ?? c("errorSummary")}
+          </p>
+          {fieldErrorCount > 0 && (
+            <ul className="mt-2 space-y-1">
+              {Object.entries(f ?? {}).map(([field, messages]) => (
+                <li key={field}>
+                  <a
+                    href={`#c-${field === "message" ? "message" : field}`}
+                    className="text-sm text-danger underline underline-offset-4"
+                  >
+                    {messages?.[0]}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
 
       {/* Honeypot: hidden from people, irresistible to bots. */}
       <div aria-hidden="true" className="absolute left-[-9999px]">
@@ -110,12 +171,22 @@ export function ContactForm({ variant }: { variant: "GENERAL" | "COMMISSION" }) 
         />
       </Field>
 
+      {/* aria-busy, not just a changed label: it tells assistive
+          technology the region is working, which a label change alone
+          does not. */}
       <button
         type="submit"
         disabled={pending}
-        className="bg-ink text-paper px-7 py-3 text-sm hover:bg-deep transition-colors disabled:opacity-50"
+        aria-busy={pending}
+        className="inline-flex items-center gap-2.5 bg-ink text-paper px-7 py-3 text-sm hover:bg-deep transition-colors disabled:opacity-60 disabled:cursor-wait"
       >
-        {pending ? "…" : isCommission ? t("send") : c("send")}
+        {pending && (
+          <span
+            aria-hidden="true"
+            className="w-3.5 h-3.5 border border-paper/40 border-t-paper rounded-full animate-spin motion-reduce:animate-none"
+          />
+        )}
+        {pending ? c("sending") : isCommission ? t("send") : c("send")}
       </button>
     </form>
   );

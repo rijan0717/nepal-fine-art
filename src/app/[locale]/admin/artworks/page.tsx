@@ -9,7 +9,7 @@ export const metadata = { title: "Artworks", robots: { index: false } };
 const STATUS_STYLES: Record<string, string> = {
   AVAILABLE: "text-available border-available",
   SOLD: "text-sold border-line-strong",
-  RESERVED: "text-accent border-accent",
+  RESERVED: "text-accent-ink border-accent",
   DRAFT: "text-ink-faint border-line",
   ARCHIVED: "text-ink-faint border-line",
 };
@@ -124,7 +124,7 @@ export default async function AdminArtworksPage({
                   </td>
                   <td className="px-4 py-3" lang="ne">
                     {a.titleNe ?? (
-                      <span lang="en" className="text-xs text-accent">
+                      <span lang="en" className="text-xs text-accent-ink">
                         Not translated
                       </span>
                     )}
