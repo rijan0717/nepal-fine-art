@@ -166,7 +166,7 @@ export default async function TypeTestPage({
   setRequestLocale(locale);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-14">
+    <div className="container-page py-14">
       <div className="mb-12 border-b border-line pb-6">
         <h1 className="text-4xl text-ink mb-2">Bilingual type specimen</h1>
         <p className="font-body text-ink-muted max-w-prose">

@@ -64,7 +64,7 @@ export async function SiteFooter() {
 
   return (
     <footer className="border-t border-line mt-24">
-      <div className="mx-auto max-w-7xl px-4 py-14">
+      <div className="container-page py-14">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <p className="text-lg text-ink">{site("name")}</p>

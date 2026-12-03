@@ -22,7 +22,7 @@ export async function SiteHeader() {
 
   return (
     <header className="border-b border-line">
-      <div className="mx-auto max-w-7xl px-4 py-5 flex items-center justify-between gap-6">
+      <div className="container-page py-5 flex items-center justify-between gap-6">
         <Link href="/" className="group">
           <span className="block text-xl text-ink">{site("name")}</span>
           {/* The gallery name is a proper noun and stays in Latin script in

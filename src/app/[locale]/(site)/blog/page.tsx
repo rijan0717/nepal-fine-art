@@ -36,7 +36,7 @@ export default async function BlogIndexPage({ params, searchParams }: Props) {
   const ne = locale === "ne";
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-16">
+    <div className="container-page py-16">
       <h1 className="text-4xl text-ink mb-2">{ne ? "पत्रिका" : "Journal"}</h1>
       <p className="text-ink-muted mb-10">
         {ne

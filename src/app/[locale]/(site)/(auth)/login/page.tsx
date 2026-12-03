@@ -31,7 +31,7 @@ export default async function LoginPage({
   const key = error ? ERRORS[error] : undefined;
 
   return (
-    <div className="mx-auto max-w-sm px-4 py-20">
+    <div className="container-reading max-w-sm py-20">
       <h1 className="text-3xl text-ink mb-2">{t("loginTitle")}</h1>
       <p className="text-sm text-ink-muted mb-8">{t("loginLead")}</p>
 

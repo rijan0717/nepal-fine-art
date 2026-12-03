@@ -23,7 +23,7 @@ export default async function CartPage({
   const nav = await getTranslations("nav");
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-16">
+    <div className="container-page py-16">
       <h1 className="text-4xl text-ink mb-10">{nav("cart")}</h1>
       <CartContents />
     </div>

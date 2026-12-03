@@ -16,7 +16,7 @@ export default async function CommissionsPage({
   const t = await getTranslations("commissions");
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-20">
+    <div className="container-reading py-20">
       <h1 className="text-4xl text-ink mb-4">{t("title")}</h1>
       <p className="text-lg text-ink-muted mb-10 leading-relaxed">{t("lead")}</p>
       <ContactForm variant="COMMISSION" />

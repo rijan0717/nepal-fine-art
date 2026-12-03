@@ -48,7 +48,7 @@ export default async function HomePage({
       {heroWorks.length > 0 ? (
         <HeroShowcase artworks={heroWorks} />
       ) : (
-      <section className="mx-auto max-w-7xl px-4 pt-20 pb-16">
+      <section className="container-page pt-20 pb-16">
         <p className="text-xs uppercase tracking-[0.2em] text-ink-faint mb-5">
           {/* Brand name — Latin in every locale. */}
           <span lang="en">{t("tagline")}</span>
@@ -67,7 +67,7 @@ export default async function HomePage({
       )}
 
       {featured.length > 0 && (
-        <section className="mx-auto max-w-7xl px-4 py-16 border-t border-line">
+        <section className="container-page py-16 border-t border-line">
           <div className="flex items-end justify-between gap-4 mb-10">
             <h2 className="text-3xl text-ink">{nav("artworks")}</h2>
             <Link
@@ -94,7 +94,7 @@ export default async function HomePage({
       )}
 
       {themes.length > 0 && (
-        <section className="mx-auto max-w-7xl px-4 py-16 border-t border-line">
+        <section className="container-page py-16 border-t border-line">
           <h2 className="text-3xl text-ink mb-3" id="themes">{nav("themes")}</h2>
           <p className="max-w-2xl text-ink-muted mb-10">
             {locale === "ne"
@@ -147,7 +147,7 @@ export default async function HomePage({
           most of them. The form writes to the same inbox as /contact. */}
       <section
         id="contact"
-        className="mx-auto max-w-7xl px-4 py-16 border-t border-line"
+        className="container-page py-16 border-t border-line"
       >
         <div className="grid gap-12 lg:grid-cols-2">
           <div>

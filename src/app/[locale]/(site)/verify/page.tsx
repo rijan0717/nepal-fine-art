@@ -33,7 +33,7 @@ export default async function VerifyIndexPage({
   const t = await getTranslations("verify");
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-16">
+    <div className="container-reading py-16">
       <h1 className="text-4xl text-ink mb-2">{t("title")}</h1>
       <p className="text-ink-muted mb-10">{t("lead")}</p>
       <VerifyForm />

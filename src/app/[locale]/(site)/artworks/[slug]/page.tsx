@@ -136,7 +136,7 @@ export default async function ArtworkPage({ params }: Props) {
         }}
       />
 
-      <div className="mx-auto max-w-7xl px-4 py-12">
+      <div className="container-page py-12">
         <nav aria-label="Breadcrumb" className="mb-8 text-sm text-ink-muted">
           <Link href="/artworks" className="hover:text-ink underline underline-offset-4">
             {common("backToGallery")}

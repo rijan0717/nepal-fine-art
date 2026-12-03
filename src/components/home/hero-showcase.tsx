@@ -204,7 +204,7 @@ export function HeroShowcase({ artworks }: { artworks: HeroArtwork[] }) {
       onFocusCapture={() => setPaused(true)}
       onBlurCapture={() => setPaused(false)}
     >
-      <div className="mx-auto max-w-7xl px-4 pt-16 lg:pt-20 text-center">
+      <div className="container-page pt-16 lg:pt-20 text-center">
         <h1 className="text-4xl md:text-5xl lg:text-6xl leading-tight text-paper max-w-3xl mx-auto">
           {t("headline")}
         </h1>
@@ -284,7 +284,7 @@ export function HeroShowcase({ artworks }: { artworks: HeroArtwork[] }) {
         })}
       </div>
 
-      <div className="relative z-30 mx-auto max-w-7xl px-4 pb-10 pt-5">
+      <div className="relative z-30 container-page pb-10 pt-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           {/* Announced politely, so a screen reader is told what is in
               front of it without being interrupted every few seconds. */}

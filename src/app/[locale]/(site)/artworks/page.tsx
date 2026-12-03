@@ -34,7 +34,7 @@ export default async function GalleryPage({
   const l = locale as Locale;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-16">
+    <div className="container-page py-16">
       <h1 className="text-4xl text-ink mb-10">{nav("artworks")}</h1>
 
       {/* Two filters, both plain links rather than JS controls, so each

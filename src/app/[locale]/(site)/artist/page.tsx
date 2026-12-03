@@ -30,7 +30,7 @@ export default async function ArtistPage({
   const statement = localise(artist, "statement", l);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-16">
+    <div className="container-reading py-16">
       <p className="text-xs uppercase tracking-[0.2em] text-ink-faint mb-5">
         {nav("artist")}
       </p>

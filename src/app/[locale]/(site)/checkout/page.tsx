@@ -33,7 +33,7 @@ export default async function CheckoutPage({
   const t = await getTranslations("checkout");
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-16">
+    <div className="container-page py-16">
       <h1 className="text-4xl text-ink mb-2">{t("title")}</h1>
       <p className="text-sm text-ink-muted mb-10">{t("lead")}</p>
       <CheckoutForm />

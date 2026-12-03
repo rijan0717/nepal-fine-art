@@ -17,7 +17,7 @@ export default async function AboutPage({
   const nav = await getTranslations("nav");
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-20">
+    <div className="container-reading py-20">
       <h1 className="text-4xl text-ink mb-6">{t("title")}</h1>
       <p className="text-xl text-ink-muted mb-8 leading-relaxed">{t("lead")}</p>
       <p className="text-ink-muted leading-relaxed mb-12">{t("body")}</p>

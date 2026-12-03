@@ -58,10 +58,43 @@
   --text-4xl: 3rem;
   --text-5xl: 4rem;
 
-  /* Layout */
-  --spacing-gutter: 1rem;
+  /* ---------------------------------------------------------------------
+     Layout
+
+     One measure for the whole site. Before this the pages used max-w-7xl,
+     6xl, 3xl and 2xl more or less at random, so the left edge of the
+     content moved as you navigated. 1200px is the measure; the narrow
+     variant is for reading columns, where 1200px of running text is too
+     wide to track a line comfortably.
+  --------------------------------------------------------------------- */
+  --container-page: 75rem;    /* 1200px — the site measure */
+  --container-reading: 45rem; /* 720px  — prose and forms */
+
+  /* Gutters. Generous on a phone because the artwork needs breathing room
+     against the edge of the screen, wider still on a desktop. */
+  --spacing-gutter: 1.5rem;    /* px-6 */
+  --spacing-gutter-lg: 2.5rem; /* px-10 */
+
+  /* ---------------------------------------------------------------------
+     Section rhythm
+
+     Three steps, used consistently: tight between related blocks, normal
+     between sections, loose around a section that should feel like a
+     pause. Having three rather than a free choice is the point.
+  --------------------------------------------------------------------- */
+  --space-section-tight: 3rem;
+  --space-section: 5rem;
+  --space-section-loose: 7.5rem;
+
   --radius-none: 0;
   --radius-sm: 2px;
+
+  /* Motion. One duration and one curve, so everything on the site
+     accelerates the same way. */
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 150ms;
+  --duration-base: 300ms;
+  --duration-slow: 600ms;
 }
 
 /* ---------------------------------------------------------------------------
@@ -341,4 +374,69 @@ p {
   float: left;
   height: 0;
   pointer-events: none;
+}
+
+/* ---------------------------------------------------------------------------
+   Layout primitives
+
+   Written as CSS rather than repeated utility strings so the measure and the
+   gutters exist in exactly one place. Changing the site width is one edit.
+--------------------------------------------------------------------------- */
+
+.container-page,
+.container-reading {
+  margin-inline: auto;
+  width: 100%;
+  padding-inline: var(--spacing-gutter);
+}
+
+@media (min-width: 1024px) {
+  .container-page,
+  .container-reading {
+    padding-inline: var(--spacing-gutter-lg);
+  }
+}
+
+.container-page {
+  max-width: calc(var(--container-page) + 2 * var(--spacing-gutter-lg));
+}
+
+/* For prose and forms: a comfortable line length rather than the full
+   measure. 1200px of running text is too wide to track a line. */
+.container-reading {
+  max-width: calc(var(--container-reading) + 2 * var(--spacing-gutter-lg));
+}
+
+/* Section rhythm, as classes so a page reads as a sequence of sections
+   rather than a list of arbitrary padding values. */
+.section { padding-block: var(--space-section); }
+.section-tight { padding-block: var(--space-section-tight); }
+.section-loose { padding-block: var(--space-section-loose); }
+
+/* ---------------------------------------------------------------------------
+   Scroll-in
+
+   Subtle and short: content lifts a few pixels as it arrives. Anything more
+   on a gallery competes with the work.
+
+   `animation-timeline: view()` where it is supported, which means no
+   IntersectionObserver, no JavaScript, and nothing to run on the main
+   thread. Browsers without it simply show the content, which is the correct
+   fallback — the animation is decoration, not meaning.
+--------------------------------------------------------------------------- */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes rise-in {
+      from { opacity: 0; transform: translateY(14px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .rise {
+      animation: rise-in linear both;
+      animation-timeline: view();
+      /* Finishes well before the element is centred, so it is settled by
+         the time it is being read. */
+      animation-range: entry 0% cover 22%;
+    }
+  }
 }

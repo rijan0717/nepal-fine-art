@@ -119,7 +119,7 @@ export default async function FaqPage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      <div className="mx-auto max-w-3xl px-4 py-20">
+      <div className="container-reading py-20">
         <h1 className="text-4xl text-ink mb-12">{t("title")}</h1>
 
         <dl className="border-t border-line">

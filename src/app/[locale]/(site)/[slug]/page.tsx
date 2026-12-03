@@ -63,7 +63,7 @@ export default async function CmsPage({ params }: Props) {
   if (!page) notFound();
 
   return (
-    <article className="mx-auto max-w-3xl px-4 py-16">
+    <article className="container-reading py-16">
       <h1 className="text-4xl text-ink mb-10">{page.title}</h1>
 
       {page.featuredImage && (

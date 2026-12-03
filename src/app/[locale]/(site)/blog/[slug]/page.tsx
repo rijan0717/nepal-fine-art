@@ -57,7 +57,7 @@ export default async function BlogPostPage({ params }: Props) {
   });
 
   return (
-    <article className="mx-auto max-w-3xl px-4 py-16">
+    <article className="container-reading py-16">
       <nav aria-label="Breadcrumb" className="mb-8">
         <Link
           href="/blog"

@@ -16,7 +16,7 @@ export default async function ContactPage({
   const t = await getTranslations("contact");
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-20">
+    <div className="container-reading py-20">
       <h1 className="text-4xl text-ink mb-4">{t("title")}</h1>
       <p className="text-lg text-ink-muted mb-10">{t("lead")}</p>
       <ContactForm variant="GENERAL" />

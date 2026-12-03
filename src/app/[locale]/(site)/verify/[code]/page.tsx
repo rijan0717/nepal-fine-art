@@ -56,7 +56,7 @@ export default async function VerifyCertificatePage({ params }: Props) {
 
   if (!certificate) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-16">
+      <div className="container-reading py-16">
         <h1 className="text-3xl text-ink mb-3">{t("notFoundTitle")}</h1>
         <p className="text-ink-muted mb-8">{t("notFoundLead")}</p>
         <Link href="/verify" className="text-sm text-ink underline underline-offset-4">
@@ -76,7 +76,7 @@ export default async function VerifyCertificatePage({ params }: Props) {
   const medium = work ? (ne && work.mediumNe) || work.mediumEn : null;
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-16">
+    <div className="container-reading py-16">
       <div
         className={`border-l-2 p-5 mb-10 ${
           withdrawn ? "border-danger bg-paper" : "border-available bg-paper"

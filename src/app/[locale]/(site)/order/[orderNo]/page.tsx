@@ -63,7 +63,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
   });
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-16">
+    <div className="container-reading py-16">
       <h1 className="text-4xl text-ink mb-2">{t("confirmedTitle")}</h1>
       <p className="text-ink-muted mb-10">{t("confirmedLead")}</p>
 

@@ -20,7 +20,7 @@ export default async function ThemesPage({
   const themes = await listThemes();
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-16">
+    <div className="container-page py-16">
       <h1 className="text-4xl text-ink mb-3">{nav("themes")}</h1>
       <p className="max-w-2xl text-ink-muted mb-12">
         {l === "ne"

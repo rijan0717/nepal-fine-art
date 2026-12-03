@@ -31,7 +31,7 @@ export default async function TrackPage({
   const t = await getTranslations("checkout");
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-16">
+    <div className="container-reading py-16">
       <h1 className="text-4xl text-ink mb-2">{t("trackTitle")}</h1>
       <p className="text-sm text-ink-muted mb-10">{t("trackLead")}</p>
       <TrackForm />
