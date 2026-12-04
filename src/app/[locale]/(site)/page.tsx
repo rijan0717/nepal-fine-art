@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { routing, type Locale } from "@/i18n/routing";
 import {
+  countsByTaxonomy,
   listCategories,
   listFeatured,
   listHeroArtworks,
@@ -43,7 +44,7 @@ export default async function HomePage({
   const common = await getTranslations("common");
   const contact = await getTranslations("contact");
 
-  const [featured, themes, heroWorks, posts, categories, places] =
+  const [featured, themes, heroWorks, posts, categories, places, counts] =
     await Promise.all([
       listFeatured(8),
       listThemesWithCovers(),
@@ -51,6 +52,7 @@ export default async function HomePage({
       listPublishedPosts(),
       listCategories(),
       listPlaces(),
+      countsByTaxonomy(),
     ]);
 
   /**
@@ -76,7 +78,7 @@ export default async function HomePage({
           pathname: "/artworks",
           query: { theme: slugFor(theme, l) },
         }),
-        count: 0,
+        count: counts.themes[theme.id] ?? 0,
         image: theme.cover ?? covers[i % Math.max(covers.length, 1)] ?? null,
       };
     }),
@@ -89,7 +91,7 @@ export default async function HomePage({
           pathname: "/artworks",
           query: { category: slugFor(category, l) },
         }),
-        count: 0,
+        count: counts.categories[category.id] ?? 0,
         image: covers[(themes.length + i) % Math.max(covers.length, 1)] ?? null,
       };
     }),

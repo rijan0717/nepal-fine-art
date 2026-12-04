@@ -494,6 +494,46 @@ export async function listThemesWithCovers() {
   });
 }
 
+/**
+ * How many published works hang off each theme and each category.
+ *
+ * Its own cached query rather than a field on `listThemes`, because the
+ * taxonomy lists are read on pages that do not care about counts — the
+ * gallery's filter row, the sitemap — and an aggregate over every artwork
+ * is not worth running for them.
+ *
+ * Counted from the artworks, not stored on the taxonomy: a denormalised
+ * count is one forgotten decrement away from telling a visitor there are
+ * twelve paintings behind a link that opens on three.
+ */
+export async function countsByTaxonomy(): Promise<{
+  themes: Record<string, number>;
+  categories: Record<string, number>;
+}> {
+  "use cache";
+  cacheTag(ARTWORKS_TAG);
+  cacheLife("hours");
+
+  await connectDb();
+
+  const [themes, categories] = await Promise.all([
+    Artwork.aggregate<{ _id: unknown; n: number }>([
+      { $match: { ...PUBLIC_WHERE } },
+      { $unwind: "$themes" },
+      { $group: { _id: "$themes", n: { $sum: 1 } } },
+    ]),
+    Artwork.aggregate<{ _id: unknown; n: number }>([
+      { $match: { ...PUBLIC_WHERE, category: { $ne: null } } },
+      { $group: { _id: "$category", n: { $sum: 1 } } },
+    ]),
+  ]);
+
+  return {
+    themes: Object.fromEntries(themes.map((r) => [String(r._id), r.n])),
+    categories: Object.fromEntries(categories.map((r) => [String(r._id), r.n])),
+  };
+}
+
 /** Every published slug in both locales, for sitemap generation. */
 export async function listAllSlugs() {
   "use cache";

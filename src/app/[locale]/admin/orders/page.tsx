@@ -3,6 +3,16 @@ import Link from "next/link";
 import { connectDb, Order, Reservation } from "@/lib/db";
 import { requireRole } from "@/lib/auth/guards";
 import { trashOrderAction } from "@/lib/orders/actions";
+import {
+  parseListParams,
+  searchRegex,
+  sortSpec,
+} from "@/lib/admin/list-params";
+import {
+  ListToolbar,
+  Pager,
+  SortableHead,
+} from "@/components/admin/list-chrome";
 import { STATUS_LABEL } from "@/lib/orders/state-machine";
 import type { OrderStatus } from "@/lib/orders/types";
 
@@ -74,6 +84,9 @@ const VIEWS: Record<string, { label: string; where: Record<string, any> }> = {
 
 type ViewKey = keyof typeof VIEWS;
 
+/** Sortable columns, as an allowlist — these reach a Mongo sort. */
+const SORT_KEYS = ["placedAt", "orderNo", "totalNpr", "status"] as const;
+
 function isViewKey(value: unknown): value is ViewKey {
   return typeof value === "string" && value in VIEWS;
 }
@@ -81,12 +94,17 @@ function isViewKey(value: unknown): value is ViewKey {
 export default async function AdminOrdersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ view?: string; status?: string }>;
+  searchParams: Promise<Record<string, string | undefined>>;
 }) {
   await requireRole("ADMIN");
   await connectDb();
 
-  const { view, status } = await searchParams;
+  const search = await searchParams;
+  const { view, status } = search;
+  const params = parseListParams(search, {
+    sortKeys: SORT_KEYS,
+    defaultSort: "placedAt",
+  });
   const current: ViewKey | "holds" =
     view === "holds" ? "holds" : isViewKey(view) ? view : "all";
 
@@ -120,15 +138,35 @@ export default async function AdminOrdersPage({
           // A status in the URL narrows whichever view is open, so a link
           // from the dashboard to one status keeps working.
           ...(status ? { status: status as OrderStatus } : {}),
+          // Order number, buyer name or email: the three things somebody
+          // has in front of them when they come looking for an order.
+          ...(params.q
+            ? {
+                $and: [
+                  {
+                    $or: [
+                      { orderNo: searchRegex(params.q) },
+                      { guestEmail: searchRegex(params.q) },
+                      { "shippingAddress.fullName": searchRegex(params.q) },
+                      { trackingNo: searchRegex(params.q) },
+                    ],
+                  },
+                ],
+              }
+            : {}),
         };
 
-  const orders: any[] = where
-    ? await Order.find(where)
-        .populate("user", "email")
-        .sort({ placedAt: -1 })
-        .limit(100)
-        .lean()
-    : [];
+  const [orders, matching]: [any[], number] = where
+    ? await Promise.all([
+        Order.find(where)
+          .populate("user", "email")
+          .sort(sortSpec(params))
+          .skip(params.skip)
+          .limit(params.take)
+          .lean(),
+        Order.countDocuments(where),
+      ])
+    : [[], 0];
 
   return (
     <div>
@@ -169,22 +207,48 @@ export default async function AdminOrdersPage({
         </div>
       ) : (
         <>
-          <p className="text-sm text-ink-muted mb-3">
-            {orders.length} shown
-            {status ? ` · ${STATUS_LABEL[status as OrderStatus]}` : ""}
-          </p>
+          <ListToolbar
+            params={params}
+            placeholder="Order number, name or email"
+            hidden={{ view, status }}
+            exportHref="/api/admin/export?type=orders"
+          />
 
           <div className="border border-line bg-paper overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-line text-left">
-                  <th className="px-4 py-3 font-medium text-ink-muted">Order</th>
+                  <SortableHead
+                    label="Order"
+                    field="orderNo"
+                    params={params}
+                    basePath="/admin/orders"
+                    search={search}
+                  />
                   <th className="px-4 py-3 font-medium text-ink-muted">Customer</th>
                   <th className="px-4 py-3 font-medium text-ink-muted">Items</th>
-                  <th className="px-4 py-3 font-medium text-ink-muted">Total</th>
+                  <SortableHead
+                    label="Total"
+                    field="totalNpr"
+                    params={params}
+                    basePath="/admin/orders"
+                    search={search}
+                  />
                   <th className="px-4 py-3 font-medium text-ink-muted">Payment</th>
-                  <th className="px-4 py-3 font-medium text-ink-muted">Status</th>
-                  <th className="px-4 py-3 font-medium text-ink-muted">Placed</th>
+                  <SortableHead
+                    label="Status"
+                    field="status"
+                    params={params}
+                    basePath="/admin/orders"
+                    search={search}
+                  />
+                  <SortableHead
+                    label="Placed"
+                    field="placedAt"
+                    params={params}
+                    basePath="/admin/orders"
+                    search={search}
+                  />
                   <th className="px-4 py-3 font-medium text-ink-muted">
                     <span className="sr-only">Actions</span>
                   </th>
@@ -251,6 +315,13 @@ export default async function AdminOrdersPage({
               </tbody>
             </table>
           </div>
+
+          <Pager
+            params={params}
+            total={matching}
+            basePath="/admin/orders"
+            search={search}
+          />
         </>
       )}
     </div>

@@ -467,3 +467,40 @@ p {
     }
   }
 }
+
+/* ---------------------------------------------------------------------------
+   The category rail
+--------------------------------------------------------------------------- */
+
+/*
+   A seamless loop. The track holds its items twice and slides by exactly
+   half its own width, so the second copy arrives where the first began
+   and there is no jump to hide.
+
+   The duration is deliberately slow. This is a gallery, not a ticker: the
+   rail should drift, and a visitor who stops to read a label gets it held
+   still by the pause-on-hover rule in the component.
+*/
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+.marquee {
+  animation: marquee 60s linear infinite;
+  /* The animation moves the element; telling the browser so keeps it off
+     the main thread. */
+  will-change: transform;
+}
+
+/*
+   Motion that starts on its own is exactly what this preference is for.
+   With it set the rail does not animate at all and stays an ordinary
+   horizontal scroller — still complete, still usable, simply still.
+*/
+@media (prefers-reduced-motion: reduce) {
+  .marquee {
+    animation: none;
+    will-change: auto;
+  }
+}

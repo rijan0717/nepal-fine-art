@@ -48,14 +48,20 @@ export async function listUsers({
   query,
   role,
   id,
+  skip = 0,
   take = 100,
+  sort = "createdAt",
+  dir = "desc",
 }: {
   query?: string;
   role?: Role;
   /** One user, by id. The detail page reuses this so the derived phone is
    *  worked out in exactly one place rather than twice, differently. */
   id?: string;
+  skip?: number;
   take?: number;
+  sort?: string;
+  dir?: "asc" | "desc";
 } = {}): Promise<AdminUserRow[]> {
   await connectDb();
 
@@ -78,7 +84,10 @@ export async function listUsers({
     .select(
       "name email role emailVerifiedAt googleId passwordHash addresses createdAt deletedAt",
     )
-    .sort({ createdAt: -1 })
+    // `_id` as a tiebreak, so two accounts created in the same second
+    // do not swap places between page one and page two.
+    .sort({ [sort]: dir === "asc" ? 1 : -1, _id: -1 })
+    .skip(skip)
     .limit(take)
     .lean();
 
@@ -243,7 +252,21 @@ export async function getUserDetail(
   };
 }
 
-export async function countUsers(): Promise<number> {
+export async function countUsers(
+  filter: { query?: string; role?: Role } = {},
+): Promise<number> {
   await connectDb();
-  return User.countDocuments({ deletedAt: null });
+
+  const where: Record<string, any> = {};
+  if (filter.role) where.role = filter.role;
+  if (filter.query?.trim()) {
+    const needle = new RegExp(escapeRegex(filter.query.trim()), "i");
+    where.$or = [
+      { name: needle },
+      { email: needle },
+      { "addresses.phone": needle },
+    ];
+  }
+
+  return User.countDocuments(where);
 }
