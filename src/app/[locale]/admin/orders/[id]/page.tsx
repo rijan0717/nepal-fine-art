@@ -136,7 +136,7 @@ export default async function AdminOrderPage({
               paymentId={payment.id}
               method={payment.method}
               status={payment.status}
-              amountLabel={`Rs ${payment.amountNpr.toLocaleString("en-IN")}`}
+              amountLabel={`NPR ${payment.amountNpr.toLocaleString("en-IN")}`}
               receiptKey={payment.receiptKey}
               verifiedAt={
                 payment.verifiedAt
