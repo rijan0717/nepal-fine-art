@@ -136,6 +136,16 @@ const inquirySchema = new Schema(
     deadline: Date,
     referenceUrls: [String],
 
+    /**
+     * Reference photographs attached to a commission brief.
+     *
+     * STORAGE KEYS, not URLs. A reference is usually a photograph of the
+     * client's own wall, their child, or a family heirloom; it goes to
+     * private storage like a payment receipt, and the only way to see one
+     * is an admin-guarded route. There is no URL that reaches it.
+     */
+    referenceKeys: [String],
+
     offerNpr: Number,
     quoteNpr: Number,
   },
