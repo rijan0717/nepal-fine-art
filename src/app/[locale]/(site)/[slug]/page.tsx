@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
 import { routing, type Locale } from "@/i18n/routing";
 import { getPublishedPage } from "@/lib/cms/queries";
-import { ContentBody, ContentGallery } from "@/components/cms/content-body";
+import { ContentBody } from "@/components/cms/content-body";
+import { ContentCarousel } from "@/components/cms/content-carousel";
 import { absoluteUrl, localePath } from "@/lib/seo/urls";
 import { isReservedSlug } from "@/lib/cms/slug";
 
@@ -66,22 +66,25 @@ export default async function CmsPage({ params }: Props) {
     <article className="container-reading py-16">
       <h1 className="text-4xl text-ink mb-10">{page.title}</h1>
 
-      {page.featuredImage && (
-        <div className="relative aspect-[3/2] bg-paper-deep mb-10">
-          <Image
-            src={page.featuredImage}
-            alt=""
-            fill
-            sizes="(min-width: 768px) 768px, 100vw"
-            priority
-            className="object-cover"
-          />
-        </div>
-      )}
+      {/*
+        One slideshow, starting with the featured image.
+
+        The extra images used to sit in a grid BELOW the body, which
+        put them after the words they illustrate and made them read as
+        leftovers. Here they are where a reader meets them: with the
+        picture at the top, one swipe away.
+      */}
+      <ContentCarousel
+        images={[
+          ...(page.featuredImage
+            ? [{ url: page.featuredImage, alt: "" }]
+            : []),
+          ...page.gallery,
+        ]}
+        label={page.title}
+      />
 
       <ContentBody html={page.body} />
-
-      <ContentGallery images={page.gallery} />
     </article>
   );
 }
