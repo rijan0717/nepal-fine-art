@@ -34,6 +34,16 @@ const SOURCES = {
   dark: "/brand/logo.svg",
   /** Cream on transparent — for ink, photography, anything dark. */
   light: "/brand/logo-light.svg",
+  /**
+   * The artwork alone: temple and statue, with the wordmark cropped off.
+   *
+   * For the places the mark is used large and faint — the hero watermark
+   * — where the lettering is unreadable anyway and only muddies the
+   * headline sitting over it. Generated from logo.svg by measuring the
+   * remaining paths, not by guessing a viewBox; see the note in
+   * public/brand/README.md.
+   */
+  emblem: "/brand/logo-emblem.svg",
 } as const;
 
 export type BrandMarkVariant = keyof typeof SOURCES;
@@ -42,6 +52,7 @@ export type BrandMarkVariant = keyof typeof SOURCES;
 const AVAILABLE: Record<BrandMarkVariant, boolean> = {
   dark: existsSync(join(process.cwd(), "public", SOURCES.dark)),
   light: existsSync(join(process.cwd(), "public", SOURCES.light)),
+  emblem: existsSync(join(process.cwd(), "public", SOURCES.emblem)),
 };
 
 export function BrandMark({
@@ -66,6 +77,10 @@ export function BrandMark({
       ? "dark"
       : null;
 
+  // The emblem is wider than it is tall; the full mark is square. Using
+  // one set of dimensions for both would letterbox one of them.
+  const ratio = chosen === "emblem" ? 564 / 892 : 1;
+
   if (!chosen) return null;
 
   return (
@@ -73,7 +88,7 @@ export function BrandMark({
       src={SOURCES[chosen]}
       alt={alt}
       width={size}
-      height={size}
+      height={Math.round(size * ratio)}
       priority={priority}
       // `h-auto` because the mark is square and callers size it by
       // width: Next warns when CSS changes one dimension and not the

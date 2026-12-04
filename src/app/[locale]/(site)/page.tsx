@@ -151,7 +151,8 @@ export default async function HomePage({
               height, which is what it was overflowing — the roundel ran
               under the carousel and came out cropped at both ends.
             */
-            className="max-h-full w-[clamp(11rem,30vw,24rem)] object-contain"
+            variant="emblem"
+            className="max-h-full w-[clamp(16rem,46vw,38rem)] object-contain"
           />
         }
       />

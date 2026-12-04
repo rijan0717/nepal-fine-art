@@ -233,13 +233,16 @@ export function HeroShowcase({
           clicks on the one button in the hero is a bug nobody attributes
           to the watermark.
 
-          The opacity is low enough that the headline keeps its contrast
-          ratio against paper — the mark is a texture here, not an image.
+          The opacity is the most it can be while the headline keeps a
+          comfortable contrast ratio against paper. Ink on paper is about
+          15:1 here, so a mark at this strength costs perhaps a point of
+          it under the darkest part of the temple — still far above the
+          4.5:1 that large text needs, and the headline is large.
         */}
         {mark && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-[0.07]"
+            className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-[0.16]"
           >
             {mark}
           </div>

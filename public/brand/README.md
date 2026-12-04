@@ -8,6 +8,7 @@ for.
 |---|---|
 | `logo.svg` | `components/layout/brand-mark.tsx` — the header, the footer, the auth pages and the hero watermark. Navy on transparent, for paper and any light surface. |
 | `logo-light.svg` | The same mark in cream, for a dark surface. `<BrandMark variant="light" />`. A transparent mark on the wrong background does not look wrong so much as vanish. |
+| `logo-emblem.svg` | The artwork alone — temple and statue, wordmark cropped off — for the hero watermark, where the lettering is unreadable at that opacity and only muddies the headline over it. **Generated**, not drawn: it is `logo.svg` with the `lettering` group removed and the viewBox set to the measured bounding box of what remains. Regenerate it if `logo.svg` changes. |
 | `android-chrome-192x192.png`, `android-chrome-512x512.png` | `src/app/manifest.ts` — the Android home screen. The 512 is also declared `maskable`, so a launcher can crop it to its own shape without clipping the mark. |
 
 ## Icons live in `src/app/`, not here
