@@ -12,6 +12,19 @@ export const localeNames: Record<Locale, string> = {
   ne: "नेपाली",
 };
 
+/**
+ * Two-letter codes, for where the full names do not fit.
+ *
+ * The header switcher used "English / नेपाली", which is 13 characters and
+ * two scripts in a corner that already holds a cart, an account menu and
+ * a call to action. The full names are still what gets announced and what
+ * appears anywhere there is room — see `localeNames`.
+ */
+export const localeShortNames: Record<Locale, string> = {
+  en: "EN",
+  ne: "ने",
+};
+
 /** BCP 47 tags for the `lang` attribute, hreflang and Open Graph. */
 export const localeTags: Record<Locale, string> = {
   en: "en",

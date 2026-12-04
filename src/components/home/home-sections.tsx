@@ -111,9 +111,11 @@ export async function CategoryRailSection({
         <CategoryRail
           items={items}
           labels={{
-            previous: ne ? "अघिल्लो" : "Previous",
-            next: ne ? "अर्को" : "Next",
+            // Nepali does not inflect the noun for number here; English
+            // does, and "1 works" is the kind of detail that makes a page
+            // look unfinished.
             works: ne ? "{n} कलाकृति" : "{n} works",
+            work: ne ? "{n} कलाकृति" : "{n} work",
           }}
         />
       </div>

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -29,6 +29,15 @@ import "@/styles/globals.css";
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
 }
+
+/**
+ * The colour the browser paints its own chrome with — Android's status
+ * bar, Safari's toolbar on iOS. Taken from the mark's navy, so the frame
+ * around the page matches the roundel rather than defaulting to white.
+ */
+export const viewport: Viewport = {
+  themeColor: "#1E2557",
+};
 
 export async function generateMetadata({
   params,

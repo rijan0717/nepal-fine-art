@@ -1,4 +1,5 @@
 import "server-only";
+import { cacheLife } from "next/cache";
 import {
   connectDb,
   Artwork,
@@ -92,7 +93,23 @@ export function isWindow(value: unknown): value is Window {
   return (WINDOWS as readonly number[]).includes(Number(value));
 }
 
+/**
+ * Cached for a minute.
+ *
+ * This runs twenty-odd queries — counts, two aggregations over payments,
+ * a group over order lines — and it is the first thing anybody sees after
+ * signing in. Nothing on it is per-user, so one person's render can serve
+ * the next; and a gallery's revenue figure does not need to be accurate
+ * to the second, where a dashboard that takes two seconds to open does
+ * need to be faster.
+ *
+ * Keyed by `days`, so the 7, 30 and 90-day views are cached separately
+ * rather than the last one clobbering the others.
+ */
 export async function getDashboard(days: Window = 30): Promise<DashboardData> {
+  "use cache";
+  cacheLife("minutes");
+
   await connectDb();
 
   // Computed once and passed into every query, so every figure on the page

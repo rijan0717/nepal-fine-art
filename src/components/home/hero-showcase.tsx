@@ -85,7 +85,22 @@ function useReducedMotion(): boolean {
   );
 }
 
-export function HeroShowcase({ artworks }: { artworks: HeroArtwork[] }) {
+export function HeroShowcase({
+  artworks,
+  mark,
+}: {
+  artworks: HeroArtwork[];
+  /**
+   * The emblem, rendered by the server.
+   *
+   * Passed in rather than imported: `BrandMark` checks the filesystem at
+   * module load to decide whether the logo exists, and this component is
+   * a client one. Handing it down as markup keeps that check on the
+   * server where it belongs — and keeps the hero free to stay
+   * interactive.
+   */
+  mark?: React.ReactNode;
+}) {
   const t = useTranslations("hero");
   const locale = useLocale();
   const ne = locale === "ne";
@@ -204,7 +219,35 @@ export function HeroShowcase({ artworks }: { artworks: HeroArtwork[] }) {
       onFocusCapture={() => setPaused(true)}
       onBlurCapture={() => setPaused(false)}
     >
-      <div className="container-page pt-16 lg:pt-20 text-center">
+      <div className="container-page relative pt-16 lg:pt-20 text-center">
+        {/*
+          The emblem, behind the words.
+
+          Decorative in the strictest sense — the gallery's name is in the
+          header, the wordmark is inside the mark itself, and the headline
+          says what this is — so it is hidden from assistive technology and
+          nothing is announced twice.
+
+          `pointer-events-none` matters: at this size it covers the
+          headline and the call to action, and a watermark that swallows
+          clicks on the one button in the hero is a bug nobody attributes
+          to the watermark.
+
+          The opacity is the most it can be while the headline keeps a
+          comfortable contrast ratio against paper. Ink on paper is about
+          15:1 here, so a mark at this strength costs perhaps a point of
+          it under the darkest part of the temple — still far above the
+          4.5:1 that large text needs, and the headline is large.
+        */}
+        {mark && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-[0.16]"
+          >
+            {mark}
+          </div>
+        )}
+
         <h1 className="text-4xl md:text-5xl lg:text-6xl leading-tight text-ink max-w-3xl mx-auto">
           {t("headline")}
         </h1>

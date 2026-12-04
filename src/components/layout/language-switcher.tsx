@@ -3,7 +3,13 @@
 import { useParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname, useRouter } from "@/i18n/navigation";
-import { locales, localeNames, localeTags, type Locale } from "@/i18n/routing";
+import {
+  locales,
+  localeNames,
+  localeShortNames,
+  localeTags,
+  type Locale,
+} from "@/i18n/routing";
 
 /**
  * Switches language while staying on the equivalent page.
@@ -50,6 +56,7 @@ export function SiteLanguageSwitcher() {
                 lang={localeTags[locale]}
                 onClick={() => switchTo(locale)}
                 aria-current={isCurrent ? "true" : undefined}
+                title={localeNames[locale]}
                 aria-label={
                   isCurrent
                     ? t("current", { language: localeNames[locale] })
@@ -61,7 +68,13 @@ export function SiteLanguageSwitcher() {
                     : "text-sm text-ink-faint hover:text-ink transition-colors pb-0.5 border-b border-transparent"
                 }
               >
-                {localeNames[locale]}
+                {/*
+                  The code, with the full name carried by the
+                  `aria-label` above and the `title` below — so the
+                  header stays short while nothing is lost to anybody
+                  reading the page aloud or hovering for a moment.
+                */}
+                {localeShortNames[locale]}
               </button>
             </li>
           );

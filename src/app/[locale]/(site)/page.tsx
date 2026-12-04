@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { routing, type Locale } from "@/i18n/routing";
 import {
+  countsByTaxonomy,
   listCategories,
   listFeatured,
   listHeroArtworks,
@@ -24,6 +25,7 @@ import {
   ShippingAndFraming,
 } from "@/components/home/home-sections";
 import { HeroShowcase } from "@/components/home/hero-showcase";
+import { BrandMark } from "@/components/layout/brand-mark";
 import { ArtworkCard } from "@/components/gallery/artwork-card";
 import { ContactForm } from "@/components/forms/contact-form";
 
@@ -43,7 +45,7 @@ export default async function HomePage({
   const common = await getTranslations("common");
   const contact = await getTranslations("contact");
 
-  const [featured, themes, heroWorks, posts, categories, places] =
+  const [featured, themes, heroWorks, posts, categories, places, counts] =
     await Promise.all([
       listFeatured(8),
       listThemesWithCovers(),
@@ -51,6 +53,7 @@ export default async function HomePage({
       listPublishedPosts(),
       listCategories(),
       listPlaces(),
+      countsByTaxonomy(),
     ]);
 
   /**
@@ -76,7 +79,7 @@ export default async function HomePage({
           pathname: "/artworks",
           query: { theme: slugFor(theme, l) },
         }),
-        count: 0,
+        count: counts.themes[theme.id] ?? 0,
         image: theme.cover ?? covers[i % Math.max(covers.length, 1)] ?? null,
       };
     }),
@@ -89,7 +92,7 @@ export default async function HomePage({
           pathname: "/artworks",
           query: { category: slugFor(category, l) },
         }),
-        count: 0,
+        count: counts.categories[category.id] ?? 0,
         image: covers[(themes.length + i) % Math.max(covers.length, 1)] ?? null,
       };
     }),
@@ -133,7 +136,26 @@ export default async function HomePage({
         the site never looks broken while the images are being made.
       */}
       {heroWorks.length > 0 ? (
-        <HeroShowcase artworks={heroWorks} />
+        <HeroShowcase
+        artworks={heroWorks}
+        mark={
+          <BrandMark
+            size={720}
+            /*
+              Sized to the band it sits in, not to the viewport.
+
+              `clamp` scales it with the width between a floor and a
+              ceiling, so it never shrinks to a smudge on a phone or
+              grows past the headline on a wide monitor; `max-h-full`
+              with `object-contain` keeps it inside the hero's own
+              height, which is what it was overflowing — the roundel ran
+              under the carousel and came out cropped at both ends.
+            */
+            variant="emblem"
+            className="max-h-full w-[clamp(16rem,46vw,38rem)] object-contain"
+          />
+        }
+      />
       ) : (
       <section className="container-page pt-20 pb-16">
         <p className="text-xs uppercase tracking-[0.2em] text-ink-faint mb-5">

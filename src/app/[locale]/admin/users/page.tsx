@@ -1,6 +1,12 @@
 import Link from "next/link";
 import { requireRole } from "@/lib/auth/guards";
-import { listUsers } from "@/lib/admin/users";
+import { countUsers, listUsers } from "@/lib/admin/users";
+import { parseListParams } from "@/lib/admin/list-params";
+import {
+  ListToolbar,
+  Pager,
+  SortableHead,
+} from "@/components/admin/list-chrome";
 import { ROLES } from "@/lib/db/models/people";
 import type { Role } from "@/lib/auth/session";
 
@@ -27,65 +33,83 @@ const PHONE_SOURCE: Record<string, string> = {
 export default async function AdminUsersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; role?: string }>;
+  searchParams: Promise<Record<string, string | undefined>>;
 }) {
   await requireRole("ADMIN");
 
-  const { q, role } = await searchParams;
+  const search = await searchParams;
+  const { role } = search;
+  const params = parseListParams(search, {
+    sortKeys: ["createdAt", "name", "email", "role"],
+    defaultSort: "createdAt",
+  });
+
   const roleFilter = (ROLES as readonly string[]).includes(role ?? "")
     ? (role as Role)
     : undefined;
 
-  const users = await listUsers({ query: q, role: roleFilter });
+  const [users, total] = await Promise.all([
+    listUsers({
+      query: params.q,
+      role: roleFilter,
+      skip: params.skip,
+      take: params.take,
+      sort: params.sort,
+      dir: params.dir,
+    }),
+    countUsers({ query: params.q, role: roleFilter }),
+  ]);
 
   return (
     <div>
       <h1 className="text-3xl text-ink mb-1">Users</h1>
       <p className="text-sm text-ink-muted mb-6">
-        {users.length} shown. Phone numbers are taken from a saved address or
-        a past order — the gallery does not hold a verified number per
+        {total} total. Phone numbers are taken from a saved address or a
+        past order — the gallery does not hold a verified number per
         account.
       </p>
 
-      {/* A GET form, so a search is a URL someone can keep or share with a
-          colleague rather than a state that disappears on reload. */}
-      <form className="flex flex-wrap gap-3 mb-8">
-        <input
-          type="search"
-          name="q"
-          defaultValue={q ?? ""}
-          placeholder="Name, email or phone"
-          aria-label="Search users"
-          className="border border-line bg-paper px-3 py-2 text-sm text-ink w-64"
-        />
-        <select
-          name="role"
-          defaultValue={roleFilter ?? ""}
-          aria-label="Filter by role"
-          className="border border-line bg-paper px-3 py-2 text-sm text-ink"
+      {/* Role as links rather than a select inside the search form: the
+          two shared a submission, so changing the role meant pressing
+          Search, and searching silently cleared the role. */}
+      <nav
+        aria-label="Role"
+        className="mb-4 flex flex-wrap gap-x-4 gap-y-2 text-sm"
+      >
+        <Link
+          href="/admin/users"
+          aria-current={!roleFilter ? "page" : undefined}
+          className={
+            !roleFilter
+              ? "text-ink border-b-2 border-ink pb-1"
+              : "text-ink-muted hover:text-ink transition-colors pb-1"
+          }
         >
-          <option value="">Every role</option>
-          {ROLES.map((value) => (
-            <option key={value} value={value}>
-              {value}
-            </option>
-          ))}
-        </select>
-        <button
-          type="submit"
-          className="bg-ink text-paper px-5 py-2 text-sm hover:bg-deep transition-colors"
-        >
-          Search
-        </button>
-        {(q || roleFilter) && (
+          Everyone
+        </Link>
+        {ROLES.map((value) => (
           <Link
-            href="/admin/users"
-            className="px-3 py-2 text-sm text-ink-muted hover:text-ink transition-colors"
+            key={value}
+            href={"/admin/users?role=" + value}
+            aria-current={roleFilter === value ? "page" : undefined}
+            className={
+              roleFilter === value
+                ? "text-ink border-b-2 border-ink pb-1"
+                : "text-ink-muted hover:text-ink transition-colors pb-1"
+            }
           >
-            Clear
+            {value === "CUSTOMER" ? "Customers" : value}
           </Link>
-        )}
-      </form>
+        ))}
+      </nav>
+
+      <ListToolbar
+        params={params}
+        placeholder="Name, email or phone"
+        hidden={{ role }}
+        exportHref="/api/admin/export?type=customers"
+      />
+
 
       {users.length === 0 ? (
         <div className="border border-line bg-paper p-10 text-center">
@@ -96,12 +120,36 @@ export default async function AdminUsersPage({
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-line text-left">
-                <th className="px-4 py-3 font-medium text-ink-muted">Name</th>
-                <th className="px-4 py-3 font-medium text-ink-muted">Email</th>
+                <SortableHead
+                  label="Name"
+                  field="name"
+                  params={params}
+                  basePath="/admin/users"
+                  search={search}
+                />
+                <SortableHead
+                  label="Email"
+                  field="email"
+                  params={params}
+                  basePath="/admin/users"
+                  search={search}
+                />
                 <th className="px-4 py-3 font-medium text-ink-muted">Phone</th>
-                <th className="px-4 py-3 font-medium text-ink-muted">Role</th>
+                <SortableHead
+                  label="Role"
+                  field="role"
+                  params={params}
+                  basePath="/admin/users"
+                  search={search}
+                />
                 <th className="px-4 py-3 font-medium text-ink-muted">Orders</th>
-                <th className="px-4 py-3 font-medium text-ink-muted">Joined</th>
+                <SortableHead
+                  label="Joined"
+                  field="createdAt"
+                  params={params}
+                  basePath="/admin/users"
+                  search={search}
+                />
               </tr>
             </thead>
             <tbody>
@@ -172,6 +220,15 @@ export default async function AdminUsersPage({
             </tbody>
           </table>
         </div>
+      )}
+
+      {users.length > 0 && (
+        <Pager
+          params={params}
+          total={total}
+          basePath="/admin/users"
+          search={search}
+        />
       )}
     </div>
   );
