@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import type { PublicPost } from "@/lib/cms/queries";
+import { CategoryRail, type RailItem } from "./category-rail";
 
 /**
  * The sections between the work and the contact form.
@@ -77,46 +78,44 @@ export async function ArtistIntro({ locale }: { locale: Locale }) {
   );
 }
 
-/** What a buyer actually gets, and why the certificate is worth
- *  something. Three steps, because the scheme only works if people
- *  understand they can check it themselves. */
-export async function CertificateExplainer() {
+/**
+ * Browse by category, as a rail of pictures.
+ *
+ * This replaced a three-step explainer about certificates of
+ * authenticity. That text answered a real question, but it answered it
+ * with three paragraphs in the middle of a gallery — and the question
+ * only occurs to somebody who is already close to buying. It still lives
+ * on /verify and on the artwork pages, where it is being asked.
+ *
+ * What goes here instead is the thing a visitor actually wants at this
+ * point in the page: more ways in. Categories carry their own cover
+ * photograph, so this is a row of paintings rather than a row of words.
+ */
+export async function CategoryRailSection({
+  locale,
+  items,
+}: {
+  locale: Locale;
+  items: RailItem[];
+}) {
   const t = await getTranslations("homeSections");
+  const ne = locale === "ne";
 
-  const steps = [
-    { title: t("certStep1Title"), body: t("certStep1Body") },
-    { title: t("certStep2Title"), body: t("certStep2Body") },
-    { title: t("certStep3Title"), body: t("certStep3Body") },
-  ];
+  if (items.length === 0) return null;
 
   return (
     <section className="bg-paper-sunk border-y border-line rise">
       <div className="container-page section">
-        <SectionHead title={t("certTitle")} lead={t("certLead")} />
+        <SectionHead title={t("railTitle")} lead={t("railLead")} />
 
-        <ol className="grid gap-8 sm:grid-cols-3">
-          {steps.map((step, i) => (
-            <li key={step.title}>
-              <span
-                aria-hidden="true"
-                className="block text-xs tabular-nums text-accent-ink mb-3"
-              >
-                {String(i + 1).padStart(2, "0")}
-              </span>
-              <h3 className="text-lg text-ink mb-2">{step.title}</h3>
-              <p className="text-sm text-ink-muted">{step.body}</p>
-            </li>
-          ))}
-        </ol>
-
-        <p className="mt-10">
-          <Link
-            href="/verify"
-            className="inline-block border border-line bg-paper px-6 py-3 text-sm text-ink hover:border-ink transition-colors"
-          >
-            {t("certCta")}
-          </Link>
-        </p>
+        <CategoryRail
+          items={items}
+          labels={{
+            previous: ne ? "अघिल्लो" : "Previous",
+            next: ne ? "अर्को" : "Next",
+            works: ne ? "{n} कलाकृति" : "{n} works",
+          }}
+        />
       </div>
     </section>
   );

@@ -4,15 +4,20 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { routing, type Locale } from "@/i18n/routing";
 import {
+  listCategories,
   listFeatured,
   listHeroArtworks,
   listThemesWithCovers,
 } from "@/lib/artworks/queries";
+import { listPlaces } from "@/lib/places/queries";
+import { localise, slugFor } from "@/lib/content/localise";
+import { localePath } from "@/lib/seo/urls";
+import type { RailItem } from "@/components/home/category-rail";
 import { listPublishedPosts } from "@/lib/cms/queries";
 import { ThemeCard } from "@/components/gallery/theme-card";
 import {
   ArtistIntro,
-  CertificateExplainer,
+  CategoryRailSection,
   JournalPreview,
   MapPreview,
   PressStrip,
@@ -31,17 +36,80 @@ export default async function HomePage({
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
 
+  const l = locale as Locale;
+
   const t = await getTranslations("site");
   const nav = await getTranslations("nav");
   const common = await getTranslations("common");
   const contact = await getTranslations("contact");
 
-  const [featured, themes, heroWorks, posts] = await Promise.all([
-    listFeatured(8),
-    listThemesWithCovers(),
-    listHeroArtworks(7),
-    listPublishedPosts(),
-  ]);
+  const [featured, themes, heroWorks, posts, categories, places] =
+    await Promise.all([
+      listFeatured(8),
+      listThemesWithCovers(),
+      listHeroArtworks(7),
+      listPublishedPosts(),
+      listCategories(),
+      listPlaces(),
+    ]);
+
+  /**
+   * The browse rail.
+   *
+   * Themes first, then categories, then places — the order a visitor
+   * thinks in: what it is of, what kind of thing it is, where it came
+   * from. Themes bring their own cover photograph; categories and places
+   * borrow one from a theme so the row is pictures the whole way along
+   * rather than pictures and then blanks.
+   */
+  const covers = themes
+    .map((theme) => theme.cover)
+    .filter((cover): cover is NonNullable<typeof cover> => Boolean(cover));
+
+  const railItems: RailItem[] = [
+    ...themes.map((theme, i) => {
+      const name = localise(theme, "name", l);
+      return {
+        label: name.value,
+        lang: name.lang,
+        href: localePath(l, {
+          pathname: "/artworks",
+          query: { theme: slugFor(theme, l) },
+        }),
+        count: 0,
+        image: theme.cover ?? covers[i % Math.max(covers.length, 1)] ?? null,
+      };
+    }),
+    ...categories.map((category, i) => {
+      const name = localise(category, "name", l);
+      return {
+        label: name.value,
+        lang: name.lang,
+        href: localePath(l, {
+          pathname: "/artworks",
+          query: { category: slugFor(category, l) },
+        }),
+        count: 0,
+        image: covers[(themes.length + i) % Math.max(covers.length, 1)] ?? null,
+      };
+    }),
+    ...places.map((place) => {
+      const name = localise(place, "name", l);
+      return {
+        label: name.value,
+        lang: name.lang,
+        href: localePath(l, {
+          pathname: "/places/[slug]",
+          params: { slug: slugFor(place, l) },
+        }),
+        // Places are the one kind that knows its own total.
+        count: place.artworkCount,
+        image: place.coverImageUrl
+          ? { url: place.coverImageUrl, blurDataUrl: null, focalX: 0.5, focalY: 0.5 }
+          : (covers[place.nameEn.length % Math.max(covers.length, 1)] ?? null),
+      };
+    }),
+  ];
 
   /**
    * Press quotations.
@@ -114,7 +182,7 @@ export default async function HomePage({
 
       <ArtistIntro locale={locale as Locale} />
 
-      <CertificateExplainer />
+      <CategoryRailSection locale={l} items={railItems} />
 
       {themes.length > 0 && (
         <section className="container-page section rise">

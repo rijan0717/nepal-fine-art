@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { ProtectedImage } from "@/components/gallery/protected-image";
+import { ArtworkViewer } from "@/components/gallery/artwork-viewer";
+import { Disclosure } from "@/components/ui/disclosure";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -151,43 +152,27 @@ export default async function ArtworkPage({ params }: Props) {
         </nav>
 
         <div className="grid gap-12 lg:grid-cols-[1.4fr_1fr]">
-          {/* Images */}
-          <div className="space-y-4">
-            {artwork.images.length > 0 ? (
-              artwork.images.map((image: ArtworkImage, i: number) => {
-                const alt = localise(image, "alt", l).value;
-                return (
-                  <div
-                    key={image.id}
-                    data-artwork-figure
-                    className="relative bg-paper-deep"
-                    style={{
-                      aspectRatio:
-                        image.width && image.height
-                          ? `${image.width} / ${image.height}`
-                          : "4 / 5",
-                    }}
-                  >
-                    {/* The full-size view, so this is the one that dims
-                        when the tab loses focus. */}
-                    <ProtectedImage
-                      src={image.url}
-                      alt={alt || title.value}
-                      fill
-                      sizes="(min-width: 1024px) 60vw, 100vw"
-                      placeholder={image.blurDataUrl ? "blur" : "empty"}
-                      blurDataURL={image.blurDataUrl ?? undefined}
-                      priority={i === 0}
-                      dimWhenUnfocused
-                      className="object-contain"
-                    />
-                  </div>
-                );
-              })
-            ) : (
-              <div className="aspect-[4/5] bg-paper-deep" aria-hidden="true" />
-            )}
-          </div>
+          {/* Images. One large view with a rail of thumbnails: stacking
+              every photograph vertically pushed the price and the buy
+              button a screen and a half down on any piece with four. */}
+          <ArtworkViewer
+            title={title.value}
+            images={artwork.images.map((image: ArtworkImage) => ({
+              id: String(image.id),
+              url: image.url,
+              thumbUrl: image.thumbUrl ?? null,
+              alt: localise(image, "alt", l).value,
+              blurDataUrl: image.blurDataUrl ?? null,
+              width: image.width ?? null,
+              height: image.height ?? null,
+              focalX: image.focalX,
+              focalY: image.focalY,
+            }))}
+            labels={{
+              gallery: l === "ne" ? "यस कलाकृतिका तस्बिरहरू" : "Views of this work",
+              view: l === "ne" ? "तस्बिर" : "View",
+            }}
+          />
 
           {/* Details */}
           <div className="lg:sticky lg:top-8 lg:self-start">
@@ -203,20 +188,6 @@ export default async function ArtworkPage({ params }: Props) {
             <p className="text-ink-muted mb-8">
               {localise(artwork.artist, "name", l).value}
             </p>
-
-            {specs.length > 0 && (
-              <dl className="border-t border-line mb-8">
-                {specs.map(([label, value]) => (
-                  <div
-                    key={label}
-                    className="flex justify-between gap-4 border-b border-line py-2.5 text-sm"
-                  >
-                    <dt className="text-ink-faint">{label}</dt>
-                    <dd className="text-ink text-right">{value}</dd>
-                  </div>
-                ))}
-              </dl>
-            )}
 
             <div className="mb-8">
               <p className="text-2xl text-ink tabular-nums">
@@ -265,33 +236,98 @@ export default async function ArtworkPage({ params }: Props) {
               </Suspense>
             </div>
 
-            <p className="mt-6 text-xs text-ink-faint">{t("certificate")}</p>
+            {/*
+              Everything below the buy button, collapsed.
+
+              Native <details>, so it opens with no JavaScript and is
+              announced correctly — see components/ui/disclosure.tsx. The
+              specifications start open because they are what a buyer
+              checks first; the rest is there when it is wanted and out of
+              the way when it is not.
+            */}
+            <div className="mt-10 border-t border-line">
+              {specs.length > 0 && (
+                <Disclosure title={t("medium")} defaultOpen>
+                  <dl>
+                    {specs.map(([label, value]) => (
+                      <div
+                        key={label}
+                        className="flex justify-between gap-4 border-b border-line py-2.5 last:border-0"
+                      >
+                        <dt className="text-ink-faint">{label}</dt>
+                        <dd className="text-ink text-right">{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </Disclosure>
+              )}
+
+              {story.value && (
+                <Disclosure title={t("story")}>
+                  <p lang={story.lang} className="whitespace-pre-line">
+                    {story.value}
+                  </p>
+
+                  {/*
+                    Only when a Nepali reader is being shown English, which
+                    is what `isFallback` means. On the English page there is
+                    nothing to suggest, and on a translated Nepali page the
+                    invitation would read as a complaint about work already
+                    done.
+                  */}
+                  {story.isFallback && (
+                    <SuggestNepali
+                      kind="artwork"
+                      entityId={artwork.id}
+                      field="story"
+                      sourceText={story.value}
+                    />
+                  )}
+                </Disclosure>
+              )}
+
+              <Disclosure title={t("certificate")}>
+                <p>
+                  {l === "ne"
+                    ? "हरेक मौलिक कलाकृतिसँगै मौलिकताको प्रमाणपत्र पठाइन्छ, जसको कोड यही वेबसाइटमा जाँच्न सकिन्छ।"
+                    : "Every original ships with a certificate of authenticity carrying a code you can check on this site at any time."}
+                </p>
+                <p className="mt-3">
+                  <Link
+                    href="/verify"
+                    className="underline underline-offset-4 hover:text-ink transition-colors"
+                  >
+                    {l === "ne" ? "प्रमाणपत्र जाँच्नुहोस्" : "Verify a certificate"}
+                  </Link>
+                </p>
+              </Disclosure>
+
+              <Disclosure
+                title={l === "ne" ? "ढुवानी र फिर्ता" : "Delivery and returns"}
+              >
+                <p>
+                  {l === "ne"
+                    ? "भुक्तानी पुष्टि भएको दुई कार्य दिनभित्र प्याक गरिन्छ। नबिग्रिएको कलाकृति १४ दिनभित्र फिर्ता गर्न सकिन्छ।"
+                    : "Packed within two working days of payment being confirmed, wrapped in acid-free tissue and boxed. An undamaged work may be returned within 14 days of delivery."}
+                </p>
+                <p className="mt-3 flex flex-wrap gap-x-5">
+                  <Link
+                    href={{ pathname: "/policies/[slug]", params: { slug: "delivery" } }}
+                    className="underline underline-offset-4 hover:text-ink transition-colors"
+                  >
+                    {l === "ne" ? "डेलिभरी नीति" : "Delivery policy"}
+                  </Link>
+                  <Link
+                    href={{ pathname: "/policies/[slug]", params: { slug: "returns" } }}
+                    className="underline underline-offset-4 hover:text-ink transition-colors"
+                  >
+                    {l === "ne" ? "फिर्ता नीति" : "Returns policy"}
+                  </Link>
+                </p>
+              </Disclosure>
+            </div>
           </div>
         </div>
-
-        {story.value && (
-          <section className="mt-20 max-w-2xl">
-            <h2 className="text-2xl text-ink mb-4">{t("story")}</h2>
-            <p lang={story.lang} className="text-ink-muted leading-relaxed">
-              {story.value}
-            </p>
-
-            {/*
-              Only when a Nepali reader is being shown English, which is
-              what `isFallback` means. On the English page there is nothing
-              to suggest, and on a translated Nepali page the invitation
-              would read as a complaint about work already done.
-            */}
-            {story.isFallback && (
-              <SuggestNepali
-                kind="artwork"
-                entityId={artwork.id}
-                field="story"
-                sourceText={story.value}
-              />
-            )}
-          </section>
-        )}
 
         {related.length > 0 && (
           <section className="mt-20 pt-12 border-t border-line">
