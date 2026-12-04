@@ -53,10 +53,16 @@
   --color-sold: #8a8279;
   --color-danger: #b3261e;
 
-  /* Latin type families. These live in @theme so that `font-display` and
-     `font-body` exist as utility classes. */
-  --font-display: var(--font-display-latin), Georgia, serif;
-  --font-body: var(--font-body-latin), system-ui, sans-serif;
+  /* Type families. These live in @theme so that `font-display` and
+     `font-body` exist as utility classes.
+
+     One family now does both jobs — see src/styles/fonts.ts for what that
+     trades away — so the display and body variables resolve to the same
+     face. They stay separate names on purpose: splitting the families
+     again should be a change to fonts.ts and these two lines, not to
+     every stylesheet that names one of them. */
+  --font-display: var(--font-display-latin), system-ui, sans-serif;
+  --font-body: var(--font-display-latin), system-ui, sans-serif;
 
   /* Type scale — a 1.25 ratio, held deliberately short. A gallery needs few
      sizes, used consistently. */
@@ -138,8 +144,8 @@
   --leading-display: 1.1;
   --leading-body: 1.6;
 
-  --font-display-ne: var(--font-display-devanagari), var(--font-display-latin), serif;
-  --font-body-ne: var(--font-body-devanagari), var(--font-body-latin), sans-serif;
+  --font-display-ne: var(--font-body-devanagari), var(--font-display-latin), sans-serif;
+  --font-body-ne: var(--font-body-devanagari), var(--font-display-latin), sans-serif;
 }
 
 /* These rules are deliberately UNLAYERED so they win against Tailwind's
@@ -184,7 +190,7 @@ body {
 }
 
 h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-display-latin), Georgia, serif;
+  font-family: var(--font-display-latin), system-ui, sans-serif;
   line-height: var(--leading-display);
   font-weight: 500;
   text-wrap: balance;
@@ -298,7 +304,7 @@ p {
 .cms-prose h2,
 .cms-prose h3,
 .cms-prose h4 {
-  font-family: var(--font-display-latin), Georgia, serif;
+  font-family: var(--font-display-latin), system-ui, sans-serif;
   font-weight: 500;
   line-height: var(--leading-display, 1.2);
   margin-top: 1.6em;
