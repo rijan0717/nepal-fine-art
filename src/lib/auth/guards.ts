@@ -1,5 +1,7 @@
 import "server-only";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { currentLocale } from "@/i18n/server";
+import { signInPath, type NextKey } from "./redirects";
 import { readSessionUser, type Role, type SessionUser } from "./session";
 
 /**
@@ -54,5 +56,24 @@ export async function requireRole(minimum: Role): Promise<SessionUser> {
 export async function requireUser(): Promise<SessionUser> {
   const user = await readSessionUser();
   if (!user) notFound();
+  return user;
+}
+
+/**
+ * A signed-in customer, or the sign-in page.
+ *
+ * Deliberately NOT `requireUser`, which 404s. The 404 is right for the
+ * admin, where the path should not be confirmed to exist at all; it is wrong
+ * for the account area, which is linked from the header of every page. A
+ * visitor whose session simply lapsed would be told their own account page
+ * does not exist.
+ *
+ * `next` is a key rather than a path — see redirects.ts — so the visitor
+ * comes back to the page they asked for, in the language they asked for it
+ * in, with no way to turn the sign-in page into an open redirect.
+ */
+export async function requireAccount(next: NextKey = "account") {
+  const user = await readSessionUser();
+  if (!user) redirect(signInPath(await currentLocale(), next));
   return user;
 }

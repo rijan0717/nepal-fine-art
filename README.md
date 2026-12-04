@@ -48,6 +48,14 @@ Set these in `.env.local`:
 | `MEDIA_STORAGE` | `local` (default). Where processed images are written. |
 | `MEDIA_WATERMARK` | Optional text drawn into the corner of every derivative. Unset means no watermark. |
 | `MEDIA_PUBLIC_DIR` / `MEDIA_MASTER_DIR` | Override the derivative and master directories. Masters must stay outside the web root. |
+| `NEXT_PUBLIC_GALLERY_PHONE` | Optional. Shown as a "Call" button on the commissions pages. Unset and no button is rendered. |
+| `NEXT_PUBLIC_WHATSAPP_NUMBER` | Optional. Digits only, with country code, e.g. `97798…`. Adds a WhatsApp button with the message pre-written. |
+| `FX_NPR_PER_USD` | Optional. Fixes the USD conversion instead of fetching it. Unset, the rate comes from Nepal Rastra Bank's public API and nothing is shown if that fails. |
+| `TRANSLATE_PROVIDER` | `none` (default), `nllb`, `anthropic` or `google`. Produces DRAFT translations for the admin queue; never publishes them. |
+| `NLLB_ENDPOINT` | Where `scripts/nllb-server.py` is listening, e.g. `http://127.0.0.1:8088`. Free, local, no key, 200 languages. |
+| `NLLB_MODEL` | Optional. Defaults to `facebook/nllb-200-distilled-600M`; use the 1.3B variant if there is a GPU. |
+| `ANTHROPIC_API_KEY` | Required when `TRANSLATE_PROVIDER=anthropic`. Better on art vocabulary, because the glossary goes with the prompt. |
+| `GOOGLE_TRANSLATE_API_KEY` | Required when `TRANSLATE_PROVIDER=google`. |
 | `TRUSTED_PROXY_HOPS` | Optional. How many `x-forwarded-for` entries your own infrastructure appends, so rate limiting counts the right address. Leave unset behind a single reverse proxy. |
 
 For Google sign-in, register `<NEXT_PUBLIC_SITE_URL>/api/auth/google/callback`

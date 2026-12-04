@@ -24,7 +24,7 @@ export default async function ResetPasswordPage({
   const valid = await isResetTokenValid(token);
 
   return (
-    <div className="container-reading max-w-sm py-20">
+    <div>
       <h1 className="text-3xl text-ink mb-2">{t("resetTitle")}</h1>
 
       {valid ? (

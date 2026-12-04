@@ -1,6 +1,7 @@
 import { cacheLife } from "next/cache";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import { BrandMark } from "./brand-mark";
 
 /**
  * The copyright year, cached.
@@ -27,6 +28,7 @@ async function currentYear(): Promise<number> {
 export async function SiteFooter() {
   const nav = await getTranslations("nav");
   const site = await getTranslations("site");
+  const account = await getTranslations("account");
   const year = await currentYear();
 
   const columns = [
@@ -36,6 +38,7 @@ export async function SiteFooter() {
         { href: "/artworks", label: nav("artworks") },
         { href: "/themes", label: nav("themes") },
         { href: "/commissions", label: nav("commissions") },
+        { href: "/places", label: nav("map") },
       ] as const,
     },
     {
@@ -44,6 +47,8 @@ export async function SiteFooter() {
         { href: "/artist", label: nav("artist") },
         { href: "/about", label: nav("about") },
         { href: "/press", label: nav("press") },
+        { href: "/blog", label: nav("journal") },
+        { href: "/glossary", label: nav("glossary") },
       ] as const,
     },
     {
@@ -58,6 +63,10 @@ export async function SiteFooter() {
         // Someone verifying a certificate often has the card and no idea
         // where to start. The footer is on every page.
         { href: "/verify", label: nav("verify") },
+        { href: "/account", label: account("navProfile") },
+        // Required to be reachable from every page: a policy nobody can
+        // find is not a published policy.
+        { href: "/policies", label: nav("policies") },
       ] as const,
     },
   ];
@@ -67,6 +76,7 @@ export async function SiteFooter() {
       <div className="container-page py-14">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
           <div>
+            <BrandMark size={64} className="mb-3" />
             <p className="text-lg text-ink">{site("name")}</p>
             {/* Brand name — Latin in every locale. */}
             <p lang="en" className="text-xs uppercase tracking-wider text-ink-faint mt-1">

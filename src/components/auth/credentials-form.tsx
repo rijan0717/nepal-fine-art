@@ -20,6 +20,7 @@ export function CredentialsForm({
   action,
   googleEnabled = false,
   notice,
+  next,
 }: {
   mode: Mode;
   action: (state: AuthState, formData: FormData) => Promise<AuthState>;
@@ -28,6 +29,10 @@ export function CredentialsForm({
   googleEnabled?: boolean;
   /** A message from a redirect, e.g. a cancelled or failed Google sign-in. */
   notice?: string;
+  /** Where to send the visitor afterwards, as a key from lib/auth/redirects.
+   *  Carried in the form because a server action cannot see the query
+   *  string of the page it was submitted from. */
+  next?: string;
 }) {
   const t = useTranslations("auth");
   const [state, formAction, pending] = useActionState(action, {});
@@ -47,6 +52,7 @@ export function CredentialsForm({
       )}
 
       <form action={formAction} className="space-y-6">
+        {next && <input type="hidden" name="next" value={next} />}
         {isRegister && (
           <Field label={t("name")} htmlFor="name" errors={err("name")}>
             <input

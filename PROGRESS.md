@@ -3,7 +3,8 @@
 What is built, what is not, and what is blocked. Tracked against
 `Proposal v2.0`. Updated as work lands.
 
-**Last updated:** 03/12/2026 (tenth update — hero rebuild, admin panel)
+**Last updated:** 04/12/2026 (eleventh update — account area, policies,
+places and map, glossary, translation workflow, commissions, USD prices)
 
 ---
 
@@ -214,6 +215,128 @@ What is built, what is not, and what is blocked. Tracked against
 - [x] `npm run db:verify:checkout` — proves the order/stock guarantees against
       a live database, including sweep survival
 
+### Customer account area (§5.2)
+- [x] `/account` — profile, preferred language, marketing consent with the
+      date it was given
+- [x] Password change, or first password for an account created through
+      Google; every other session revoked on success
+- [x] "Sign out everywhere", with the live session count beside it
+- [x] `/account/orders` — this account's own orders, newest first
+- [x] `/account/addresses` — full CRUD, one default enforced, validated
+      against the same province/district rules as the checkout
+- [x] `/account/wishlist` — saved work, rendered with the gallery card
+- [x] "Save this work" on every artwork page, suspended so the page stays
+      prerendered
+- [x] Signed-out visitors are REDIRECTED to sign in, not 404'd — the admin's
+      404 is wrong for a page linked in the header
+- [x] `?next=` carries a KEY, not a path, so the sign-in page cannot be
+      turned into an open redirect
+- [x] Signed-in visitors reaching /login or /register now get a panel with
+      the dashboard, their account and sign-out, instead of a silent bounce
+      to the home page
+- [x] Email address is deliberately NOT editable: no verified-email
+      transport exists yet, and changing it unverified is account takeover
+
+### Legal and policy pages
+- [x] Six policies — terms of sale, privacy, delivery, returns, cookies,
+      copyright — at `/policies` and `/policies/<slug>`
+- [x] Content in the repository, not the CMS: a policy change should be a
+      reviewable diff with a date, not an editor's unlogged save
+- [x] One slug in both locales, so a link in an email survives a language
+      switch
+- [x] Each page says plainly that it is a draft awaiting legal review, and
+      the Nepali pages say the terms are published in English
+- [x] Linked from the footer on every page, and in the sitemap
+
+### Places and the map (§6)
+- [x] `/places` grouped by province, reading the province list from
+      `lib/shipping/nepal.ts` rather than a second copy
+- [x] `/places/<slug>` with `Place` + `GeoCoordinates` structured data and
+      the work painted there
+- [x] `/map` — pins plotted from real latitude and longitude
+- [x] No invented outline of Nepal: the border is not drawn, because a
+      border sketched from memory would be confidently wrong. The projection
+      is ready for a licensed GeoJSON whenever there is one
+- [x] Every pin is also a link in a list below, which is the version that
+      works on a keyboard, a screen reader and a small screen
+- [x] Places with no coordinates are listed rather than dropped
+
+### Glossary
+- [x] `/glossary` — 23 terms across painting, materials, iconography,
+      festivals, places and peoples
+- [x] `DefinedTermSet` structured data, each term with its own anchor so an
+      artwork page can link straight to "paubha"
+- [x] Client-side filter that matches romanised, Devanagari and definition
+      text, over HTML that is fully server-rendered
+
+### Translation workflow (§6.4, §7)
+- [x] `/admin/translations` — a queue of what is MISSING, by kind, with
+      reader suggestions counted against each record
+- [x] Side-by-side editor: English as text on the left, Nepali inputs on the
+      right. A translator cannot edit the English source
+- [x] One registry (`lib/translations/registry.ts`) drives the queue, the
+      editor, the suggestion form and the accept action — and is the
+      allowlist that stops a field name from a form reaching a `$set`
+- [x] TRANSLATOR writes and marks TRANSLATED; only EDITOR marks REVIEWED.
+      A re-edited REVIEWED record drops back, because the review approved
+      the text that was there
+- [x] Public "Suggest Nepali" under any text a Nepali reader is shown in
+      English, with honeypot and rate limiting
+- [x] `/admin/suggestions` — accept (applies it) or reject, both audited
+- [x] Machine translation as a DRAFT, pluggable and off by default: NLLB-200
+      locally (free, no key, 200 languages), Claude, or Google. It fills the
+      box; it never ticks the box
+
+### Commissioned work
+- [x] `/commissions` rebuilt: the portfolio first, the brief form second
+- [x] `/commissions/<slug>` — what was asked for, how it was made, how many
+      weeks it took
+- [x] Its own collection, not an Artwork with a flag: a commission has no
+      price, no stock and no reservation, and one forgotten condition would
+      have offered a client's painting for sale
+- [x] Admin CRUD with bilingual side-by-side fields and image upload through
+      the same decode-and-downscale pipeline the catalogue uses
+- [x] Brief form now takes a working title, size, budget, deadline and up to
+      three reference photographs — stored privately, re-encoded to strip
+      the GPS tag off a photograph of someone's living room
+- [x] WhatsApp and call buttons, with the message pre-written, shown only
+      when the gallery has configured the numbers
+
+### Admin users
+- [x] `/admin/users` — accounts with email, phone, role and order count,
+      searchable by name, email or phone
+- [x] Phone numbers are DERIVED (default address → last order → enquiry) and
+      the screen says which, because "their number" and "the number on their
+      last order" are different claims
+- [x] `/admin/users/<id>` — addresses, orders, enquiries, role changes
+- [x] Role changes: never your own, never the last administrator, always
+      audited, and every session of that user revoked so a demotion is not
+      delayed fifteen minutes by a stale access token
+
+### Orders, WooCommerce-style
+- [x] Views along the top with counts: All, Needs attention, Active,
+      Completed, Cancelled & refunded, Trash
+- [x] Trash is a soft delete that hides an order from the working lists and
+      nothing else — it does not cancel, refund or release the artwork, and
+      the trash view says so
+- [x] "Holds" view showing live reservations, which is the nearest honest
+      equivalent of a draft order: an order here exists only once placed
+
+### Prices in USD
+- [x] Prices now read NPR, not Rs
+- [x] Approximate USD beside the rupee price on artwork pages and cards,
+      from Nepal Rastra Bank's published daily rate (the SELL rate, which is
+      what a foreign buyer actually meets)
+- [x] Rounded to the nearest ten or hundred dollars, never to the cent
+- [x] Fetched once per render however many prices are on the page, cached
+      for hours, and shown as nothing at all if the rate cannot be had
+
+### Blog and page images
+- [x] Featured image and the additional images are now one slideshow at the
+      top, rather than a grid dumped below the body
+- [x] No autoplay, inactive slides removed from the tab order, swipe and
+      arrow keys, polite live region
+
 ### SEO (§8)
 - [x] `VisualArtwork` + `Offer` JSON-LD generated from the record
 - [x] `sitemap.xml` with cross-locale alternates
@@ -234,8 +357,10 @@ What is built, what is not, and what is blocked. Tracked against
       provider, not more code
 - [ ] PDF invoice
 - [ ] Magic-link order access (number + email works today)
-- [ ] Cart merge on login (§5.2)
-- [ ] Multi-currency display
+- [ ] Cart merge on login (§5.2) *(the account area now exists; merging
+      the guest cart into it is still to do)*
+- [x] USD display beside the rupee price  *(done — settlement is still NPR
+      only; a second settlement currency is a payment-gateway question)*
 - [ ] Abandoned-cart recovery
 - [ ] Framing configurator
 - [ ] Gift options
@@ -269,16 +394,19 @@ What is built, what is not, and what is blocked. Tracked against
       and re-encoded
 
 ### Content and pages
-- [ ] Journal / culture articles *(the CMS now covers this — needs content)*
-- [ ] Interactive Nepal map and place pages
+- [ ] Journal / culture articles — **the code is done; this needs writing.**
+      The CMS, the `/blog` routes, the footer link and the sitemap entries
+      are all in place. What is missing is articles, which is the gallery's
+      job and not a build task.
+- [x] Interactive Nepal map and place pages  *(done, without a drawn border)*
 - [x] Commissions page and brief form  *(done)*
 - [x] Press kit page  *(done)*
 - [x] About, contact, FAQ with FAQPage structured data  *(done)*
-- [ ] Legal and policy pages
+- [x] Legal and policy pages  *(drafted; needs legal review)*
 
-- [ ] Customer account area (profile, addresses, orders, wishlist)
-- [ ] Glossary
-- [ ] Translation workflow UI and "Suggest Nepali"
+- [x] Customer account area (profile, addresses, orders, wishlist)  *(done)*
+- [x] Glossary  *(done)*
+- [x] Translation workflow UI and "Suggest Nepali"  *(done)*
 
 ### Conversion features (§7 of this file's proposal)
 - [ ] Deep-zoom viewer
@@ -302,6 +430,12 @@ What is built, what is not, and what is blocked. Tracked against
 
 | Issue | Severity | Note |
 |---|---|---|
+| Policy text is not legally reviewed | **High** | The six policies at `/policies` were drafted during the build and have not been seen by a lawyer qualified in Nepal. Each page says so while `draft` is true in `lib/legal/policies.ts`. Clear that flag per policy once reviewed — not to tidy the page. |
+| Policy bodies are English only | Medium | Deliberate. Titles and summaries are bilingual; the terms are not, because a mistranslated refund clause is worse than an untranslated one. The Nepali pages say so. Supply `bodyNe` and the page renders it with no code change. |
+| The map has no outline of Nepal | Low | Pins are plotted from real coordinates inside the country's bounding box, so relative positions are correct, but the border is not drawn — sketching one from memory would be confidently wrong, including along a disputed stretch. Drop in a licensed GeoJSON and the existing projection fits it. |
+| Machine translation is off by default | Low | `TRANSLATE_PROVIDER=none` unless configured. With NLLB-200 running locally it costs nothing and nothing leaves the machine; with Claude or Google it needs a key. Either way the output is a draft for the queue and never published unreviewed. |
+| "Any language" is drafting, not routing | Medium | `lib/translations/languages.ts` can draft into thirteen languages, but the SITE is still built for two: en and ne have routes, message catalogues, romanised slugs and hreflang. Publishing a third locale is a routing and data-model change, not another row in that table. |
+| Commission references are kept indefinitely | Low | A brief's reference photographs go to private storage and are never deleted. They are photographs of people's homes; a retention period belongs in the privacy policy and in a sweep job. |
 | Nepali copy is unreviewed | **High** | All Nepali strings were written during development and have **not** been checked by a Nepali speaker. §6.4 makes artist review a mandatory gate before publishing. |
 | No real photography | Medium | The pipeline works; the gallery still has to supply actual photographs. Cards show plain tones until then. |
 | A Mongoose schema change needs a restart | Low | The model registry is cached on `globalThis` to survive hot reload, and that cache holds the schema. With `strict` on, writes to a newly added field are silently discarded until the dev server restarts — the action succeeds and the value never appears. Documented in the README. |

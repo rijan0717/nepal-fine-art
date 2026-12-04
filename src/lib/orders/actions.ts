@@ -187,3 +187,47 @@ export async function verifyBankTransferAction(
   revalidatePath(`/admin/orders/${payment.order}`);
   return { ok: true };
 }
+
+/**
+ * Move an order to the trash, or bring it back.
+ *
+ * Trash is a VIEW, not a deletion: nothing is removed, the order keeps its
+ * number and its money, and the buyer's own page still works. It takes the
+ * order out of the admin's working lists, which is what a mis-keyed or
+ * duplicate record needs, and nothing else.
+ *
+ * In particular it does NOT cancel the order and does NOT release the
+ * artwork. Cancelling is a status transition with its own rules — the state
+ * machine decides whether it is legal and the reservation is released there.
+ * Letting trash do it quietly would mean an administrator tidying a list
+ * could put a sold painting back on sale without ever being asked.
+ */
+export async function trashOrderAction(
+  orderId: string,
+  trashed: boolean,
+): Promise<void> {
+  const user = await requireRole("ADMIN");
+  if (!/^[a-f0-9]{24}$/i.test(orderId)) return;
+
+  await connectDb();
+
+  const before = await Order.findById(orderId).select("orderNo deletedAt").lean();
+  if (!before) return;
+
+  await Order.updateOne(
+    { _id: orderId },
+    { $set: { deletedAt: trashed ? new Date() : null } },
+  );
+
+  await AuditLog.create({
+    actor: user.id,
+    action: trashed ? "order.trash" : "order.restore",
+    entityType: "Order",
+    entityId: orderId,
+    before: { deletedAt: before.deletedAt ?? null },
+    after: { deletedAt: trashed ? new Date() : null },
+  });
+
+  revalidatePath("/admin/orders");
+  revalidatePath(`/admin/orders/${orderId}`);
+}

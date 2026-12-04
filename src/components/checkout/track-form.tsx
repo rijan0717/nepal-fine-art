@@ -93,7 +93,7 @@ export function TrackForm() {
             />
             <Pair
               label={t("total")}
-              value={`Rs ${result.totalNpr.toLocaleString(
+              value={`NPR ${result.totalNpr.toLocaleString(
                 locale === "ne" ? "ne-NP" : "en-IN",
               )}`}
             />

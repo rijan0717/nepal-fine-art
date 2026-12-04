@@ -26,6 +26,7 @@ import { AccountDisclosure } from "./account-disclosure";
  */
 export async function AccountMenu() {
   const t = await getTranslations("auth");
+  const account = await getTranslations("account");
   const user = await peekSessionUser();
 
   // First name only. The header is tight and a full name pushes the
@@ -37,7 +38,11 @@ export async function AccountMenu() {
       {user ? (
         <>
           <MenuLink href="/account">{t("account")}</MenuLink>
-          <MenuLink href="/track">{t("orders")}</MenuLink>
+          {/* Signed in, "orders" means this account's own orders. The
+              guest tracking page is still in the footer for the far more
+              common case of an order placed without an account. */}
+          <MenuLink href="/account/orders">{t("orders")}</MenuLink>
+          <MenuLink href="/account/wishlist">{account("navWishlist")}</MenuLink>
           {/* A form, not a link: signing out changes state and must not
               be reachable by a prefetch or a crawler following a GET. */}
           <form action={logoutAction}>

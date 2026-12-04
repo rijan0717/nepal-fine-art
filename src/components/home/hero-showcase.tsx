@@ -198,23 +198,23 @@ export function HeroShowcase({ artworks }: { artworks: HeroArtwork[] }) {
     <section
       aria-roledescription="carousel"
       aria-label={t("carouselLabel")}
-      className="relative overflow-hidden bg-ink text-paper"
+      className="relative overflow-hidden bg-paper text-ink"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}
       onBlurCapture={() => setPaused(false)}
     >
       <div className="container-page pt-16 lg:pt-20 text-center">
-        <h1 className="text-4xl md:text-5xl lg:text-6xl leading-tight text-paper max-w-3xl mx-auto">
+        <h1 className="text-4xl md:text-5xl lg:text-6xl leading-tight text-ink max-w-3xl mx-auto">
           {t("headline")}
         </h1>
-        <p className="mt-5 text-sm md:text-base text-paper/60 max-w-xl mx-auto">
+        <p className="mt-5 text-sm md:text-base text-ink-muted max-w-xl mx-auto">
           {t("subhead")}
         </p>
 
         <Link
           href="/artworks"
-          className="mt-8 inline-block border border-paper/30 px-7 py-3 text-sm text-paper hover:bg-paper hover:text-ink transition-colors"
+          className="mt-8 inline-block bg-ink text-paper px-7 py-3 text-sm hover:bg-deep transition-colors"
         >
           {t("explore")}
         </Link>
@@ -263,7 +263,7 @@ export function HeroShowcase({ artworks }: { artworks: HeroArtwork[] }) {
                 transformStyle: "preserve-3d",
               }}
             >
-              <div className="relative w-full h-full bg-paper/5 shadow-[0_24px_70px_rgba(0,0,0,0.55)]">
+              <div className="relative w-full h-full bg-paper-sunk ring-1 ring-ink/5 shadow-[0_18px_40px_rgba(28,25,23,0.18)]">
                 <Image
                   src={artwork.image.url}
                   alt={i < real ? alt : ""}
@@ -288,7 +288,7 @@ export function HeroShowcase({ artworks }: { artworks: HeroArtwork[] }) {
         <div className="flex flex-wrap items-center justify-between gap-4">
           {/* Announced politely, so a screen reader is told what is in
               front of it without being interrupted every few seconds. */}
-          <p aria-live="polite" className="text-sm text-paper/80">
+          <p aria-live="polite" className="text-sm text-ink-muted">
             <Link
               href={{
                 pathname: "/artworks/[slug]",
@@ -299,7 +299,7 @@ export function HeroShowcase({ artworks }: { artworks: HeroArtwork[] }) {
               {title}
             </Link>
             {(current.mediumEn || current.year) && (
-              <span className="text-paper/40">
+              <span className="text-ink-faint">
                 {" · "}
                 {[(ne && current.mediumNe) || current.mediumEn, current.year]
                   .filter(Boolean)
@@ -316,7 +316,7 @@ export function HeroShowcase({ artworks }: { artworks: HeroArtwork[] }) {
               type="button"
               onClick={() => setUserPaused((p) => !p)}
               aria-pressed={userPaused}
-              className="border border-paper/25 text-paper/80 px-4 h-9 text-xs hover:bg-paper hover:text-ink transition-colors"
+              className="border border-line text-ink-muted px-4 h-9 text-xs hover:bg-ink hover:text-paper transition-colors"
             >
               {userPaused ? t("play") : t("pause")}
             </button>

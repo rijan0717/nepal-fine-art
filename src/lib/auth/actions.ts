@@ -8,6 +8,7 @@ import { localePath } from "@/lib/seo/urls";
 import { connectDb, User } from "@/lib/db";
 import { hashPassword, verifyPassword, wasteTimeLikeAVerify } from "./password";
 import { createSession, destroySession, readSessionUser } from "./session";
+import { isNextKey, resolveNext } from "./redirects";
 
 /**
  * Locale-aware redirect after an auth step.
@@ -92,6 +93,8 @@ export async function registerAction(
     role: "CUSTOMER",
   });
 
+  const next = formData.get("next");
+
   // TODO: send the verification email once the transactional email outbox
   // exists (proposal section 10.5, rule 7). Until then the account is usable
   // but unverified, and emailVerifiedAt stays null.
@@ -106,7 +109,8 @@ export async function registerAction(
     await requestMeta(),
   );
 
-  redirect(localePath(await currentLocale(), "/"));
+  // Straight to wherever they were headed when they were asked to sign in.
+  redirect(resolveNext(next, await currentLocale()));
 }
 
 export async function loginAction(
@@ -155,9 +159,15 @@ export async function loginAction(
     await requestMeta(),
   );
 
-  redirect(
-    localePath(await currentLocale(), user.role === "CUSTOMER" ? "/" : "/admin"),
-  );
+  const locale = await currentLocale();
+
+  // A requested destination wins, for staff as well: an administrator who
+  // followed a link to their own order should land on the order, not be
+  // diverted into the admin because of their role.
+  const next = formData.get("next");
+  if (isNextKey(next)) redirect(resolveNext(next, locale));
+
+  redirect(localePath(locale, user.role === "CUSTOMER" ? "/" : "/admin"));
 }
 
 export async function logoutAction(): Promise<void> {

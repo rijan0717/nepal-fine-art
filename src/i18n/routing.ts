@@ -43,15 +43,19 @@ export const routing = defineRouting({
     "/artworks/[slug]": { en: "/artworks/[slug]", ne: "/kalakriti/[slug]" },
     "/themes": { en: "/themes", ne: "/vishaya" },
     "/artist": { en: "/artist", ne: "/kalakar" },
-    "/collections": { en: "/collections", ne: "/sangraha" },
     "/places": { en: "/places", ne: "/sthan" },
+    "/places/[slug]": { en: "/places/[slug]", ne: "/sthan/[slug]" },
     "/map": { en: "/map", ne: "/nakshaa" },
-    "/journal": { en: "/journal", ne: "/patrika" },
-    // The CMS blog. The Nepali label is "patrika", matching the journal
-    // link that already existed in the navigation.
+    "/glossary": { en: "/glossary", ne: "/shabdakosh" },
+    // The CMS blog — the journal. "/journal" and "/collections" used to be
+    // declared here for pages that were never built; a declared pathname
+    // with no route typechecks as a valid Link and then 404s, which is the
+    // failure this file exists to prevent, so they were removed. The nav
+    // label is still "journal" and it points here.
     "/blog": { en: "/blog", ne: "/blog" },
     "/blog/[slug]": { en: "/blog/[slug]", ne: "/blog/[slug]" },
     "/commissions": { en: "/commissions", ne: "/adesh" },
+    "/commissions/[slug]": { en: "/commissions/[slug]", ne: "/adesh/[slug]" },
     "/press": { en: "/press", ne: "/press" },
     "/about": { en: "/about", ne: "/hamro-barema" },
     "/faq": { en: "/faq", ne: "/prashnottar" },
@@ -66,10 +70,18 @@ export const routing = defineRouting({
     "/verify": { en: "/verify", ne: "/verify" },
     "/verify/[code]": { en: "/verify/[code]", ne: "/verify/[code]" },
 
+    // Legal and policy pages. An index and a page each, so a single policy
+    // can be linked to from a checkout, an email or a dispute.
+    "/policies": { en: "/policies", ne: "/nitiharu" },
+    "/policies/[slug]": { en: "/policies/[slug]", ne: "/nitiharu/[slug]" },
+
     // Accounts
     "/login": { en: "/login", ne: "/pravesh" },
     "/register": { en: "/register", ne: "/darta" },
     "/account": { en: "/account", ne: "/khata" },
+    "/account/orders": { en: "/account/orders", ne: "/khata/order" },
+    "/account/addresses": { en: "/account/addresses", ne: "/khata/thegana" },
+    "/account/wishlist": { en: "/account/wishlist", ne: "/khata/ichchha-suchi" },
     "/forgot-password": { en: "/forgot-password", ne: "/password-birsiyo" },
     "/reset-password": { en: "/reset-password", ne: "/naya-password" },
 
@@ -89,6 +101,15 @@ export const routing = defineRouting({
     "/admin/pages/new": "/admin/pages/new",
     "/admin/pages/[id]": "/admin/pages/[id]",
     "/admin/certificates": "/admin/certificates",
+    "/admin/commissions": "/admin/commissions",
+    "/admin/commissions/new": "/admin/commissions/new",
+    "/admin/commissions/[id]": "/admin/commissions/[id]",
+    "/admin/settings": "/admin/settings",
+    "/admin/users": "/admin/users",
+    "/admin/users/[id]": "/admin/users/[id]",
+    "/admin/translations": "/admin/translations",
+    "/admin/translations/[id]": "/admin/translations/[id]",
+    "/admin/suggestions": "/admin/suggestions",
 
     "/type-test": "/type-test",
 
