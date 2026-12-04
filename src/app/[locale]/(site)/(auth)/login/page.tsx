@@ -1,10 +1,9 @@
 import { getTranslations } from "next-intl/server";
-import { currentLocale } from "@/i18n/server";
-import { redirect } from "next/navigation";
-import { localePath } from "@/lib/seo/urls";
 import { loginAction, getSession } from "@/lib/auth/actions";
+import { isNextKey } from "@/lib/auth/redirects";
 import { isGoogleEnabled } from "@/lib/auth/google";
 import { CredentialsForm } from "@/components/auth/credentials-form";
+import { SignedInPanel } from "@/components/auth/signed-in-panel";
 
 export const metadata = { title: "Sign in" };
 
@@ -22,13 +21,23 @@ const ERRORS: Record<string, string> = {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; next?: string }>;
 }) {
-  if (await getSession()) redirect(localePath(await currentLocale(), "/"));
+  const session = await getSession();
 
-  const { error } = await searchParams;
+  const { error, next } = await searchParams;
   const t = await getTranslations("auth");
   const key = error ? ERRORS[error] : undefined;
+
+  // Signed in already: say so and offer the ways out, rather than
+  // redirecting to the home page and leaving them to work out why.
+  if (session) {
+    return (
+      <div className="container-reading max-w-sm py-20">
+        <SignedInPanel user={session} />
+      </div>
+    );
+  }
 
   return (
     <div className="container-reading max-w-sm py-20">
@@ -40,6 +49,7 @@ export default async function LoginPage({
         action={loginAction}
         googleEnabled={isGoogleEnabled()}
         notice={key ? t(key) : undefined}
+        next={isNextKey(next) ? next : undefined}
       />
     </div>
   );
