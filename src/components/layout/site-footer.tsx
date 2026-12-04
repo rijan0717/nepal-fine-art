@@ -1,6 +1,7 @@
 import { cacheLife } from "next/cache";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import { BrandMark } from "./brand-mark";
 
 /**
  * The copyright year, cached.
@@ -75,6 +76,7 @@ export async function SiteFooter() {
       <div className="container-page py-14">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
           <div>
+            <BrandMark size={64} className="mb-3" />
             <p className="text-lg text-ink">{site("name")}</p>
             {/* Brand name — Latin in every locale. */}
             <p lang="en" className="text-xs uppercase tracking-wider text-ink-faint mt-1">
