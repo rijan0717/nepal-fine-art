@@ -25,6 +25,7 @@ import {
   ShippingAndFraming,
 } from "@/components/home/home-sections";
 import { HeroShowcase } from "@/components/home/hero-showcase";
+import { BrandMark } from "@/components/layout/brand-mark";
 import { ArtworkCard } from "@/components/gallery/artwork-card";
 import { ContactForm } from "@/components/forms/contact-form";
 
@@ -135,7 +136,25 @@ export default async function HomePage({
         the site never looks broken while the images are being made.
       */}
       {heroWorks.length > 0 ? (
-        <HeroShowcase artworks={heroWorks} />
+        <HeroShowcase
+        artworks={heroWorks}
+        mark={
+          <BrandMark
+            size={720}
+            /*
+              Sized to the band it sits in, not to the viewport.
+
+              `clamp` scales it with the width between a floor and a
+              ceiling, so it never shrinks to a smudge on a phone or
+              grows past the headline on a wide monitor; `max-h-full`
+              with `object-contain` keeps it inside the hero's own
+              height, which is what it was overflowing — the roundel ran
+              under the carousel and came out cropped at both ends.
+            */
+            className="max-h-full w-[clamp(11rem,30vw,24rem)] object-contain"
+          />
+        }
+      />
       ) : (
       <section className="container-page pt-20 pb-16">
         <p className="text-xs uppercase tracking-[0.2em] text-ink-faint mb-5">

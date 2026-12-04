@@ -5,17 +5,18 @@ import Image from "next/image";
 /**
  * The gallery's emblem.
  *
- * ON THE FILE. The artwork lives at `public/brand/logo.svg` or
- * `logo.png` — see `public/brand/README.md` for the full list and sizes.
- * It is a roundel, so it is drawn into a square box and nothing crops it.
+ * TWO VERSIONS, because the mark is transparent. The navy one
+ * (`logo.svg`) is for paper; the cream one (`logo-light.svg`) is for a
+ * dark surface. A transparent mark put on the wrong background does not
+ * look wrong so much as it disappears, which is worse — nobody files a
+ * bug about a logo they cannot see.
  *
  * IT RENDERS NOTHING WHEN THE FILE IS ABSENT. The check is one
  * `existsSync` at module load, not per render, and it exists because the
- * failure it prevents is ugly and site-wide: `next/image` pointed at a
- * missing public file puts a broken-image icon in the header of every
- * page. A missing emblem should cost the site its emblem, not its header.
- * Add the file and it appears; no code change, though a running dev
- * server needs a restart to re-evaluate this module.
+ * failure it prevents is site-wide: `next/image` pointed at a missing
+ * public file puts a broken-image icon in the header of every page. A
+ * missing emblem should cost the site its emblem, not its header. A
+ * running dev server needs a restart to re-evaluate this module.
  *
  * ON THE ALT TEXT. Empty, deliberately, wherever the wordmark sits beside
  * it: the gallery's name is already there as text, and a screen reader
@@ -23,43 +24,64 @@ import Image from "next/image";
  * commonest avoidable noise in a site header. Pass `alt` explicitly for
  * the one case where the mark stands alone.
  *
- * ON THE WORDMARK. Kept as real text beside the image rather than being
+ * ON THE WORDMARK. Kept as live text beside the image rather than being
  * baked into it. A logo file is invisible to a search engine, unreadable
- * at 16px on a phone, and gone entirely if the asset fails to load; the
- * text is none of those things, and the emblem carries the character.
+ * at 16px on a phone, and gone entirely if the asset fails to load.
  */
 
-/** SVG wins where both exist: sharper at every size, and smaller. */
-const CANDIDATES = ["/brand/logo.svg", "/brand/logo.png"] as const;
+const SOURCES = {
+  /** Navy on transparent — for paper and any light surface. */
+  dark: "/brand/logo.svg",
+  /** Cream on transparent — for ink, photography, anything dark. */
+  light: "/brand/logo-light.svg",
+} as const;
 
-const LOGO_SRC =
-  CANDIDATES.find((candidate) =>
-    existsSync(join(process.cwd(), "public", candidate)),
-  ) ?? null;
+export type BrandMarkVariant = keyof typeof SOURCES;
+
+/** Resolved once, at module load. */
+const AVAILABLE: Record<BrandMarkVariant, boolean> = {
+  dark: existsSync(join(process.cwd(), "public", SOURCES.dark)),
+  light: existsSync(join(process.cwd(), "public", SOURCES.light)),
+};
 
 export function BrandMark({
   size = 44,
   alt = "",
   className = "",
   priority = false,
+  variant = "dark",
 }: {
   size?: number;
   alt?: string;
   className?: string;
   priority?: boolean;
+  /** `light` for the cream mark, on dark backgrounds. */
+  variant?: BrandMarkVariant;
 }) {
-  if (!LOGO_SRC) return null;
+  // Falls back to whichever version exists rather than rendering nothing
+  // just because the light one has not been supplied.
+  const chosen = AVAILABLE[variant]
+    ? variant
+    : AVAILABLE.dark
+      ? "dark"
+      : null;
+
+  if (!chosen) return null;
 
   return (
     <Image
-      src={LOGO_SRC}
+      src={SOURCES[chosen]}
       alt={alt}
       width={size}
       height={size}
       priority={priority}
-      // The roundel has its own internal padding, so it needs no more;
+      // `h-auto` because the mark is square and callers size it by
+      // width: Next warns when CSS changes one dimension and not the
+      // other, since that is how an image ends up stretched. Stating it
+      // here means no call site has to remember.
+      //
       // `shrink-0` stops a flex header squeezing it into an oval.
-      className={`shrink-0 ${className}`}
+      className={`h-auto shrink-0 ${className}`}
     />
   );
 }

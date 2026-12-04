@@ -1,66 +1,75 @@
 import {
+  Cinzel,
+  EB_Garamond,
   Noto_Sans_Devanagari,
-  Plus_Jakarta_Sans,
+  Noto_Serif_Devanagari,
 } from "next/font/google";
 
 /**
- * Two families, two scripts.
+ * Four families, two scripts, matched to the emblem.
  *
- * WHAT CHANGED AND WHY. This was Cormorant Garamond over Inter — a
- * high-contrast old-style serif for headings, which is the conventional
- * dress for a fine art gallery. It has been replaced, at the gallery's
- * request, with a geometric grotesque used for everything.
+ * WHY THESE. The logo's wordmark is not set in a typeface at all — it is
+ * outlined paths — so there is no font name to copy. What it looks like is
+ * unmistakable though: classical Roman capitals in the Trajan lineage,
+ * widely letter-spaced, with high stroke contrast. Cinzel is the closest
+ * thing on Google Fonts to those letterforms, and it is what the headings
+ * use so that the page and the roundel read as one object rather than as a
+ * logo dropped onto somebody else's website.
  *
- * Worth knowing what the trade is, since it is easy to reverse: the serif
- * said "gallery" before a word was read, and a geometric sans says
- * "product". What the sans buys is a screen face that holds up at small
- * sizes, in bold, and on a phone — which is where most of this audience
- * actually meets the work — and a single family across headings and
- * interface rather than two competing voices.
+ * Cinzel is CAPITALS in practice — its lowercase is a set of small caps —
+ * so it is a display face and nothing else. Body text is EB Garamond: the
+ * same old-style tradition, drawn for reading at length, and it does not
+ * fight the headings above it.
  *
- * Plus Jakarta Sans rather than Inter: Inter is a neutral UI face designed
- * to disappear, and the brief was the opposite — the rounded terminals and
- * wider counters are what make the headings read as a brand rather than as
- * a settings screen. Variable weights, so a heading can be 600 and a
- * caption 400 without loading two files.
+ * This reverses the geometric sans that was here, which was chosen for the
+ * opposite brief: hold up small, bold and on a phone. It did that well;
+ * what it could not do was belong to this mark. The swap back is two
+ * imports and two lines.
  *
- * Devanagari is paired deliberately. Noto Sans Devanagari is the closest
- * widely available match in weight and formality; leaving it to a system
- * fallback is how a Nepali heading ends up noticeably lighter and smaller
- * than its English counterpart beside it.
+ * DEVANAGARI IS PAIRED DELIBERATELY. Noto Serif Devanagari for headings,
+ * matching the weight and formality of the Latin beside it; Noto Sans
+ * Devanagari for body, because Devanagari is clearer without serifs at
+ * reading sizes and the script's own conventions do not map onto "serif
+ * for running text". Leaving either to a system fallback is how a Nepali
+ * heading ends up visibly lighter and smaller than its English twin.
  *
  * next/font self-hosts and subsets these at build time, so there is no
  * render-blocking request to Google and no flash of unstyled text.
  */
 
-/** Latin, everything: headings, artwork titles, interface, running text. */
-export const displayLatin = Plus_Jakarta_Sans({
+/** Latin display — headings, artwork titles, the wordmark. */
+export const displayLatin = Cinzel({
   variable: "--font-display-latin",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "600"],
   display: "swap",
 });
 
-/**
- * The body variable points at the same family.
- *
- * Kept as a separate variable rather than collapsing the two: every
- * stylesheet, the CMS prose rules and the Devanagari fallbacks all name
- * `--font-body-latin` and `--font-display-latin` separately, and splitting
- * the families again later should be a change to this file alone.
- */
-export const bodyLatin = displayLatin;
+/** Latin body — interface, running text, specifications. */
+export const bodyLatin = EB_Garamond({
+  variable: "--font-body-latin",
+  subsets: ["latin"],
+  display: "swap",
+});
 
-/** Devanagari, everything. */
+/** Devanagari display — the Nepali counterpart to Cinzel. */
+export const displayDevanagari = Noto_Serif_Devanagari({
+  variable: "--font-display-devanagari",
+  subsets: ["devanagari"],
+  weight: ["400", "500", "600"],
+  display: "swap",
+});
+
+/** Devanagari body — the Nepali counterpart to EB Garamond. */
 export const bodyDevanagari = Noto_Sans_Devanagari({
   variable: "--font-body-devanagari",
   subsets: ["devanagari"],
-  weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
-export const displayDevanagari = bodyDevanagari;
-
-export const fontVariables = [displayLatin.variable, bodyDevanagari.variable].join(
-  " ",
-);
+export const fontVariables = [
+  displayLatin.variable,
+  bodyLatin.variable,
+  displayDevanagari.variable,
+  bodyDevanagari.variable,
+].join(" ");
