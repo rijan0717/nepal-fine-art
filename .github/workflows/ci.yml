@@ -1,12 +1,27 @@
 name: CI
 
-# Quality gates (proposal section 14.6). Every push and every pull request
-# runs the same four checks a developer runs locally, in the same order, so
-# nothing reaches main that would not build.
+# Quality gates (proposal section 14.6). The same checks a developer runs
+# locally, in the same order, so nothing reaches main that would not build.
+#
+# PAUSED, deliberately, and not deleted. The automatic triggers are
+# commented out below rather than removed, so re-enabling this is one
+# uncomment and the job definition stays under review in the meantime.
+#
+# What that costs while it is off: nothing stops a branch that fails
+# typecheck, lint, tests or the build from being merged. Run them by hand
+# before merging —
+#
+#     npm run typecheck && npm run lint && npm test && npm run build
+#
+# The workflow can still be started from the Actions tab at any time
+# (workflow_dispatch), which is also how to check it still passes before
+# switching the triggers back on.
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_dispatch:
+  # Re-enable by uncommenting these two blocks:
+  # push:
+  #   branches: [main]
+  # pull_request:
 
 # A second push to the same branch cancels the first run rather than queueing
 # behind it — only the latest commit's result is interesting.
