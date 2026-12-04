@@ -4,6 +4,10 @@ import {
   listCategories,
   listThemes,
 } from "@/lib/artworks/queries";
+import { listPublishedSlugs } from "@/lib/cms/queries";
+import { listPlaces } from "@/lib/places/queries";
+import { listCommissionSlugs } from "@/lib/commissions/queries";
+import { POLICIES } from "@/lib/legal/policies";
 import { locales, type Locale } from "@/i18n/routing";
 import { absoluteUrl, type Href } from "@/lib/seo/urls";
 
@@ -40,10 +44,17 @@ function bilingual(
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [artworks, themes, categories] = await Promise.all([
+  const [artworks, themes, categories, places, commissions, cms] =
+    await Promise.all([
     listAllSlugs(),
     listThemes(),
     listCategories(),
+    listPlaces(),
+    listCommissionSlugs(),
+    // The CMS is the other datastore. If it is unreachable the sitemap
+    // should still list the catalogue rather than failing entirely —
+    // robots.txt points here and an error page is worse than a short file.
+    listPublishedSlugs().catch(() => ({ posts: [], pages: [] })),
   ]);
 
   const entries: MetadataRoute.Sitemap = [
@@ -56,7 +67,100 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     bilingual("/contact", { changeFrequency: "yearly", priority: 0.5 }),
     bilingual("/commissions", { changeFrequency: "monthly", priority: 0.6 }),
     bilingual("/press", { changeFrequency: "yearly", priority: 0.4 }),
+    bilingual("/glossary", { changeFrequency: "monthly", priority: 0.6 }),
+    bilingual("/places", { changeFrequency: "monthly", priority: 0.6 }),
+    bilingual("/map", { changeFrequency: "monthly", priority: 0.5 }),
+    bilingual("/blog", { changeFrequency: "weekly", priority: 0.6 }),
+    bilingual("/policies", { changeFrequency: "yearly", priority: 0.3 }),
   ];
+
+  // Policies. One slug in both languages, so the pair is built from the
+  // same string — see lib/legal/policies.ts.
+  for (const policy of POLICIES) {
+    entries.push(
+      bilingual(
+        { pathname: "/policies/[slug]", params: { slug: policy.slug } },
+        { lastModified: new Date(policy.updated), changeFrequency: "yearly", priority: 0.3 },
+      ),
+    );
+  }
+
+  // Places. Slugs differ per locale, like artworks and themes.
+  for (const place of places) {
+    const slugs: Record<Locale, string> = {
+      en: place.slugEn,
+      ne: place.slugNe,
+    };
+    entries.push({
+      url: absoluteUrl("en", {
+        pathname: "/places/[slug]",
+        params: { slug: slugs.en },
+      }),
+      changeFrequency: "monthly",
+      priority: 0.5,
+      alternates: {
+        languages: Object.fromEntries(
+          locales.map((l) => [
+            l,
+            absoluteUrl(l, {
+              pathname: "/places/[slug]",
+              params: { slug: slugs[l] },
+            }),
+          ]),
+        ),
+      },
+    });
+  }
+
+  // Commissioned work. Indexable: these pages answer "has this artist done
+  // this before", which is the query that precedes every commission
+  // enquiry. They carry no price and no Offer — nothing here is for sale.
+  for (const work of commissions) {
+    const slugs: Record<Locale, string> = {
+      en: work.slugEn,
+      ne: work.slugNe,
+    };
+    entries.push({
+      url: absoluteUrl("en", {
+        pathname: "/commissions/[slug]",
+        params: { slug: slugs.en },
+      }),
+      lastModified: work.updatedAt,
+      changeFrequency: "monthly",
+      priority: 0.6,
+      alternates: {
+        languages: Object.fromEntries(
+          locales.map((l) => [
+            l,
+            absoluteUrl(l, {
+              pathname: "/commissions/[slug]",
+              params: { slug: slugs[l] },
+            }),
+          ]),
+        ),
+      },
+    });
+  }
+
+  // Blog posts and standalone CMS pages. The CMS is monolingual, so one
+  // slug serves both locales and the pair is reciprocal on the same string.
+  for (const post of cms.posts) {
+    entries.push(
+      bilingual(
+        { pathname: "/blog/[slug]", params: { slug: post.slug } },
+        { lastModified: post.updatedAt, changeFrequency: "monthly", priority: 0.5 },
+      ),
+    );
+  }
+
+  for (const page of cms.pages) {
+    entries.push(
+      bilingual(
+        { pathname: "/[slug]", params: { slug: page.slug } },
+        { lastModified: page.updatedAt, changeFrequency: "monthly", priority: 0.4 },
+      ),
+    );
+  }
 
   // Artwork pages. The slug itself differs per locale, so each side is
   // resolved against that locale's own slug rather than shared.

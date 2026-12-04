@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { defineConfig, env } from "prisma/config";
+import { defineConfig } from "prisma/config";
 
 /**
  * Prisma CLI configuration for the blog and pages CMS.
@@ -11,6 +11,14 @@ import { defineConfig, env } from "prisma/config";
  *
  * `dotenv/config` is imported because the CLI does not read .env.local on
  * its own the way Next does.
+ *
+ * NOT `env("CMS_DATABASE_URL")`: Prisma's own helper THROWS when the
+ * variable is absent, so `?? "file:./prisma/cms.db"` never ran and
+ * `prisma generate` failed outright without it — including the
+ * `postinstall` that is supposed to keep the generated client current.
+ * The symptom is not an error anyone reads: the stale client stays on disk
+ * and the next build dies inside a WASM compile, or inside a native module
+ * that "did not self-register", with the real cause nowhere in the message.
  */
 export default defineConfig({
   schema: "prisma/schema.prisma",
@@ -18,6 +26,6 @@ export default defineConfig({
     path: "prisma/migrations",
   },
   datasource: {
-    url: env("CMS_DATABASE_URL") ?? "file:./prisma/cms.db",
+    url: process.env.CMS_DATABASE_URL ?? "file:./prisma/cms.db",
   },
 });
