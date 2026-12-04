@@ -1,0 +1,38 @@
+# Line endings, settled once.
+#
+# This repository is edited from two places at the same time: Windows,
+# where git is configured `core.autocrlf=true` and checks files out with
+# CRLF, and WSL, where it is not and does not. Nothing declared the
+# intent, so the two disagreed about the working tree — Windows reported
+# it clean while WSL reported 136 modified files, none of which anybody
+# had touched.
+#
+# That is not only noise. It made `gh pr merge` fail its local checkout
+# step, it hid real changes among a sea of phantom ones, and it silently
+# broke scripted edits: a replacement written against "\n" matches
+# nothing in a file that holds "\r\n", and String.replace returns the
+# original rather than raising.
+#
+# `text=auto` lets git decide what is text and normalise it to LF in the
+# index — which is already the case, since Windows was converting on
+# commit. `eol=lf` is the part that changes anything: the working tree is
+# LF on both sides, so the two environments finally see the same files.
+#
+# Binaries are detected automatically and left alone; the few that are
+# worth being explicit about are listed below.
+* text=auto eol=lf
+
+# Images and fonts: never touched, whatever they contain.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.avif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.db binary
+
+# Lockfiles are generated. Marking them keeps a line-ending change from
+# ever showing up as a dependency change in review.
+package-lock.json -diff
