@@ -36,6 +36,8 @@ export type DashboardData = {
     needsNepali: number;
     draftPosts: number;
     withoutPhotograph: number;
+    /** Prints whose stock has run down to two or fewer. */
+    lowStockPrints: number;
   };
   catalogue: {
     total: number;
@@ -51,9 +53,19 @@ export type DashboardData = {
   };
   revenue: {
     confirmedNpr: number;
-    confirmedLast30Npr: number;
+    confirmedWindowNpr: number;
     averageOrderNpr: number;
+    /**
+     * The window just before this one, so the figure can be shown as a
+     * change rather than as a number with nothing to compare it to.
+     * "NPR 185,000" tells nobody whether the month went well.
+     */
+    previousWindowNpr: number;
   };
+  /** Confirmed payments per day, oldest first, for the sales chart. */
+  salesByDay: { date: string; totalNpr: number }[];
+  /** What has actually sold, by title. */
+  topArtworks: { title: string; count: number; totalNpr: number }[];
   content: {
     posts: number;
     publishedPosts: number;
@@ -72,12 +84,24 @@ export type DashboardData = {
   }[];
 };
 
-export async function getDashboard(): Promise<DashboardData> {
+/** How many days of history the dashboard may be asked for. */
+export const WINDOWS = [7, 30, 90] as const;
+export type Window = (typeof WINDOWS)[number];
+
+export function isWindow(value: unknown): value is Window {
+  return (WINDOWS as readonly number[]).includes(Number(value));
+}
+
+export async function getDashboard(days: Window = 30): Promise<DashboardData> {
   await connectDb();
 
-  // Thirty days back. Computed once and passed into the queries, so every
-  // figure on the page covers exactly the same window.
-  const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+  // Computed once and passed into every query, so every figure on the page
+  // covers exactly the same window — and the comparison window is the one
+  // immediately before it, not "the same month last year", which is a
+  // different and much weaker claim.
+  const msPerDay = 24 * 60 * 60 * 1000;
+  const since = new Date(Date.now() - days * msPerDay);
+  const previousSince = new Date(Date.now() - days * 2 * msPerDay);
 
   const [
     total,
@@ -94,7 +118,7 @@ export async function getDashboard(): Promise<DashboardData> {
     orderLast30,
     byStatus,
     revenueAll,
-    revenue30,
+    revenueWindow,
     certsIssued,
     certsWithdrawn,
     recent,
@@ -103,6 +127,10 @@ export async function getDashboard(): Promise<DashboardData> {
     publishedPosts,
     pages,
     publishedPages,
+    lowStockPrints,
+    revenuePrevious,
+    salesByDay,
+    topArtworks,
   ] = await Promise.all([
     Artwork.countDocuments({ deletedAt: null }),
     Artwork.countDocuments({ deletedAt: null, status: "AVAILABLE" }),
@@ -145,6 +173,57 @@ export async function getDashboard(): Promise<DashboardData> {
     cmsDb.post.count({ where: { status: "PUBLISHED" } }),
     cmsDb.page.count(),
     cmsDb.page.count({ where: { status: "PUBLISHED" } }),
+
+    // Prints only: an original is one of a kind, so "low stock" on one is
+    // either 1 (correct) or 0 (sold), and neither is news.
+    Artwork.countDocuments({
+      deletedAt: null,
+      type: "PRINT",
+      status: { $nin: ["DRAFT", "ARCHIVED"] },
+      quantity: { $lte: 2 },
+    }),
+
+    Payment.aggregate<{ _id: null; total: number }>([
+      {
+        $match: {
+          status: "CONFIRMED",
+          updatedAt: { $gte: previousSince, $lt: since },
+        },
+      },
+      { $group: { _id: null, total: { $sum: "$amountNpr" } } },
+    ]),
+
+    // Grouped in the database by day. Pulling the payments back and
+    // bucketing them in JavaScript would work today and stop working at
+    // the first busy month.
+    Payment.aggregate<{ _id: string; total: number }>([
+      { $match: { status: "CONFIRMED", updatedAt: { $gte: since } } },
+      {
+        $group: {
+          _id: {
+            $dateToString: { format: "%Y-%m-%d", date: "$updatedAt" },
+          },
+          total: { $sum: "$amountNpr" },
+        },
+      },
+      { $sort: { _id: 1 } },
+    ]),
+
+    // What sells. Read off the order lines rather than the artwork
+    // records, because the line keeps the title as it was at purchase.
+    Order.aggregate<{ _id: string; count: number; total: number }>([
+      { $match: { deletedAt: null, paymentStatus: "CONFIRMED" } },
+      { $unwind: "$items" },
+      {
+        $group: {
+          _id: "$items.titleEn",
+          count: { $sum: "$items.quantity" },
+          total: { $sum: "$items.unitPriceNpr" },
+        },
+      },
+      { $sort: { count: -1, total: -1 } },
+      { $limit: 5 },
+    ]),
   ]);
 
   const confirmedNpr = revenueAll[0]?.total ?? 0;
@@ -158,6 +237,7 @@ export async function getDashboard(): Promise<DashboardData> {
       needsNepali,
       draftPosts: posts - publishedPosts,
       withoutPhotograph,
+      lowStockPrints,
     },
     catalogue: { total, available, reserved, sold, draft },
     orders: {
@@ -167,10 +247,20 @@ export async function getDashboard(): Promise<DashboardData> {
     },
     revenue: {
       confirmedNpr,
-      confirmedLast30Npr: revenue30[0]?.total ?? 0,
+      confirmedWindowNpr: revenueWindow[0]?.total ?? 0,
       averageOrderNpr:
         confirmedCount > 0 ? Math.round(confirmedNpr / confirmedCount) : 0,
+      previousWindowNpr: revenuePrevious[0]?.total ?? 0,
     },
+    salesByDay: salesByDay.map((row) => ({
+      date: row._id,
+      totalNpr: row.total,
+    })),
+    topArtworks: topArtworks.map((row) => ({
+      title: row._id ?? "(untitled)",
+      count: row.count,
+      totalNpr: row.total,
+    })),
     content: { posts, publishedPosts, pages, publishedPages },
     certificates: { issued: certsIssued, withdrawn: certsWithdrawn },
     email,

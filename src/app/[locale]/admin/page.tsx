@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { requireRole } from "@/lib/auth/guards";
-import { getDashboard } from "@/lib/admin/dashboard";
-import { describeTransport } from "@/lib/email/transport";
-import { describeStorage } from "@/lib/media/storage";
+import { getDashboard, isWindow, type Window } from "@/lib/admin/dashboard";
+import { SalesChart } from "@/components/admin/sales-chart";
 import { STATUS_LABEL } from "@/lib/orders/state-machine";
 import type { OrderStatus } from "@/lib/orders/types";
 
@@ -15,50 +14,73 @@ function npr(value: number): string {
 /**
  * The dashboard.
  *
- * Ordered by what someone opening it needs: what is waiting, then what
- * to do next, then the numbers. A dashboard that leads with totals looks
- * impressive and tells nobody what to do this morning.
+ * What is waiting, then what sold, then what exists. A dashboard that
+ * leads with totals looks impressive and tells nobody what to do this
+ * morning.
  *
- * Every "needs attention" tile links to the screen where the work is
- * done, and every tile disappears when the count is zero — a row of
- * reassuring zeroes trains people to stop reading the row.
+ * Two things that used to be here are not any more:
+ *
+ *   - The subsystem warnings ("no email is being delivered", "uploads are
+ *     on local disk"). They are important and permanent, so repeating them
+ *     above the numbers every day taught people to scroll past the top of
+ *     their own dashboard. They live on Settings › System status now, with
+ *     a dot in the header when something is wrong.
+ *   - The "add something" buttons, which duplicated the sidebar, which
+ *     duplicated the list pages. Creating something belongs on the list of
+ *     the things it joins.
+ *
+ * Every tile links to the list it describes, FILTERED — "artworks without
+ * a photograph" goes to exactly those artworks, not to the catalogue with
+ * a suggestion to look. A tile is only shown when its count is above zero:
+ * a row of reassuring zeroes trains people to stop reading the row.
  */
-export default async function AdminDashboard() {
+export default async function AdminDashboard({
+  searchParams,
+}: {
+  searchParams: Promise<{ days?: string }>;
+}) {
   const user = await requireRole("TRANSLATOR");
-  const data = await getDashboard();
 
-  const mail = describeTransport();
-  const storage = describeStorage();
+  const { days } = await searchParams;
+  const window: Window = isWindow(days) ? (Number(days) as Window) : 30;
+
+  const data = await getDashboard(window);
 
   const attention = [
     {
       label: "Orders awaiting payment",
       value: data.needsAttention.unpaidOrders,
-      href: "/admin/orders",
+      href: "/admin/orders?view=attention",
       minimum: "ADMIN" as const,
     },
     {
       label: "Receipts to check",
       value: data.needsAttention.receiptsToCheck,
-      href: "/admin/orders",
+      href: "/admin/orders?view=attention",
       minimum: "ADMIN" as const,
     },
     {
-      label: "New enquiries",
+      label: "Unread enquiries",
       value: data.needsAttention.newEnquiries,
       href: "/admin/enquiries",
       minimum: "EDITOR" as const,
     },
     {
-      label: "Artworks needing Nepali",
+      label: "Needing Nepali",
       value: data.needsAttention.needsNepali,
-      href: "/admin/artworks?missing=ne",
+      href: "/admin/translations",
       minimum: "TRANSLATOR" as const,
     },
     {
       label: "Artworks without a photograph",
       value: data.needsAttention.withoutPhotograph,
-      href: "/admin/artworks",
+      href: "/admin/artworks?missing=photo",
+      minimum: "EDITOR" as const,
+    },
+    {
+      label: "Prints running low",
+      value: data.needsAttention.lowStockPrints,
+      href: "/admin/artworks?missing=stock",
       minimum: "EDITOR" as const,
     },
     {
@@ -79,6 +101,14 @@ export default async function AdminDashboard() {
     month: "short",
   });
 
+  // The change against the window immediately before this one. Null when
+  // there is nothing to compare against — "up 100%" from zero is a
+  // sentence that means nothing.
+  const previous = data.revenue.previousWindowNpr;
+  const current = data.revenue.confirmedWindowNpr;
+  const change =
+    previous > 0 ? Math.round(((current - previous) / previous) * 100) : null;
+
   return (
     <div className="space-y-10">
       <div>
@@ -87,39 +117,6 @@ export default async function AdminDashboard() {
           Good to see you, {user.name.split(" ")[0]}.
         </p>
       </div>
-
-      {/* Subsystems that fail silently. Mail especially: an unconfigured
-          transport looks identical to a working one from inside the app,
-          and nobody finds out until a buyer asks where their
-          confirmation went. */}
-      {(!mail.delivers || !storage.durable || data.email.abandoned > 0) && (
-        <section className="space-y-2">
-          {!mail.delivers && (
-            <Notice tone="danger">
-              <strong>No email is being delivered.</strong>{" "}
-              {mail.name === "log"
-                ? "Messages are written to the server log only."
-                : `The "${mail.name}" transport is selected but not configured.`}{" "}
-              Order confirmations and password resets are queued and will send
-              once a transport is set — nothing is lost meanwhile.
-            </Notice>
-          )}
-          {data.email.abandoned > 0 && (
-            <Notice tone="danger">
-              {data.email.abandoned} message
-              {data.email.abandoned === 1 ? " has" : "s have"} been abandoned
-              after repeated failures and will not be retried.
-            </Notice>
-          )}
-          {!storage.durable && (
-            <Notice tone="muted">
-              Uploads are written to this server&rsquo;s own disk. Fine on a
-              normal server; on a platform with an ephemeral filesystem they
-              will not survive a deploy.
-            </Notice>
-          )}
-        </section>
-      )}
 
       {/* --- What is waiting ------------------------------------------- */}
       <section>
@@ -150,53 +147,88 @@ export default async function AdminDashboard() {
         )}
       </section>
 
-      {/* --- Quick actions --------------------------------------------- */}
-      {rank[user.role] >= rank.EDITOR && (
-        <section>
-          <h2 className="text-xs uppercase tracking-[0.12em] text-ink-faint mb-3">
-            Add something
-          </h2>
-          <div className="flex flex-wrap gap-3">
-            <Action href="/admin/artworks/new">Add an artwork</Action>
-            <Action href="/admin/posts/new">Write a blog post</Action>
-            <Action href="/admin/pages/new">Create a page</Action>
-          </div>
-        </section>
-      )}
-
-      {/* --- Numbers ---------------------------------------------------- */}
+      {/* --- Sales ------------------------------------------------------ */}
       {rank[user.role] >= rank.ADMIN && (
         <section>
           <h2 className="text-xs uppercase tracking-[0.12em] text-ink-faint mb-3">
             Sales
           </h2>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat
-              label="Confirmed revenue"
-              value={npr(data.revenue.confirmedNpr)}
-              hint="Payments actually received"
+
+          <div className="grid gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <SalesChart
+              data={data.salesByDay}
+              days={window}
+              currentHref={(d) => `/admin?days=${d}`}
             />
-            <Stat
-              label="Last 30 days"
-              value={npr(data.revenue.confirmedLast30Npr)}
-            />
-            <Stat
-              label="Average order"
-              value={
-                data.revenue.averageOrderNpr > 0
-                  ? npr(data.revenue.averageOrderNpr)
-                  : "—"
-              }
-            />
-            <Stat
-              label="Orders"
-              value={String(data.orders.total)}
-              hint={`${data.orders.last30} in the last 30 days`}
-            />
+
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+              {/*
+                ONE revenue figure, with a comparison. There used to be
+                three cards — all time, last 30 days, average order —
+                which on a gallery with a single confirmed order showed
+                the same number three times.
+              */}
+              <div className="border border-line bg-paper p-4">
+                <div className="text-xs uppercase tracking-wider text-ink-faint">
+                  Confirmed · last {window} days
+                </div>
+                <div className="mt-2 text-2xl text-ink tabular-nums">
+                  {npr(current)}
+                </div>
+                <div className="mt-1 text-xs text-ink-faint">
+                  {change === null ? (
+                    <>Nothing confirmed in the previous {window} days</>
+                  ) : (
+                    <>
+                      <span
+                        className={
+                          change >= 0 ? "text-available" : "text-danger"
+                        }
+                      >
+                        {change >= 0 ? "+" : ""}
+                        {change}%
+                      </span>{" "}
+                      vs the previous {window} days ({npr(previous)})
+                    </>
+                  )}
+                </div>
+              </div>
+
+              <Stat
+                label="Received all time"
+                value={npr(data.revenue.confirmedNpr)}
+                hint={
+                  data.revenue.averageOrderNpr > 0
+                    ? `${npr(data.revenue.averageOrderNpr)} average`
+                    : undefined
+                }
+              />
+            </div>
           </div>
 
+          {data.topArtworks.length > 0 && (
+            <div className="mt-3 border border-line bg-paper p-4">
+              <h3 className="text-xs uppercase tracking-wider text-ink-faint mb-3">
+                Best sellers
+              </h3>
+              <ul className="space-y-2">
+                {data.topArtworks.map((row) => (
+                  <li
+                    key={row.title}
+                    className="flex items-baseline justify-between gap-4 text-sm"
+                  >
+                    <span className="text-ink-muted truncate">{row.title}</span>
+                    <span className="text-ink tabular-nums shrink-0">
+                      {row.count} · {npr(row.totalNpr)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           {data.orders.byStatus.length > 0 && (
-            <div className="mt-4 border border-line bg-paper p-4">
+            <div className="mt-3 border border-line bg-paper p-4">
               <h3 className="text-xs uppercase tracking-wider text-ink-faint mb-3">
                 Orders by status
               </h3>
@@ -209,19 +241,17 @@ export default async function AdminDashboard() {
                   return (
                     <li key={row.status} className="text-sm">
                       <div className="flex justify-between gap-4 mb-1">
-                        <span className="text-ink-muted">
+                        <Link
+                          href={`/admin/orders?status=${row.status}`}
+                          className="text-ink-muted hover:text-ink transition-colors"
+                        >
                           {STATUS_LABEL[row.status as OrderStatus] ?? row.status}
-                        </span>
+                        </Link>
                         <span className="text-ink tabular-nums">
                           {row.count}
                         </span>
                       </div>
-                      {/* A bar rather than a chart library: one dimension
-                          of data does not justify a dependency. */}
-                      <div
-                        className="h-1 bg-paper-deep"
-                        role="presentation"
-                      >
+                      <div className="h-1 bg-paper-deep" role="presentation">
                         <div
                           className="h-full bg-ink"
                           style={{ width: `${share}%` }}
@@ -236,16 +266,33 @@ export default async function AdminDashboard() {
         </section>
       )}
 
+      {/* --- Catalogue --------------------------------------------------- */}
       <section>
         <h2 className="text-xs uppercase tracking-[0.12em] text-ink-faint mb-3">
           Catalogue
         </h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <Stat label="Artworks" value={String(data.catalogue.total)} />
-          <Stat label="Available" value={String(data.catalogue.available)} />
-          <Stat label="Reserved" value={String(data.catalogue.reserved)} />
-          <Stat label="Sold" value={String(data.catalogue.sold)} />
-          <Stat label="Drafts" value={String(data.catalogue.draft)} />
+          <StatLink label="Artworks" value={data.catalogue.total} href="/admin/artworks" />
+          <StatLink
+            label="Available"
+            value={data.catalogue.available}
+            href="/admin/artworks?status=AVAILABLE"
+          />
+          <StatLink
+            label="Reserved"
+            value={data.catalogue.reserved}
+            href="/admin/artworks?status=RESERVED"
+          />
+          <StatLink
+            label="Sold"
+            value={data.catalogue.sold}
+            href="/admin/artworks?status=SOLD"
+          />
+          <StatLink
+            label="Drafts"
+            value={data.catalogue.draft}
+            href="/admin/artworks?status=DRAFT"
+          />
         </div>
       </section>
 
@@ -255,19 +302,22 @@ export default async function AdminDashboard() {
             Content
           </h2>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat
+            <StatLink
               label="Blog posts"
-              value={String(data.content.posts)}
+              value={data.content.posts}
+              href="/admin/posts"
               hint={`${data.content.publishedPosts} published`}
             />
-            <Stat
+            <StatLink
               label="Pages"
-              value={String(data.content.pages)}
+              value={data.content.pages}
+              href="/admin/pages"
               hint={`${data.content.publishedPages} published`}
             />
-            <Stat
+            <StatLink
               label="Certificates"
-              value={String(data.certificates.issued)}
+              value={data.certificates.issued}
+              href="/admin/certificates"
               hint={
                 data.certificates.withdrawn > 0
                   ? `${data.certificates.withdrawn} withdrawn`
@@ -309,17 +359,26 @@ export default async function AdminDashboard() {
                 <th scope="col" className="py-2 px-3 font-normal text-ink-faint">
                   Status
                 </th>
-                <th scope="col" className="py-2 px-3 font-normal text-ink-faint text-right">
+                <th
+                  scope="col"
+                  className="py-2 px-3 font-normal text-ink-faint text-right"
+                >
                   Total
                 </th>
-                <th scope="col" className="py-2 px-3 font-normal text-ink-faint text-right">
+                <th
+                  scope="col"
+                  className="py-2 px-3 font-normal text-ink-faint text-right"
+                >
                   Placed
                 </th>
               </tr>
             </thead>
             <tbody>
               {data.recentOrders.map((order) => (
-                <tr key={order.id} className="border-b border-line last:border-0">
+                <tr
+                  key={order.id}
+                  className="border-b border-line last:border-0"
+                >
                   <td className="py-2 px-3">
                     <Link
                       href={`/admin/orders/${order.id}`}
@@ -368,35 +427,29 @@ function Stat({
   );
 }
 
-function Action({ href, children }: { href: string; children: string }) {
+/** A stat that is also the way into the list it counts. */
+function StatLink({
+  label,
+  value,
+  href,
+  hint,
+}: {
+  label: string;
+  value: number;
+  href: string;
+  hint?: string;
+}) {
   return (
     <Link
       href={href}
-      className="border border-line bg-paper px-5 py-2.5 text-sm text-ink hover:border-ink transition-colors"
+      className="block border border-line bg-paper p-4 hover:border-ink-faint transition-colors"
     >
-      {children}
+      <div className="text-xs uppercase tracking-wider text-ink-faint">
+        {label}
+      </div>
+      <div className="mt-2 text-2xl text-ink tabular-nums">{value}</div>
+      {hint && <div className="mt-1 text-xs text-ink-faint">{hint}</div>}
     </Link>
-  );
-}
-
-function Notice({
-  tone,
-  children,
-}: {
-  tone: "danger" | "muted";
-  children: React.ReactNode;
-}) {
-  return (
-    <p
-      role="status"
-      className={`border-l-2 bg-paper p-4 text-sm ${
-        tone === "danger"
-          ? "border-danger text-ink"
-          : "border-line-strong text-ink-muted"
-      }`}
-    >
-      {children}
-    </p>
   );
 }
 

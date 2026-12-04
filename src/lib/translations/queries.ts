@@ -215,13 +215,44 @@ export async function countNewSuggestions(): Promise<number> {
   return TranslationSuggestion.countDocuments({ status: "NEW" });
 }
 
-/** How many records still have an essential Nepali field empty. Drives the
- *  sidebar badge and the dashboard's "needs Nepali" line. */
+/**
+ * How many records still have an essential Nepali field empty.
+ *
+ * Drives the sidebar badge, which means it runs on EVERY admin page load —
+ * so it must be cheap. It used to call `listTranslationQueue`, which reads
+ * up to 500 documents per kind and builds the whole queue in memory just to
+ * count the rows; that made the slowest query in the panel part of the
+ * layout, on every screen, for everybody.
+ *
+ * This counts in the database instead: one `countDocuments` per kind, with
+ * the condition expressed as "the Nepali is empty AND there is English to
+ * translate". An empty English field is not a gap in the Nepali.
+ */
 export async function countNeedingTranslation(): Promise<number> {
-  const groups = await listTranslationQueue();
-  return groups.reduce(
-    (total, group) =>
-      total + group.rows.filter((r) => r.missingEssential.length > 0).length,
-    0,
+  await connectDb();
+
+  const empty = { $in: [null, ""] };
+  const present = { $nin: [null, ""] };
+
+  const counts = await Promise.all(
+    TRANSLATABLE_KINDS.map((kind) => {
+      const spec = KINDS[kind];
+      const essential = spec.fields.filter((field) => field.essential);
+      if (essential.length === 0) return Promise.resolve(0);
+
+      const where: Record<string, unknown> = {
+        $or: essential.map((field) => ({
+          [`${field.base}Ne`]: empty,
+          [`${field.base}En`]: present,
+        })),
+      };
+
+      // Artworks and commissions are soft-deleted; the taxonomy is not.
+      if (kind === "artwork" || kind === "commission") where.deletedAt = null;
+
+      return modelFor(kind).countDocuments(where);
+    }),
   );
+
+  return counts.reduce((total, n) => total + n, 0);
 }
