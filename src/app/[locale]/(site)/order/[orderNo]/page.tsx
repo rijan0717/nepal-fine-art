@@ -30,7 +30,7 @@ type Props = {
 };
 
 function npr(value: number, locale: Locale): string {
-  return `Rs ${value.toLocaleString(locale === "ne" ? "ne-NP" : "en-IN")}`;
+  return `NPR ${value.toLocaleString(locale === "ne" ? "ne-NP" : "en-IN")}`;
 }
 
 export default async function OrderPage({ params, searchParams }: Props) {

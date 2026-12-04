@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { ProtectedImage } from "@/components/gallery/protected-image";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
@@ -18,6 +19,12 @@ import {
 import { ArtworkCard } from "@/components/gallery/artwork-card";
 import { ArtworkActions } from "@/components/gallery/artwork-actions";
 import { artworkJsonLd } from "@/lib/seo/structured-data";
+import { ApproxUsd } from "@/components/pricing/approx-usd";
+import { SuggestNepali } from "@/components/translations/suggest-nepali";
+import {
+  WishlistSlot,
+  WishlistSlotFallback,
+} from "@/components/account/wishlist-slot";
 
 type Props = {
   params: Promise<{ locale: string; slug: string }>;
@@ -223,6 +230,11 @@ export default async function ArtworkPage({ params }: Props) {
                   </span>
                 )}
               </p>
+              {!isSold && artwork.priceNpr !== null && (
+                <p className="mt-1 text-sm">
+                  <ApproxUsd npr={Number(artwork.priceNpr)} locale={l} />
+                </p>
+              )}
               {onLoan && !isSold && (
                 <p className="mt-2 text-sm text-accent-ink">
                   {l === "ne"
@@ -244,6 +256,15 @@ export default async function ArtworkPage({ params }: Props) {
               imageUrl={artwork.images[0]?.url ?? null}
             />
 
+            {/* Suspended on purpose: it reads the session cookie, and an
+                unsuspended cookie read here would stop this page — the
+                gallery's main SEO surface — being prerendered. */}
+            <div className="mt-4">
+              <Suspense fallback={<WishlistSlotFallback />}>
+                <WishlistSlot artworkId={artwork.id} />
+              </Suspense>
+            </div>
+
             <p className="mt-6 text-xs text-ink-faint">{t("certificate")}</p>
           </div>
         </div>
@@ -254,6 +275,21 @@ export default async function ArtworkPage({ params }: Props) {
             <p lang={story.lang} className="text-ink-muted leading-relaxed">
               {story.value}
             </p>
+
+            {/*
+              Only when a Nepali reader is being shown English, which is
+              what `isFallback` means. On the English page there is nothing
+              to suggest, and on a translated Nepali page the invitation
+              would read as a complaint about work already done.
+            */}
+            {story.isFallback && (
+              <SuggestNepali
+                kind="artwork"
+                entityId={artwork.id}
+                field="story"
+                sourceText={story.value}
+              />
+            )}
           </section>
         )}
 

@@ -61,10 +61,14 @@ export function slugFor(
 /**
  * Formats a price for display.
  *
+ * Prefixed NPR, not Rs: the gallery sells to buyers outside Nepal as well,
+ * and "Rs" is also the Indian and Sri Lankan rupee. The USD approximation
+ * shown beside it comes from lib/pricing/fx.ts and is never this figure.
+ *
  * A null price is meaningful: it means "price on request", where the piece
  * captures an enquiry instead of offering a direct purchase
  * (proposal section 5.6). Callers must handle that case explicitly rather
- * than rendering "Rs 0".
+ * than rendering "NPR 0".
  */
 export function formatNpr(
   value: { toString(): string } | null | undefined,
@@ -74,7 +78,7 @@ export function formatNpr(
   const n = Number(value.toString());
   if (!Number.isFinite(n)) return null;
   // en-IN gives the lakh/crore grouping Nepali and Indian readers expect.
-  return `Rs ${n.toLocaleString(locale === "ne" ? "ne-NP" : "en-IN", {
+  return `NPR ${n.toLocaleString(locale === "ne" ? "ne-NP" : "en-IN", {
     maximumFractionDigits: 0,
   })}`;
 }
