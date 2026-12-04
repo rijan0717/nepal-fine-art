@@ -49,11 +49,31 @@ const GROUPS: { heading: string; items: Item[] }[] = [
         label: "Certificates",
         minimum: "EDITOR",
       },
+      {
+        href: "/admin/commissions",
+        label: "Commissions",
+        minimum: "EDITOR",
+      },
     ],
   },
   {
     heading: "Shop",
     items: [{ href: "/admin/orders", label: "Orders", minimum: "ADMIN" }],
+  },
+  {
+    heading: "Language",
+    items: [
+      {
+        href: "/admin/translations",
+        label: "Translations",
+        minimum: "TRANSLATOR",
+      },
+      {
+        href: "/admin/suggestions",
+        label: "Suggestions",
+        minimum: "TRANSLATOR",
+      },
+    ],
   },
   {
     heading: "Writing",
@@ -67,6 +87,9 @@ const GROUPS: { heading: string; items: Item[] }[] = [
     heading: "People",
     items: [
       { href: "/admin/enquiries", label: "Enquiries", minimum: "EDITOR" },
+      // ADMIN only: names, emails, phone numbers and order history in one
+      // table is the most personal screen here.
+      { href: "/admin/users", label: "Users", minimum: "ADMIN" },
     ],
   },
 ];

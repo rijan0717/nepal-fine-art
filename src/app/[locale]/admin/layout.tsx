@@ -1,5 +1,9 @@
 import Link from "next/link";
 import { connectDb, Inquiry, Order, Payment } from "@/lib/db";
+import {
+  countNeedingTranslation,
+  countNewSuggestions,
+} from "@/lib/translations/queries";
 import { requireRole } from "@/lib/auth/guards";
 import { logoutAction } from "@/lib/auth/actions";
 import { AdminSidebar } from "@/components/admin/admin-sidebar";
@@ -27,10 +31,18 @@ export default async function AdminLayout({
   const user = await requireRole("TRANSLATOR");
 
   await connectDb();
-  const [unpaidOrders, receiptsToCheck, newEnquiries] = await Promise.all([
+  const [
+    unpaidOrders,
+    receiptsToCheck,
+    newEnquiries,
+    needingTranslation,
+    newSuggestions,
+  ] = await Promise.all([
     Order.countDocuments({ status: "PLACED" }),
     Payment.countDocuments({ status: "AWAITING_VERIFICATION" }),
     Inquiry.countDocuments({ status: "NEW" }),
+    countNeedingTranslation(),
+    countNewSuggestions(),
   ]);
 
   return (
@@ -77,6 +89,8 @@ export default async function AdminLayout({
           badges={{
             "/admin/orders": unpaidOrders + receiptsToCheck,
             "/admin/enquiries": newEnquiries,
+            "/admin/translations": needingTranslation,
+            "/admin/suggestions": newSuggestions,
           }}
         />
 

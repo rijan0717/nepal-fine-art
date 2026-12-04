@@ -168,6 +168,23 @@ const orderSchema = new Schema(
     statusEvents: [statusEventSchema],
 
     placedAt: { type: Date, default: Date.now },
+
+    /**
+     * Trash, not delete.
+     *
+     * An order is an accounting record and a promise to a buyer, so there
+     * is no operation anywhere in this application that removes one. The
+     * admin's "move to trash" sets this instead: the order leaves the
+     * working lists, keeps its number, its money and its history, and can
+     * be restored.
+     *
+     * It does NOT cancel the order, does not refund anything and does not
+     * release the artwork — those are status transitions with their own
+     * rules in the state machine. Trashing a live order and expecting the
+     * painting back on sale is the mistake this comment exists to prevent;
+     * the trash view says so on screen as well.
+     */
+    deletedAt: { type: Date, default: null },
   },
   { timestamps: true },
 );
@@ -181,6 +198,8 @@ orderSchema.pre("validate", function requireContact() {
 
 orderSchema.index({ status: 1, placedAt: -1 });
 orderSchema.index({ user: 1 });
+// Every admin list filters on "not trashed" first.
+orderSchema.index({ deletedAt: 1, placedAt: -1 });
 
 // ---------------------------------------------------------------------------
 // Payments
