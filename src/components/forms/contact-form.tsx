@@ -147,9 +147,84 @@ export function ContactForm({ variant }: { variant: "GENERAL" | "COMMISSION" }) 
       </Field>
 
       {isCommission && (
-        <p className="text-sm text-ink-faint">
-          {t("note")}
-        </p>
+        <>
+          <p className="text-sm text-ink-faint">{t("note")}</p>
+
+          <Field label={t("briefTitle")} htmlFor="c-briefSubject">
+            <input
+              id="c-briefSubject"
+              name="briefSubject"
+              maxLength={200}
+              placeholder={t("briefTitlePlaceholder")}
+              className={inputClass}
+            />
+          </Field>
+
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field label={t("sizeWidth")} htmlFor="c-widthCm">
+              <input
+                id="c-widthCm"
+                name="widthCm"
+                type="number"
+                min={1}
+                inputMode="numeric"
+                className={inputClass}
+              />
+            </Field>
+            <Field label={t("sizeHeight")} htmlFor="c-heightCm">
+              <input
+                id="c-heightCm"
+                name="heightCm"
+                type="number"
+                min={1}
+                inputMode="numeric"
+                className={inputClass}
+              />
+            </Field>
+          </div>
+
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field label={t("budget")} htmlFor="c-budgetNpr" hint={t("budgetHint")}>
+              <input
+                id="c-budgetNpr"
+                name="budgetNpr"
+                type="number"
+                min={0}
+                inputMode="numeric"
+                className={inputClass}
+              />
+            </Field>
+            <Field label={t("deadline")} htmlFor="c-deadline" hint={t("deadlineHint")}>
+              <input
+                id="c-deadline"
+                name="deadline"
+                type="date"
+                className={inputClass}
+              />
+            </Field>
+          </div>
+
+          {/*
+            Reference photographs. They go to private storage and are
+            re-encoded on the way in — a photograph of somebody's living
+            room carries GPS coordinates, and this is an unauthenticated
+            form. See lib/inquiries/references.ts.
+          */}
+          <Field
+            label={t("references")}
+            htmlFor="c-references"
+            hint={t("referencesHint")}
+          >
+            <input
+              id="c-references"
+              name="references"
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/tiff"
+              multiple
+              className="w-full text-sm text-ink-muted file:mr-3 file:border file:border-line file:bg-paper file:px-4 file:py-2 file:text-sm file:text-ink"
+            />
+          </Field>
+        </>
       )}
 
       <Field

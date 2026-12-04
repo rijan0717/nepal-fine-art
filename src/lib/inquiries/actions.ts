@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { consumeByIp, RULES } from "@/lib/security/rate-limit";
 import { connectDb, Inquiry, Waitlist } from "@/lib/db";
+import { storeCommissionReference } from "./references";
 
 /**
  * Lead capture: enquiries, offers, commissions and waitlists.
@@ -26,9 +27,45 @@ const email = z
   .email("Enter a valid email address")
   .toLowerCase();
 
+/** A commission brief carries more than a message: a working title, the
+ *  size the client has in mind, a budget and a date. These are optional —
+ *  an enquiry that only says "something for the hallway" is still worth
+ *  having — but asking for them halves the back-and-forth. */
+const briefFields = {
+  briefSubject: z.string().trim().max(200).optional(),
+  widthCm: z
+    .union([z.string(), z.number()])
+    .optional()
+    .transform((v) => toPositiveNumber(v)),
+  heightCm: z
+    .union([z.string(), z.number()])
+    .optional()
+    .transform((v) => toPositiveNumber(v)),
+  budgetNpr: z
+    .union([z.string(), z.number()])
+    .optional()
+    .transform((v) => toPositiveNumber(v)),
+  deadline: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => {
+      if (!v) return undefined;
+      const date = new Date(v);
+      return Number.isNaN(date.getTime()) ? undefined : date;
+    }),
+};
+
+function toPositiveNumber(v: string | number | undefined): number | undefined {
+  if (v === undefined || v === "" || v === null) return undefined;
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? n : undefined;
+}
+
 const inquirySchema = z.object({
   artworkId: z.string().optional(),
   type: z.enum(["PRICE_REQUEST", "OFFER", "COMMISSION", "GENERAL"]),
+  ...briefFields,
   name: z.string().trim().min(1, "Name is required").max(120),
   email,
   phone: z.string().trim().max(40).optional(),
@@ -65,6 +102,11 @@ export async function submitInquiryAction(
     phone: formData.get("phone") || undefined,
     message: formData.get("message") || undefined,
     offerNpr: formData.get("offerNpr") || undefined,
+    briefSubject: formData.get("briefSubject") || undefined,
+    widthCm: formData.get("widthCm") || undefined,
+    heightCm: formData.get("heightCm") || undefined,
+    budgetNpr: formData.get("budgetNpr") || undefined,
+    deadline: formData.get("deadline") || undefined,
     website: formData.get("website") || undefined,
   });
 
@@ -81,6 +123,28 @@ export async function submitInquiryAction(
 
   const data = parsed.data;
 
+  /**
+   * Reference photographs, for a commission brief only.
+   *
+   * Stored privately and keyed, never URL'd — see lib/inquiries/references.
+   * Processed AFTER the rate limit, so an upload cannot be used to make the
+   * gallery do image work it has not agreed to, and a failed file is
+   * skipped rather than losing the whole brief: the words matter more than
+   * the attachment.
+   */
+  const referenceKeys: string[] = [];
+  if (data.type === "COMMISSION") {
+    const files = formData
+      .getAll("references")
+      .filter((f): f is File => f instanceof File && f.size > 0)
+      .slice(0, 3);
+
+    for (const file of files) {
+      const stored = await storeCommissionReference(file);
+      if (stored) referenceKeys.push(stored);
+    }
+  }
+
   await connectDb();
   await Inquiry.create({
     type: data.type,
@@ -91,6 +155,12 @@ export async function submitInquiryAction(
     phone: data.phone,
     message: data.message,
     offerNpr: data.offerNpr,
+    briefSubject: data.briefSubject,
+    widthCm: data.widthCm,
+    heightCm: data.heightCm,
+    budgetNpr: data.budgetNpr,
+    deadline: data.deadline,
+    referenceKeys,
   });
 
   // TODO: notify the gallery through the transactional outbox once it exists
