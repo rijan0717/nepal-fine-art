@@ -33,14 +33,14 @@ export default async function LoginPage({
   // redirecting to the home page and leaving them to work out why.
   if (session) {
     return (
-      <div className="container-reading max-w-sm py-20">
+      <div>
         <SignedInPanel user={session} />
       </div>
     );
   }
 
   return (
-    <div className="container-reading max-w-sm py-20">
+    <div>
       <h1 className="text-3xl text-ink mb-2">{t("loginTitle")}</h1>
       <p className="text-sm text-ink-muted mb-8">{t("loginLead")}</p>
 

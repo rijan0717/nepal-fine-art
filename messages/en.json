@@ -182,7 +182,8 @@
     "goToDashboard": "Go to the admin dashboard",
     "goToAccount": "Go to your account",
     "signOutAndSwitch": "Sign out",
-    "switchHint": "Signing in as someone else? Sign out first and the form will come back."
+    "switchHint": "Signing in as someone else? Sign out first and the form will come back.",
+    "panelLead": "Original paintings from Nepal, sold once and shipped from Kathmandu."
   },
   "checkout": {
     "title": "Checkout",
@@ -323,7 +324,9 @@
     "shipFrameBody": "Most works are sold unframed so you can choose, and because glass does not travel well. We are glad to recommend framers in Kathmandu and Pokhara.",
     "shipReturnsTitle": "If it is not right",
     "shipReturnsBody": "Tell us within seven days of delivery and we will arrange the return. An original should feel right in the room, and sometimes it does not.",
-    "pressTitle": "Press"
+    "pressTitle": "Press",
+    "railTitle": "Browse by category",
+    "railLead": "Every piece is catalogued by subject, place and kind. Start wherever the eye goes."
   },
   "account": {
     "title": "Your account",
