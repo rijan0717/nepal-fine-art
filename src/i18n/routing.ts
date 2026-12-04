@@ -104,6 +104,7 @@ export const routing = defineRouting({
     "/admin/commissions": "/admin/commissions",
     "/admin/commissions/new": "/admin/commissions/new",
     "/admin/commissions/[id]": "/admin/commissions/[id]",
+    "/admin/settings": "/admin/settings",
     "/admin/users": "/admin/users",
     "/admin/users/[id]": "/admin/users/[id]",
     "/admin/translations": "/admin/translations",

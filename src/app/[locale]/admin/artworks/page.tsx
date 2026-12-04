@@ -32,6 +32,12 @@ export default async function AdminArtworksPage({
     deletedAt: null,
     ...(status ? { status: status as ArtworkStatus } : {}),
     ...(missing === "ne" ? { $or: [{ titleNe: null }, { storyNe: null }] } : {}),
+    // A piece with no photograph is invisible on the storefront, so the
+    // dashboard links straight here rather than to the whole catalogue.
+    ...(missing === "photo" ? { "images.0": { $exists: false } } : {}),
+    ...(missing === "stock"
+      ? { type: "PRINT", status: { $nin: ["DRAFT", "ARCHIVED"] }, quantity: { $lte: 2 } }
+      : {}),
     ...(q
       ? {
           $or: [
@@ -42,7 +48,9 @@ export default async function AdminArtworksPage({
       : {}),
   })
     .populate("category", "nameEn")
-    .sort({ updatedAt: -1 })
+    // Pieces with no photograph first: they are the ones that cannot be
+    // sold, whatever else the list is showing. Then most recently edited.
+    .sort({ "images.0": 1, updatedAt: -1 })
     .limit(100)
     .lean();
 
@@ -53,17 +61,47 @@ export default async function AdminArtworksPage({
           <h1 className="text-3xl text-ink mb-1">Artworks</h1>
           <p className="text-sm text-ink-muted">
             {artworks.length} shown
-            {status ? ` · filtered by ${status.toLowerCase()}` : ""}
+            {status ? ` · ${status.toLowerCase()}` : ""}
             {missing === "ne" ? " · missing Nepali" : ""}
+            {missing === "photo" ? " · no photograph" : ""}
+            {missing === "stock" ? " · low stock" : ""}
           </p>
         </div>
         <Link
           href="/admin/artworks/new"
           className="bg-ink text-paper px-5 py-2.5 text-sm hover:bg-deep transition-colors"
         >
-          Add artwork
+          + New artwork
         </Link>
       </div>
+
+      {/* The filters the dashboard links into, as visible controls too —
+          otherwise arriving from a card leaves somebody in a filtered list
+          with no way to see that it is filtered, or to clear it. */}
+      <nav aria-label="Filters" className="mb-4 flex flex-wrap gap-x-4 gap-y-2 text-sm">
+        {[
+          { href: "/admin/artworks", label: "All", on: !status && !missing },
+          { href: "/admin/artworks?status=AVAILABLE", label: "Available", on: status === "AVAILABLE" },
+          { href: "/admin/artworks?status=SOLD", label: "Sold", on: status === "SOLD" },
+          { href: "/admin/artworks?status=DRAFT", label: "Drafts", on: status === "DRAFT" },
+          { href: "/admin/artworks?missing=photo", label: "No photograph", on: missing === "photo" },
+          { href: "/admin/artworks?missing=ne", label: "Missing Nepali", on: missing === "ne" },
+          { href: "/admin/artworks?missing=stock", label: "Low stock", on: missing === "stock" },
+        ].map((filter) => (
+          <Link
+            key={filter.href}
+            href={filter.href}
+            aria-current={filter.on ? "page" : undefined}
+            className={
+              filter.on
+                ? "text-ink border-b-2 border-ink pb-1"
+                : "text-ink-muted hover:text-ink transition-colors pb-1"
+            }
+          >
+            {filter.label}
+          </Link>
+        ))}
+      </nav>
 
       <form method="get" className="mb-6 flex gap-2">
         <input

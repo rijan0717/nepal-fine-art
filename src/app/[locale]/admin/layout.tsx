@@ -4,6 +4,7 @@ import {
   countNeedingTranslation,
   countNewSuggestions,
 } from "@/lib/translations/queries";
+import { systemWarnings } from "@/lib/admin/system-status";
 import { requireRole } from "@/lib/auth/guards";
 import { logoutAction } from "@/lib/auth/actions";
 import { AdminSidebar } from "@/components/admin/admin-sidebar";
@@ -45,6 +46,11 @@ export default async function AdminLayout({
     countNewSuggestions(),
   ]);
 
+  // Only an administrator can act on any of these, and only an
+  // administrator can open the page the dot links to.
+  const warnings = user.role === "ADMIN" ? await systemWarnings() : [];
+  const urgent = warnings.filter((w) => w.severity === "high");
+
   return (
     <div lang="en" className="min-h-screen bg-paper-sunk">
       <header className="border-b border-line bg-paper">
@@ -62,8 +68,36 @@ export default async function AdminLayout({
           </div>
 
           <div className="flex items-center gap-4">
+            {/*
+              One dot, not two banners. The warnings behind it are
+              permanent until somebody changes an environment variable, so
+              repeating them above the numbers every morning only taught
+              people to scroll past the top of their own dashboard.
+            */}
+            {warnings.length > 0 && (
+              <Link
+                href="/admin/settings"
+                className="flex items-center gap-1.5 text-xs text-ink-muted hover:text-ink transition-colors"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`h-2 w-2 rounded-full ${
+                    urgent.length > 0 ? "bg-danger" : "bg-line-strong"
+                  }`}
+                />
+                {warnings.length} to check
+                <span className="sr-only">
+                  {" "}
+                  in system status: {warnings.map((w) => w.label).join(", ")}
+                </span>
+              </Link>
+            )}
+
             <span className="text-xs text-ink-faint">
-              {user.name} · {user.role}
+              {user.name}
+              {/* The role only when it is not the obvious one. "Gallery
+                  Admin · ADMIN" said the same thing twice. */}
+              {user.role !== "ADMIN" && ` · ${user.role}`}
             </span>
             <form action={logoutAction}>
               <button
