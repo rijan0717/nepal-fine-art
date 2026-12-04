@@ -79,7 +79,7 @@ function useNow(): number {
 }
 
 function npr(value: number, locale: string): string {
-  return `Rs ${value.toLocaleString(locale === "ne" ? "ne-NP" : "en-IN")}`;
+  return `NPR ${value.toLocaleString(locale === "ne" ? "ne-NP" : "en-IN")}`;
 }
 
 /**

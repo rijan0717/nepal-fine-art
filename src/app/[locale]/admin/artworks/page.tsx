@@ -16,7 +16,7 @@ const STATUS_STYLES: Record<string, string> = {
 
 function formatPrice(value: unknown): string {
   if (value === null || value === undefined) return "On request";
-  return `Rs ${Number(value).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
+  return `NPR ${Number(value).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
 }
 
 export default async function AdminArtworksPage({

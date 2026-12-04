@@ -9,7 +9,7 @@ import type { OrderStatus } from "@/lib/orders/types";
 export const metadata = { title: "Dashboard", robots: { index: false } };
 
 function npr(value: number): string {
-  return `Rs ${value.toLocaleString("en-IN")}`;
+  return `NPR ${value.toLocaleString("en-IN")}`;
 }
 
 /**

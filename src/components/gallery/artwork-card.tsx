@@ -1,4 +1,5 @@
 import { ProtectedImage } from "./protected-image";
+import { ApproxUsd } from "@/components/pricing/approx-usd";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
@@ -98,7 +99,16 @@ export async function ArtworkCard({
             {isSold ? (
               <span className="text-ink-faint">{t("sold")}</span>
             ) : price ? (
-              price
+              <>
+                {price}
+                {/* The rate is fetched once per render, however many
+                    cards are on the page — see lib/pricing/fx.ts. */}
+                <ApproxUsd
+                  npr={Number(artwork.priceNpr)}
+                  locale={locale}
+                  className="ml-2 text-xs"
+                />
+              </>
             ) : (
               <span className="text-ink-muted">{t("priceOnRequest")}</span>
             )}

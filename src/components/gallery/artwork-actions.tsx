@@ -237,7 +237,7 @@ function InquiryForm({
 
       {withOffer && (
         <Field
-          label={locale === "ne" ? "तपाईंको प्रस्ताव (रु.)" : "Your offer (Rs)"}
+          label={locale === "ne" ? "तपाईंको प्रस्ताव (रु.)" : "Your offer (NPR)"}
           htmlFor="iq-offer"
           errors={f?.offerNpr}
         >

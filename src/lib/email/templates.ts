@@ -45,7 +45,7 @@ const GALLERY_EN = "Bishnu Shree — Nepal Fine Art Gallery";
 const GALLERY_NE = "बिष्णु श्री — नेपाल फाइन आर्ट ग्यालरी";
 
 function money(value: number, locale: Locale): string {
-  return `Rs ${value.toLocaleString(locale === "ne" ? "ne-NP" : "en-IN")}`;
+  return `NPR ${value.toLocaleString(locale === "ne" ? "ne-NP" : "en-IN")}`;
 }
 
 /** Minimal escaping. Every value interpolated into the HTML part goes
