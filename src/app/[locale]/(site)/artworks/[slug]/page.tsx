@@ -20,7 +20,8 @@ import {
 import { ArtworkCard } from "@/components/gallery/artwork-card";
 import { ArtworkActions } from "@/components/gallery/artwork-actions";
 import { artworkJsonLd } from "@/lib/seo/structured-data";
-import { ApproxUsd } from "@/components/pricing/approx-usd";
+import { Price, PriceFallback } from "@/components/pricing/price";
+import { ReviewSection } from "@/components/reviews/review-section";
 import { SuggestNepali } from "@/components/translations/suggest-nepali";
 import {
   WishlistSlot,
@@ -171,6 +172,8 @@ export default async function ArtworkPage({ params }: Props) {
             labels={{
               gallery: l === "ne" ? "यस कलाकृतिका तस्बिरहरू" : "Views of this work",
               view: l === "ne" ? "तस्बिर" : "View",
+              previous: l === "ne" ? "अघिल्लो तस्बिर" : "Previous image",
+              next: l === "ne" ? "अर्को तस्बिर" : "Next image",
             }}
           />
 
@@ -194,18 +197,18 @@ export default async function ArtworkPage({ params }: Props) {
                 {isSold ? (
                   <span className="text-ink-faint">{t("sold")}</span>
                 ) : price ? (
-                  price
+                  /* The selected currency, and only that. The rupee
+                     amount is still in the element's title, because it
+                     is what will actually be charged. */
+                  <Suspense fallback={<PriceFallback />}>
+                    <Price npr={Number(artwork.priceNpr)} locale={l} />
+                  </Suspense>
                 ) : (
                   <span className="text-ink-muted text-xl">
                     {t("priceOnRequest")}
                   </span>
                 )}
               </p>
-              {!isSold && artwork.priceNpr !== null && (
-                <p className="mt-1 text-sm">
-                  <ApproxUsd npr={Number(artwork.priceNpr)} locale={l} />
-                </p>
-              )}
               {onLoan && !isSold && (
                 <p className="mt-2 text-sm text-accent-ink">
                   {l === "ne"
@@ -328,6 +331,14 @@ export default async function ArtworkPage({ params }: Props) {
             </div>
           </div>
         </div>
+
+        {/* Reads the session cookie to know whether to offer the form,
+            so it is suspended — outside a boundary it would stop this
+            page being prerendered, and the gallery's SEO depends on
+            these pages staying static. */}
+        <Suspense fallback={null}>
+          <ReviewSection artworkId={artwork.id} locale={l} />
+        </Suspense>
 
         {related.length > 0 && (
           <section className="mt-20 pt-12 border-t border-line">

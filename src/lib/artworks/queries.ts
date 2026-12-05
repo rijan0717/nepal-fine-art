@@ -62,6 +62,8 @@ export type ArtworkListItem = {
 };
 
 export type GalleryFilters = {
+  /** Free text from the header search box. */
+  q?: string;
   theme?: string;
   category?: string;
   place?: string;
@@ -89,7 +91,11 @@ function toListItem(doc: any): ArtworkListItem {
     heightCm: doc.heightCm ?? null,
     year: doc.year ?? null,
     sizeBand: doc.sizeBand ?? null,
-    images: (doc.images ?? []).slice(0, 1).map((i: any) => ({
+    // Four, not one: the card cycles through a piece's other photographs
+    // on hover, and a second request per card to find them would be
+    // twenty requests for a grid. Four is what the hover shows before a
+    // visitor has moved on, and caps what a long gallery page carries.
+    images: (doc.images ?? []).slice(0, 4).map((i: any) => ({
       url: i.url,
       altEn: i.altEn ?? null,
       altNe: i.altNe ?? null,
@@ -148,6 +154,33 @@ async function buildFilter(filters: GalleryFilters): Promise<Record<string, any>
       .select("_id")
       .lean();
     where.place = place ? place._id : { $in: [] };
+  }
+
+  /**
+   * Free text.
+   *
+   * A case-insensitive substring match across both languages' titles and
+   * mediums, rather than a Mongo `$text` index. Two reasons: `$text`
+   * stems for one language at a time and the catalogue is bilingual, and
+   * a visitor searching a gallery types half a title — "everest",
+   * "pashmina" — which is a substring, not a word stem.
+   *
+   * The input is ESCAPED before it reaches the regex. An unescaped `(`
+   * from a search box is a thrown query at best; `.*.*.*` against a text
+   * column is a denial of service.
+   */
+  if (filters.q) {
+    const term = filters.q.trim().slice(0, 80);
+    if (term) {
+      const safe = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const like = { $regex: safe, $options: "i" };
+      where.$or = [
+        { titleEn: like },
+        { titleNe: like },
+        { mediumEn: like },
+        { mediumNe: like },
+      ];
+    }
   }
 
   if (filters.sizeBand) where.sizeBand = filters.sizeBand;

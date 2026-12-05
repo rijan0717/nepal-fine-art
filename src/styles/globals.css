@@ -19,14 +19,30 @@
   --color-paper-sunk: #f5f2ed;
   --color-paper-deep: #ebe6de;
 
-  /* Ink */
-  --color-ink: #1c1917;
-  --color-ink-muted: #57534e;
-  /* Darkened from #8a8279, which measured 3.69:1 on paper and 3.05:1 on
-     paper-deep — both below the 4.5:1 that WCAG AA requires for text
-     under 24px, and this token is used almost exclusively for small
-     text. It now clears 4.5:1 on every surface it appears on. */
-  --color-ink-faint: #6b645c;
+  /* Ink
+
+     Near-black and NEUTRAL, not the warm #1c1917 this was. The warm ink
+     was chosen to sit with the cream paper, and it did — at the cost of
+     looking washed out on a bright screen, which is where most of these
+     pages are read. Three steps, each a real step darker than before,
+     so the hierarchy survives the change:
+
+       ink        headings, prices, anything that is the point
+       ink-muted  running text and subtitles
+       ink-faint  metadata, captions, small print
+
+     Not #000. Pure black on a cream surface vibrates and is harder to
+     read at length than a near-black is; #0a0a0a is indistinguishable
+     from black and does not. */
+  --color-ink: #0a0a0a;
+  /* The "soft dark gray" of the type spec, and a long way darker than
+     the #57534e it replaces. */
+  --color-ink-muted: #4a4a4a;
+  /* Was #6b645c, itself already darkened from #8a8279 for contrast.
+     Neutral now, and darker again: this token is used almost entirely
+     for text under 24px, where WCAG AA wants 4.5:1, and it clears that
+     on every surface it appears on. */
+  --color-ink-faint: #5c5c5c;
 
   /* Lines and edges */
   --color-line: #e2ddd4;
@@ -56,13 +72,17 @@
   /* Type families. These live in @theme so that `font-display` and
      `font-body` exist as utility classes.
 
-     One family now does both jobs — see src/styles/fonts.ts for what that
-     trades away — so the display and body variables resolve to the same
-     face. They stay separate names on purpose: splitting the families
-     again should be a change to fonts.ts and these two lines, not to
-     every stylesheet that names one of them. */
+     Two families, two jobs: a Roman display face for headings, matched to
+     the emblem, and a neutral sans for everything a visitor reads at
+     length or types into. See src/styles/fonts.ts for the reasoning.
+
+     The fallbacks matter more than they look: next/font swaps, so these
+     are what is on screen for the first paint. A serif fallback under a
+     sans would reflow the whole form when the real face arrives. */
   --font-display: var(--font-display-latin), Georgia, serif;
-  --font-body: var(--font-body-latin), Georgia, serif;
+  --font-body:
+    var(--font-body-latin), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 
   /* Type scale — a 1.25 ratio, held deliberately short. A gallery needs few
      sizes, used consistently. */
@@ -189,11 +209,31 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/**
+ * Headings carry weight now, and the smaller ones carry more of it.
+ *
+ * Cinzel is a Roman capital face: at 48px its own drawing supplies the
+ * presence and extra weight only thickens it, but at 20px it thins out
+ * and stops reading as a heading at all beside the sans it now sits
+ * above. So the weight runs the other way to the size — h1 and h2 at
+ * 600, h3 downward at 700 — which keeps every level looking equally
+ * deliberate rather than making the big ones heavier still.
+ */
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-display-latin), Georgia, serif;
   line-height: var(--leading-display);
-  font-weight: 500;
+  font-weight: 600;
+  /* NO `color` here. This block is unlayered, and unlayered CSS beats
+     Tailwind's utility layer — a colour set here would override
+     `text-paper` on the headings that sit over the hero and the dark
+     panels and turn them black on black. Headings inherit the ink from
+     <body>; the ones that need something else say so with a utility.
+     Same trap as the :lang(ne) rule below. */
   text-wrap: balance;
+}
+
+h3, h4, h5, h6 {
+  font-weight: 700;
 }
 
 p {

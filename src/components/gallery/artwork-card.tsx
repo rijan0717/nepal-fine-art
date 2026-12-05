@@ -1,5 +1,6 @@
-import { ProtectedImage } from "./protected-image";
-import { ApproxUsd } from "@/components/pricing/approx-usd";
+import { Suspense } from "react";
+import { CardSlideshow } from "./card-slideshow";
+import { Price, PriceFallback } from "@/components/pricing/price";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
@@ -36,45 +37,73 @@ export async function ArtworkCard({
   const dimensions = formatDimensions(artwork.widthCm, artwork.heightCm);
   const medium = localise(artwork, "medium", locale).value;
   const image = artwork.images[0];
-  const alt = image ? localise(image, "alt", locale).value : "";
   const isSold = artwork.status === "SOLD";
+
+  // Every photograph the list query carried, in order. The first is the
+  // one shown at rest; the rest slide past while the pointer is on the
+  // card. Localising the alt here keeps the client component free of
+  // next-intl.
+  const slides = artwork.images.map((candidate) => ({
+    url: candidate.url,
+    alt: localise(candidate, "alt", locale).value,
+    blurDataUrl: candidate.blurDataUrl,
+    focalX: candidate.focalX,
+    focalY: candidate.focalY,
+  }));
 
   return (
     <article className="group">
+      {/*
+        The figure is NOT inside the anchor.
+
+        It carries the slideshow's arrows, and a <button> inside an <a>
+        is invalid HTML that gives a keyboard user an ambiguous target —
+        the same reason the enquiry link at the foot of this card sits
+        outside it. Navigation is an overlay link instead, stretched over
+        the image and underneath the arrows.
+      */}
+      <div
+        data-artwork-figure
+        className="relative aspect-[4/5] bg-paper-deep overflow-hidden"
+      >
+        {image ? (
+          <CardSlideshow
+            images={slides}
+            priority={priority}
+            sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 90vw"
+            className="transition-transform duration-500 group-hover:scale-[1.02]"
+            labels={{ previous: t("previousImage"), next: t("nextImage") }}
+          />
+        ) : (
+          // No photograph yet. An empty tone rather than a broken icon, so
+          // a part-catalogued gallery still looks intentional.
+          <div className="absolute inset-0 bg-paper-deep" aria-hidden="true" />
+        )}
+
+        {/* Hidden from assistive technology and skipped by the keyboard:
+            the title below is a link to the same page, and hearing every
+            piece announced twice is how an image grid becomes unusable
+            with a screen reader. This one is for the mouse. */}
+        <Link
+          href={{ pathname: "/artworks/[slug]", params: { slug } }}
+          aria-hidden="true"
+          tabIndex={-1}
+          className="absolute inset-0 z-10"
+        >
+          <span className="sr-only">{title.value}</span>
+        </Link>
+
+        {isSold && (
+          <span className="absolute top-3 left-3 z-20 bg-paper/95 text-sold text-xs px-2 py-1">
+            {t("sold")}
+          </span>
+        )}
+      </div>
+
       <Link
         href={{ pathname: "/artworks/[slug]", params: { slug } }}
         className="block"
       >
-        <div
-          data-artwork-figure
-          className="relative aspect-[4/5] bg-paper-deep overflow-hidden"
-        >
-          {image ? (
-            <ProtectedImage
-              src={image.url}
-              alt={alt}
-              fill
-              sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 90vw"
-              placeholder={image.blurDataUrl ? "blur" : "empty"}
-              blurDataURL={image.blurDataUrl ?? undefined}
-              priority={priority}
-              focalX={image.focalX}
-              focalY={image.focalY}
-              className="object-cover transition-transform duration-500 group-hover:scale-[1.02]"
-            />
-          ) : (
-            // No photograph yet. An empty tone rather than a broken icon, so
-            // a part-catalogued gallery still looks intentional.
-            <div className="absolute inset-0 bg-paper-deep" aria-hidden="true" />
-          )}
-
-          {isSold && (
-            <span className="absolute top-3 left-3 bg-paper/95 text-sold text-xs px-2 py-1">
-              {t("sold")}
-            </span>
-          )}
-        </div>
-
         <div className="pt-3">
           {artwork.themes[0] && (
             <p className="text-xs uppercase tracking-wider text-ink-faint mb-1">
@@ -99,16 +128,14 @@ export async function ArtworkCard({
             {isSold ? (
               <span className="text-ink-faint">{t("sold")}</span>
             ) : price ? (
-              <>
-                {price}
-                {/* The rate is fetched once per render, however many
-                    cards are on the page — see lib/pricing/fx.ts. */}
-                <ApproxUsd
-                  npr={Number(artwork.priceNpr)}
-                  locale={locale}
-                  className="ml-2 text-xs"
-                />
-              </>
+              /* One figure, in whichever currency the visitor chose.
+                 Suspended because it reads the currency cookie — see
+                 the note in components/pricing/price.tsx. The rate
+                 behind it is fetched once per render however many
+                 cards are on the page. */
+              <Suspense fallback={<PriceFallback />}>
+                <Price npr={Number(artwork.priceNpr)} locale={locale} />
+              </Suspense>
             ) : (
               <span className="text-ink-muted">{t("priceOnRequest")}</span>
             )}

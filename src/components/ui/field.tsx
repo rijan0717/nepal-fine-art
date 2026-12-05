@@ -9,11 +9,26 @@ import type { ReactNode } from "react";
  * are written one at a time.
  */
 
+/**
+ * 16px, and not a pixel less.
+ *
+ * iOS Safari zooms the page when a field smaller than 16px takes focus,
+ * and it does not zoom back out — so a 14px input is the reason a
+ * checkout looks broken on an iPhone halfway through. `text-base` is the
+ * floor for anything typed into, whatever the surrounding scale.
+ */
 export const inputClass =
-  "w-full border border-line bg-paper px-3 py-2 text-sm text-ink focus-visible:border-accent aria-[invalid=true]:border-danger";
+  "w-full border border-line bg-paper px-3 py-2.5 text-base text-ink focus-visible:border-accent aria-[invalid=true]:border-danger";
 
+/**
+ * Small, capitalised and SEMI-BOLD.
+ *
+ * A 12px label in all caps at regular weight is the first thing to
+ * vanish against paper, and tracking is what keeps capitals at that size
+ * from setting as a single grey block.
+ */
 export const labelClass =
-  "block text-xs uppercase tracking-wider text-ink-faint mb-1.5";
+  "block text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted mb-1.5";
 
 export function Field({
   label,

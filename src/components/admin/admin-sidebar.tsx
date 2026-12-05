@@ -77,6 +77,9 @@ const GROUPS: { heading: string; items: Item[] }[] = [
     items: [
       { href: "/admin/posts", label: "Blog", minimum: "EDITOR" },
       { href: "/admin/pages", label: "Pages", minimum: "EDITOR" },
+      // Under Content rather than under Orders: a review is something
+      // the gallery publishes, and the decision it needs is an editor's.
+      { href: "/admin/reviews", label: "Reviews", minimum: "EDITOR" },
       {
         href: "/admin/translations",
         label: "Translations",

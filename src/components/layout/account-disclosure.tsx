@@ -66,18 +66,28 @@ export function AccountDisclosure({
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink transition-colors"
+        className="relative flex items-center gap-1 text-ink-muted hover:text-ink transition-colors"
       >
-        {label}
+        {/* An icon, matching the cart beside it. The label used to be the
+            visitor's first name, which made the header's width depend on
+            who was reading it — "Bishnu" and "Kristiina" push the rest of
+            the row to different places. The name is still the accessible
+            name and still the first line of the open menu. */}
+        <AccountIcon />
+        <span className="sr-only">
+          {label}
+          {signedIn ? " (signed in)" : ""}
+        </span>
+
         {/* Marks a signed-in session without spelling it out in the tight
-            header. The accessible name below carries the meaning. */}
+            header. The accessible name above carries the meaning. */}
         {signedIn && (
           <span
             aria-hidden="true"
-            className="w-1.5 h-1.5 rounded-full bg-available"
+            className="absolute -right-1 -top-0.5 w-1.5 h-1.5 rounded-full bg-available"
           />
         )}
-        <span className="sr-only">{signedIn ? " (signed in)" : ""}</span>
+
         <svg
           aria-hidden="true"
           viewBox="0 0 10 6"
@@ -94,9 +104,34 @@ export function AccountDisclosure({
 
       {open && (
         <div className="absolute right-0 top-full mt-2 w-52 border border-line bg-paper shadow-[0_12px_32px_rgba(28,25,23,0.1)] py-1 z-50">
+          {/* The name the button no longer shows. Worth a line here,
+              where there is room for it and where it confirms whose
+              account the menu is about to act on. */}
+          <p className="px-4 py-2 text-xs uppercase tracking-wider text-ink-faint border-b border-line">
+            {label}
+          </p>
           {children}
         </div>
       )}
     </div>
+  );
+}
+
+/** Inline, for the same reason the cart's is: one icon, no dependency. */
+function AccountIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="h-5 w-5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="8" r="3.5" />
+      <path d="M4.5 20a7.5 7.5 0 0 1 15 0" />
+    </svg>
   );
 }

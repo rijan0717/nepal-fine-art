@@ -45,6 +45,62 @@ export function contactChannels(): ContactChannels {
 }
 
 /**
+ * The gallery's profiles on other people's platforms.
+ *
+ * Same rule as the phone number above: unset is unrendered. A footer icon
+ * linking to an Instagram account that does not exist costs more trust
+ * than the icon was ever going to earn.
+ *
+ * A handle is accepted as well as a full URL, because that is how these
+ * get written down — "@nepalfineart" is what the gallery will paste. The
+ * leading `@` is dropped and the platform's own prefix added; anything
+ * already starting `http` is passed through untouched.
+ */
+export type SocialPlatform = "instagram" | "tiktok" | "facebook";
+
+export type SocialProfile = {
+  platform: SocialPlatform;
+  /** Always absolute, always https. */
+  href: string;
+  /** For the accessible name: "Instagram", not "Open Instagram in a new tab". */
+  label: string;
+};
+
+const SOCIAL_BASES: Record<SocialPlatform, { base: string; label: string }> = {
+  instagram: { base: "https://instagram.com/", label: "Instagram" },
+  // TikTok profile URLs keep the @ in the path, unlike the other two.
+  tiktok: { base: "https://tiktok.com/@", label: "TikTok" },
+  facebook: { base: "https://facebook.com/", label: "Facebook" },
+};
+
+function profile(
+  platform: SocialPlatform,
+  raw: string | undefined,
+): SocialProfile | null {
+  const value = raw?.trim();
+  if (!value) return null;
+
+  const { base, label } = SOCIAL_BASES[platform];
+  // Only https is linked. An http:// value in an env file is a typo worth
+  // surfacing as "no icon" rather than silently downgrading a visitor.
+  if (/^https:\/\//i.test(value)) return { platform, href: value, label };
+  if (/^https?:\/\//i.test(value)) return null;
+
+  const handle = value.replace(/^@+/, "").replace(/^\/+/, "");
+  if (!handle) return null;
+
+  return { platform, href: base + handle, label };
+}
+
+export function socialProfiles(): SocialProfile[] {
+  return [
+    profile("instagram", process.env.NEXT_PUBLIC_INSTAGRAM),
+    profile("tiktok", process.env.NEXT_PUBLIC_TIKTOK),
+    profile("facebook", process.env.NEXT_PUBLIC_FACEBOOK),
+  ].filter((entry): entry is SocialProfile => entry !== null);
+}
+
+/**
  * A wa.me link with the message already written.
  *
  * The prefilled text is the difference between a button people press and a

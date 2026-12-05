@@ -4,6 +4,8 @@ import {
   MAX_RATE,
   MIN_RATE,
   parseNrb,
+  parseNrbRates,
+  type RateTable,
   type UsdRate,
 } from "./rates";
 
@@ -71,7 +73,51 @@ export async function getUsdRate(): Promise<UsdRate | null> {
   }
 }
 
+/**
+ * The whole table: every currency the switcher offers.
+ *
+ * One request, cached exactly as `getUsdRate` is — NRB returns all of
+ * them in the same payload, so showing eight currencies costs no more
+ * network than showing one. The dollar override (`FX_NPR_PER_USD`) still
+ * applies and yields a one-currency table, which is the honest result:
+ * a deployment that pins the dollar has said nothing about the yen.
+ */
+export async function getRates(): Promise<RateTable | null> {
+  "use cache";
+  cacheLife("hours");
+
+  const fixed = Number(process.env.FX_NPR_PER_USD);
+  if (Number.isFinite(fixed) && fixed >= MIN_RATE && fixed <= MAX_RATE) {
+    return { npr: { USD: fixed }, publishedOn: null, source: "fixed" };
+  }
+
+  try {
+    const today = new Date().toISOString().slice(0, 10);
+    const url = `${NRB_ENDPOINT}?page=1&per_page=1&from=${today}&to=${today}`;
+
+    const response = await fetch(url, {
+      signal: AbortSignal.timeout(4000),
+      headers: { accept: "application/json" },
+    });
+
+    if (!response.ok) return null;
+
+    const body: unknown = await response.json();
+    return parseNrbRates(body);
+  } catch {
+    return null;
+  }
+}
+
 // Re-exported so call sites import the rate and the formatting from one
 // place, while the pure half stays testable on its own.
-export { approximateUsd, formatUsd, parseNrb } from "./rates";
-export type { UsdRate } from "./rates";
+export {
+  approximate,
+  approximateUsd,
+  formatMoney,
+  formatUsd,
+  parseNrb,
+  parseNrbRates,
+  DISPLAY_CURRENCIES,
+} from "./rates";
+export type { UsdRate, RateTable, DisplayCurrency } from "./rates";

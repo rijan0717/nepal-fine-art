@@ -24,6 +24,7 @@ import {
   PressStrip,
   ShippingAndFraming,
 } from "@/components/home/home-sections";
+import { HomeReviews } from "@/components/reviews/home-reviews";
 import { HeroShowcase } from "@/components/home/hero-showcase";
 import { BrandMark } from "@/components/layout/brand-mark";
 import { ArtworkCard } from "@/components/gallery/artwork-card";
@@ -238,6 +239,12 @@ export default async function HomePage({
       <ShippingAndFraming />
 
       <PressStrip quotes={press} />
+
+      {/* Buyers' own words, between the press quotes and the contact
+          form: a visitor who has read what critics said and is about to
+          be asked for their email is exactly who a peer's opinion is
+          for. Only reviews the gallery has placed on the home page. */}
+      <HomeReviews locale={l} />
 
       {/* Contact. On the home page rather than only behind a link: a visitor
           who has just scrolled past the work is at the point of highest

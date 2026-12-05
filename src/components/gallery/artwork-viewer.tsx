@@ -39,7 +39,7 @@ export function ArtworkViewer({
 }: {
   images: ViewerImage[];
   title: string;
-  labels: { gallery: string; view: string };
+  labels: { gallery: string; view: string; previous: string; next: string };
 }) {
   const [index, setIndex] = useState(0);
 
@@ -113,7 +113,76 @@ export function ArtworkViewer({
           dimWhenUnfocused
           className="object-contain"
         />
+
+        {/*
+          Arrows over the image, as well as the thumbnail rail.
+
+          The rail is the better control — it shows what you are choosing
+          between — but it is off to the side, and someone whose attention
+          is on the painting looks for a way forward on the painting. Both
+          drive the same index, so they cannot disagree.
+        */}
+        {images.length > 1 && (
+          <>
+            <ViewerArrow
+              direction="previous"
+              label={labels.previous}
+              onClick={() =>
+                setIndex((i) => (i - 1 + images.length) % images.length)
+              }
+            />
+            <ViewerArrow
+              direction="next"
+              label={labels.next}
+              onClick={() => setIndex((i) => (i + 1) % images.length)}
+            />
+          </>
+        )}
       </div>
     </div>
+  );
+}
+
+/**
+ * One step through the set.
+ *
+ * Always visible here, unlike the card slideshow, where they appear on
+ * hover: this is the page about this painting, there is room, and a
+ * control that only exists while the mouse is over it is no control at
+ * all on a touch screen.
+ */
+function ViewerArrow({
+  direction,
+  label,
+  onClick,
+}: {
+  direction: "previous" | "next";
+  label: string;
+  onClick: () => void;
+}) {
+  const previous = direction === "previous";
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`absolute top-1/2 z-10 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-paper/90 text-ink shadow-sm transition-colors hover:bg-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+        previous ? "left-3" : "right-3"
+      }`}
+    >
+      <svg
+        viewBox="0 0 24 24"
+        className="h-5 w-5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d={previous ? "m14 6-6 6 6 6" : "m10 6 6 6-6 6"} />
+      </svg>
+      <span className="sr-only">{label}</span>
+    </button>
   );
 }
