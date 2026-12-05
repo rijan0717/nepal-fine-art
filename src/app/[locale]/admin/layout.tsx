@@ -4,6 +4,7 @@ import {
   countNeedingTranslation,
   countNewSuggestions,
 } from "@/lib/translations/queries";
+import { pendingReviewCount } from "@/lib/reviews/queries";
 import { systemWarnings } from "@/lib/admin/system-status";
 import { requireRole } from "@/lib/auth/guards";
 import { logoutAction } from "@/lib/auth/actions";
@@ -38,12 +39,14 @@ export default async function AdminLayout({
     newEnquiries,
     needingTranslation,
     newSuggestions,
+    pendingReviews,
   ] = await Promise.all([
     Order.countDocuments({ status: "PLACED" }),
     Payment.countDocuments({ status: "AWAITING_VERIFICATION" }),
     Inquiry.countDocuments({ status: "NEW" }),
     countNeedingTranslation(),
     countNewSuggestions(),
+    pendingReviewCount(),
   ]);
 
   // Only an administrator can act on any of these, and only an
@@ -125,6 +128,7 @@ export default async function AdminLayout({
             "/admin/enquiries": newEnquiries,
             "/admin/translations": needingTranslation,
             "/admin/suggestions": newSuggestions,
+            "/admin/reviews": pendingReviews,
           }}
         />
 
