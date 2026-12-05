@@ -43,7 +43,11 @@ import {
 export const displayLatin = Cinzel({
   variable: "--font-display-latin",
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  // 700 is here because globals.css asks for it on h3 and below. A
+  // weight the browser cannot find it synthesises by smearing the
+  // outlines, which on a high-contrast Roman face looks like a printing
+  // fault rather than like bold.
+  weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
@@ -61,7 +65,9 @@ export const bodyLatin = Plus_Jakarta_Sans({
 export const displayDevanagari = Noto_Serif_Devanagari({
   variable: "--font-display-devanagari",
   subsets: ["devanagari"],
-  weight: ["400", "500", "600"],
+  // Matched to the Latin above, or a Nepali h3 renders a weight lighter
+  // than its English twin on the same page.
+  weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
