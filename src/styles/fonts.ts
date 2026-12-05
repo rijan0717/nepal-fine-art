@@ -1,6 +1,6 @@
 import {
   Cinzel,
-  EB_Garamond,
+  Plus_Jakarta_Sans,
   Noto_Sans_Devanagari,
   Noto_Serif_Devanagari,
 } from "next/font/google";
@@ -17,14 +17,16 @@ import {
  * logo dropped onto somebody else's website.
  *
  * Cinzel is CAPITALS in practice — its lowercase is a set of small caps —
- * so it is a display face and nothing else. Body text is EB Garamond: the
- * same old-style tradition, drawn for reading at length, and it does not
- * fight the headings above it.
+ * so it is a display face and nothing else.
  *
- * This reverses the geometric sans that was here, which was chosen for the
- * opposite brief: hold up small, bold and on a phone. It did that well;
- * what it could not do was belong to this mark. The swap back is two
- * imports and two lines.
+ * BODY IS A SANS, AND THAT IS DELIBERATE. It was EB Garamond, on the
+ * argument that one old-style tradition should run from the heading to
+ * the footnote. That argument holds for prose and fails for the parts of
+ * the site people have to USE: a field label at 12px, an input someone
+ * types a Nepali phone number into, a price in a cart. Plus Jakarta Sans
+ * is what those want — open apertures, unambiguous figures, and it
+ * legible at the sizes a form needs. The prestige stays where it reads,
+ * in the headings; the usability goes where it is needed.
  *
  * DEVANAGARI IS PAIRED DELIBERATELY. Noto Serif Devanagari for headings,
  * matching the weight and formality of the Latin beside it; Noto Sans
@@ -45,10 +47,13 @@ export const displayLatin = Cinzel({
   display: "swap",
 });
 
-/** Latin body — interface, running text, specifications. */
-export const bodyLatin = EB_Garamond({
+/** Latin body — interface, running text, labels, inputs, specifications. */
+export const bodyLatin = Plus_Jakarta_Sans({
   variable: "--font-body-latin",
   subsets: ["latin"],
+  // 600 for field labels, which are small caps at 12px and disappear at
+  // 400; 700 for the few places something must shout.
+  weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 

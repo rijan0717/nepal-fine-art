@@ -56,13 +56,17 @@
   /* Type families. These live in @theme so that `font-display` and
      `font-body` exist as utility classes.
 
-     One family now does both jobs — see src/styles/fonts.ts for what that
-     trades away — so the display and body variables resolve to the same
-     face. They stay separate names on purpose: splitting the families
-     again should be a change to fonts.ts and these two lines, not to
-     every stylesheet that names one of them. */
+     Two families, two jobs: a Roman display face for headings, matched to
+     the emblem, and a neutral sans for everything a visitor reads at
+     length or types into. See src/styles/fonts.ts for the reasoning.
+
+     The fallbacks matter more than they look: next/font swaps, so these
+     are what is on screen for the first paint. A serif fallback under a
+     sans would reflow the whole form when the real face arrives. */
   --font-display: var(--font-display-latin), Georgia, serif;
-  --font-body: var(--font-body-latin), Georgia, serif;
+  --font-body:
+    var(--font-body-latin), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 
   /* Type scale — a 1.25 ratio, held deliberately short. A gallery needs few
      sizes, used consistently. */
