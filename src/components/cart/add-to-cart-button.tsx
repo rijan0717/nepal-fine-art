@@ -1,10 +1,12 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { addToCart, useCart } from "@/lib/cart/store";
+import { announceCartAdd, CART_FLY_EVENT } from "@/lib/cart/fly";
 import { CartDrawer } from "./cart-drawer";
+import { FlyToCart } from "./fly-to-cart";
 
 export function AddToCartButton({
   artworkId,
@@ -25,10 +27,15 @@ export function AddToCartButton({
   const locale = useLocale();
   const cart = useCart();
   const [justAdded, setJustAdded] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
 
   const inCart = cart.lines.some((l) => l.artworkId === artworkId);
 
   function handleAdd() {
+    // Measured BEFORE the state change: adding swaps this button for the
+    // "Added to your cart" panel, and a rect read afterwards would be
+    // the rect of an element that no longer exists.
+    announceCartAdd(button.current, imageUrl);
     addToCart({ artworkId, slug, titleEn, titleNe, priceNpr, imageUrl });
     setJustAdded(true);
   }
@@ -54,6 +61,7 @@ export function AddToCartButton({
 
   return (
     <button
+      ref={button}
       type="button"
       onClick={handleAdd}
       className="w-full bg-ink text-paper px-6 py-3.5 text-sm hover:bg-deep transition-colors"
@@ -85,6 +93,28 @@ export function CartIndicator() {
   const count = cart.lines.length;
   const label = locale === "ne" ? "कार्ट" : "Cart";
 
+  // The badge takes the impact of the arriving piece. Timed to land as
+  // the flight ends rather than when the count changes, which happens
+  // the instant the button is pressed.
+  const [landing, setLanding] = useState(false);
+  useEffect(() => {
+    // Held outside the handler so unmounting mid-flight cancels them.
+    // A setState from a timer that outlived its component is the
+    // classic way a drawer closing during an animation throws.
+    const timers: ReturnType<typeof setTimeout>[] = [];
+
+    function onFly() {
+      timers.push(setTimeout(() => setLanding(true), 620));
+      timers.push(setTimeout(() => setLanding(false), 1000));
+    }
+
+    window.addEventListener(CART_FLY_EVENT, onFly);
+    return () => {
+      window.removeEventListener(CART_FLY_EVENT, onFly);
+      for (const timer of timers) clearTimeout(timer);
+    };
+  }, []);
+
   return (
     <>
       <Link
@@ -112,12 +142,17 @@ export function CartIndicator() {
           // above, and a screen reader should not hear the number twice.
           <span
             aria-hidden="true"
-            className="absolute -right-2 -top-1.5 min-w-4 rounded-full bg-ink px-1 text-center text-[10px] leading-4 text-paper tabular-nums"
+            className={`absolute -right-2 -top-1.5 min-w-4 rounded-full bg-ink px-1 text-center text-[10px] leading-4 text-paper tabular-nums transition-transform duration-200 motion-reduce:transition-none ${
+              landing ? "scale-150" : "scale-100"
+            }`}
           >
             {count}
           </span>
         )}
       </Link>
+
+      {/* Rendered here so it can measure the icon it is flying to. */}
+      <FlyToCart target={trigger} />
 
       <CartDrawer
         open={open}
