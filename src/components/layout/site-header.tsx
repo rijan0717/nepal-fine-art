@@ -12,6 +12,11 @@ import { AccountMenu, AccountMenuFallback } from "./account-menu";
 import { HeaderShell } from "./header-shell";
 import { MegaMenu, type MegaColumn, type MegaLink } from "./mega-menu";
 import { BrandMark } from "./brand-mark";
+import {
+  CurrencySwitcherSlot,
+  CurrencySwitcherFallback,
+} from "@/components/pricing/currency-switcher-slot";
+import { HeaderSearch } from "./header-search";
 
 /** Routes shown in the main navigation. Hrefs are the INTERNAL pathnames from
  *  routing.ts; the Link component resolves each to the localised path. */
@@ -265,6 +270,21 @@ export async function SiteHeader() {
         {/* Hidden on mobile: the hamburger in HeaderShell occupies this
             corner there, and two controls in one place is one too many. */}
         <div className="hidden md:flex items-center gap-5">
+          <HeaderSearch locale={locale} />
+
+          {/*
+            Beside the cart, because the two answer the same question:
+            what will this cost me.
+
+            Suspended because it reads the currency cookie. Outside a
+            boundary that single read would make every page under this
+            layout dynamic, and the gallery's SEO depends on them being
+            static — the same reason the account menu is suspended.
+          */}
+          <Suspense fallback={<CurrencySwitcherFallback />}>
+            <CurrencySwitcherSlot locale={locale} />
+          </Suspense>
+
           <CartIndicator />
 
           {/* Reads the session cookie. Suspended so the rest of the layout

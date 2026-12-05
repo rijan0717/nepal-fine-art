@@ -192,6 +192,7 @@ async function Results({
   const page = Math.max(1, Number(sp.page ?? 1) || 1);
 
   const filters: GalleryFilters = {
+    q: sp.q,
     theme: sp.theme,
     category: sp.category,
     place: sp.place,
