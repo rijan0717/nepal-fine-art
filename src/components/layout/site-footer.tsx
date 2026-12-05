@@ -1,7 +1,9 @@
 import { cacheLife } from "next/cache";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import { currentLocale } from "@/i18n/server";
 import { BrandMark } from "./brand-mark";
+import { SocialLinks } from "./social-links";
 
 /**
  * The copyright year, cached.
@@ -29,7 +31,11 @@ export async function SiteFooter() {
   const nav = await getTranslations("nav");
   const site = await getTranslations("site");
   const account = await getTranslations("account");
+  const footer = await getTranslations("footer");
   const year = await currentYear();
+  // The header already reads the locale on every page, so the footer
+  // asking for it too costs nothing extra in rendering terms.
+  const locale = await currentLocale();
 
   const columns = [
     {
@@ -76,12 +82,17 @@ export async function SiteFooter() {
       <div className="container-page py-14">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <BrandMark size={64} className="mb-3" />
+            {/* Larger here than in the header on purpose: the footer is
+                the one place the emblem is looked AT rather than past,
+                and at 64px the temple and the script under it were a
+                smudge. */}
+            <BrandMark size={112} className="mb-4" />
             <p className="text-lg text-ink">{site("name")}</p>
             {/* Brand name — Latin in every locale. */}
             <p lang="en" className="text-xs uppercase tracking-wider text-ink-faint mt-1">
               {site("tagline")}
             </p>
+
           </div>
 
           {columns.map((column) => (
@@ -105,9 +116,49 @@ export async function SiteFooter() {
           ))}
         </div>
 
-        <p className="mt-12 pt-6 border-t border-line text-xs text-ink-faint">
-          © {year} <span lang="en">Nepal Fine Art Gallery</span>
-        </p>
+        {/* The closing bar, in three: where to find the gallery on the
+            left, the copyright in the middle, the build credit on the
+            right. A three-column grid rather than `justify-between`,
+            because with three items of different widths that centres
+            nothing — the middle one just lands wherever the other two
+            leave room. Stacks on a narrow screen. */}
+        <div className="mt-12 pt-6 border-t border-line grid gap-6 sm:grid-cols-3 sm:items-center">
+          <div>
+            {/* Headed, because an unlabelled row of glyphs asks the
+                visitor to recognise three logos before they know what
+                the row is for. */}
+            <h2 className="text-xs uppercase tracking-wider text-ink-faint mb-3">
+              {footer("connect")}
+            </h2>
+            <SocialLinks locale={locale} />
+          </div>
+
+          <p className="text-xs text-ink-faint sm:text-center">
+            © {year} <span lang="en">Nepal Fine Art Gallery</span>
+          </p>
+
+          <div className="text-xs text-ink-faint sm:text-right">
+            {/* The build credit. `t.rich` rather than three concatenated
+                strings: the name sits in the middle of the sentence in
+                English and at the front of it in Nepali, and splitting a
+                sentence around a link is how translations end up
+                ungrammatical. */}
+            <p>
+              {footer.rich("poweredBy", {
+                portfolio: (chunks) => (
+                  <a
+                    href="https://rijan-pariyar.com.np/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-ink-muted hover:text-ink underline underline-offset-2 transition-colors"
+                  >
+                    {chunks}
+                  </a>
+                ),
+              })}
+            </p>
+          </div>
+        </div>
       </div>
     </footer>
   );

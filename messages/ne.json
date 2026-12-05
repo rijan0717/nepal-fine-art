@@ -53,7 +53,9 @@
     "certificate": "मौलिकताको प्रमाणपत्र सहित",
     "relatedWorks": "सम्बन्धित कलाकृतिहरू",
     "enquirePrice": "यो कलाकृतिबारे सोध्नुहोस्",
-    "viewWork": "यो कलाकृति हेर्नुहोस्"
+    "viewWork": "यो कलाकृति हेर्नुहोस्",
+    "previousImage": "अघिल्लो तस्बिर",
+    "nextImage": "अर्को तस्बिर"
   },
   "common": {
     "loading": "लोड हुँदैछ",
@@ -394,5 +396,10 @@
     "send": "सुझाव पठाउनुहोस्",
     "sending": "पठाउँदै…",
     "thanks": "धन्यवाद — अनुवादकले हेर्नेछन्।"
+  },
+  "footer": {
+    "connect": "हामीसँग जोडिनुहोस्",
+    "_poweredBy_note": "Brand credit — 'Nepal Gallery' and the name stay in Latin script, as the wordmark does.",
+    "poweredBy": "Nepal Gallery, <portfolio>Rijan</portfolio> द्वारा निर्मित"
   }
 }

@@ -52,7 +52,9 @@
     "certificate": "Includes a certificate of authenticity",
     "relatedWorks": "Related works",
     "enquirePrice": "Enquire about this piece",
-    "viewWork": "View this work"
+    "viewWork": "View this work",
+    "previousImage": "Previous image",
+    "nextImage": "Next image"
   },
   "common": {
     "loading": "Loading",
@@ -393,5 +395,9 @@
     "send": "Send suggestion",
     "sending": "Sending…",
     "thanks": "Thank you — a translator will look at it."
+  },
+  "footer": {
+    "connect": "Connect with us",
+    "poweredBy": "Nepal Gallery, Powered by <portfolio>Rijan</portfolio>"
   }
 }
