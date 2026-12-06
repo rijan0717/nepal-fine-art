@@ -140,7 +140,7 @@ export function CartDrawer({
         type="button"
         aria-label={ne ? "बन्द गर्नुहोस्" : "Close the cart"}
         onClick={close}
-        className="drawer-backdrop absolute inset-0 bg-ink/40"
+        className="drawer-backdrop absolute inset-0 rounded-none bg-ink/40"
       />
 
       <div
@@ -177,7 +177,7 @@ export function CartDrawer({
             <Link
               href="/artworks"
               onClick={close}
-              className="bg-ink text-paper px-6 py-3 text-sm hover:bg-deep transition-colors"
+              className="rounded-lg bg-ink text-paper px-6 py-3 text-sm hover:bg-deep transition-colors"
             >
               {ne ? "कलाकृति हेर्नुहोस्" : "Browse the gallery"}
             </Link>
@@ -255,7 +255,7 @@ export function CartDrawer({
               <Link
                 href="/checkout"
                 onClick={close}
-                className="block bg-ink px-6 py-3.5 text-center text-sm text-paper hover:bg-deep transition-colors"
+                className="block rounded-lg bg-ink px-6 py-3.5 text-center text-sm text-paper hover:bg-deep transition-colors"
               >
                 {ne ? "भुक्तानीमा जानुहोस्" : "Go to checkout"}
               </Link>

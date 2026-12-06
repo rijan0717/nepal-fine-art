@@ -296,7 +296,7 @@ export function HeroShowcase({
           type="button"
           onClick={nudge}
           aria-label={t("next")}
-          className="absolute inset-0 z-30 w-full cursor-pointer focus-visible:outline-2 focus-visible:outline-accent focus-visible:-outline-offset-2"
+          className="absolute inset-0 z-30 w-full cursor-pointer rounded-none focus-visible:outline-2 focus-visible:outline-accent focus-visible:-outline-offset-2"
         >
           <span className="sr-only">{t("next")}</span>
         </button>

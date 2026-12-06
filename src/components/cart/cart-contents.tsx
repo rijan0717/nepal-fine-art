@@ -184,7 +184,7 @@ export function CartContents() {
           type="button"
           onClick={handleCheckout}
           disabled={pending || states === null || total === 0}
-          className="w-full bg-ink text-paper px-6 py-3.5 text-sm hover:bg-deep transition-colors disabled:opacity-50"
+          className="w-full rounded-lg bg-ink text-paper px-6 py-3.5 text-sm hover:bg-deep transition-colors disabled:opacity-50"
         >
           {pending
             ? ne

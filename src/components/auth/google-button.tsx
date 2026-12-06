@@ -28,7 +28,7 @@ export function GoogleButton({
   return (
     <a
       href={`/api/auth/google?${params}`}
-      className="flex w-full items-center justify-center gap-3 border border-line bg-paper px-6 py-3 text-sm text-ink hover:border-ink-faint transition-colors"
+      className="flex w-full items-center justify-center gap-3 rounded-lg border border-line bg-paper px-6 py-3 text-sm text-ink hover:border-ink-faint transition-colors"
     >
       <GoogleMark />
       {label}

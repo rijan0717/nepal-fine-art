@@ -51,7 +51,7 @@ export function AddToCartButton({
         </p>
         <Link
           href="/cart"
-          className="block w-full bg-ink text-paper px-6 py-3.5 text-sm text-center hover:bg-deep transition-colors"
+          className="block w-full rounded-lg bg-ink text-paper px-6 py-3.5 text-sm text-center hover:bg-deep transition-colors"
         >
           {locale === "ne" ? "कार्ट हेर्नुहोस्" : "View cart"}
         </Link>
@@ -64,7 +64,7 @@ export function AddToCartButton({
       ref={button}
       type="button"
       onClick={handleAdd}
-      className="w-full bg-ink text-paper px-6 py-3.5 text-sm hover:bg-deep transition-colors"
+      className="w-full rounded-lg bg-ink text-paper px-6 py-3.5 text-sm hover:bg-deep transition-colors"
     >
       {t("addToCart")}
     </button>

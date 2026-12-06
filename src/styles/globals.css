@@ -254,6 +254,13 @@ p {
     outline-offset: 2px;
     border-radius: var(--radius-sm);
   }
+
+  button,
+  input[type="submit"],
+  input[type="button"],
+  [role="button"] {
+    border-radius: 0.5rem;
+  }
 }
 
 /* Respect a user's reduced-motion preference globally rather than per

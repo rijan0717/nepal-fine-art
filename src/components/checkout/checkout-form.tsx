@@ -473,7 +473,7 @@ export function CheckoutForm() {
         <button
           type="submit"
           disabled={pending || hold?.kind !== "held" || !district}
-          className="w-full bg-ink text-paper px-6 py-3.5 text-sm hover:bg-deep transition-colors disabled:opacity-50"
+          className="w-full rounded-lg bg-ink text-paper px-6 py-3.5 text-sm hover:bg-deep transition-colors disabled:opacity-50"
         >
           {pending ? t("placing") : t("place")}
         </button>

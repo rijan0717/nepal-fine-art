@@ -16,7 +16,6 @@ import {
   CurrencySwitcherSlot,
   CurrencySwitcherFallback,
 } from "@/components/pricing/currency-switcher-slot";
-import { HeaderSearch } from "./header-search";
 
 /** Fallback gallery preview tiles when the catalogue has no uploaded photos yet. */
 const FALLBACK_PREVIEWS: NonNullable<MegaLink["preview"]> = [
@@ -361,9 +360,6 @@ export async function SiteHeader() {
     <HeaderShell
       menu={
         <nav aria-label="Main, mobile" className="container-page py-4">
-          <div className="mb-3">
-            <HeaderSearch locale={locale} variant="inline" />
-          </div>
           <ul className="flex flex-col">
             {NAV.map(({ href, key, menu }) => (
               <li key={key}>
@@ -451,8 +447,6 @@ export async function SiteHeader() {
         {/* Hidden on mobile: the hamburger in HeaderShell occupies this
             corner there, and two controls in one place is one too many. */}
         <div className="hidden md:flex items-center gap-5 lg:gap-6 shrink-0">
-          <HeaderSearch locale={locale} />
-
           {/*
             Beside the cart, because the two answer the same question:
             what will this cost me.

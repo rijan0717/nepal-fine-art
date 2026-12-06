@@ -67,7 +67,7 @@ export function ArtworkActions({
         <>
           <a
             href="#commission"
-            className="block w-full border border-ink text-ink px-6 py-3.5 text-sm text-center hover:bg-ink hover:text-paper transition-colors"
+            className="block w-full rounded-lg border border-ink text-ink px-6 py-3.5 text-sm text-center hover:bg-ink hover:text-paper transition-colors"
           >
             {t("commissionSimilar")}
           </a>
@@ -75,7 +75,7 @@ export function ArtworkActions({
             type="button"
             onClick={() => toggle("notify")}
             aria-expanded={panel === "notify"}
-            className="w-full border border-line-strong text-ink-muted px-6 py-3.5 text-sm hover:border-ink hover:text-ink transition-colors"
+            className="w-full rounded-lg border border-line-strong text-ink-muted px-6 py-3.5 text-sm hover:border-ink hover:text-ink transition-colors"
           >
             {t("notifyMe")}
           </button>
@@ -86,7 +86,7 @@ export function ArtworkActions({
             type="button"
             onClick={() => toggle("enquire")}
             aria-expanded={panel === "enquire"}
-            className="w-full border border-line-strong text-ink px-6 py-3.5 text-sm hover:border-ink transition-colors"
+            className="w-full rounded-lg border border-line-strong text-ink px-6 py-3.5 text-sm hover:border-ink transition-colors"
           >
             {t("enquire")}
           </button>
@@ -96,7 +96,7 @@ export function ArtworkActions({
               type="button"
               onClick={() => toggle("offer")}
               aria-expanded={panel === "offer"}
-              className="w-full border border-line text-ink-muted px-6 py-3.5 text-sm hover:border-ink hover:text-ink transition-colors"
+              className="w-full rounded-lg border border-line text-ink-muted px-6 py-3.5 text-sm hover:border-ink hover:text-ink transition-colors"
             >
               {t("makeOffer")}
             </button>

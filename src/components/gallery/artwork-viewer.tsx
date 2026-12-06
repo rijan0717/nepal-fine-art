@@ -173,7 +173,7 @@ export function ArtworkViewer({
               type="button"
               onClick={() => setFramed((prev) => !prev)}
               aria-pressed={framed}
-              className={`inline-flex items-center gap-2 border px-4 py-2 text-xs font-semibold uppercase tracking-[0.08em] transition-colors ${
+              className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-xs font-semibold uppercase tracking-[0.08em] transition-colors ${
                 framed
                   ? "border-[#1E2557] bg-[#1E2557] text-white hover:bg-[#171d45]"
                   : "border-line-strong bg-paper text-ink hover:border-ink hover:bg-paper-sunk"
