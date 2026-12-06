@@ -13,7 +13,7 @@ import { defaultLocale, locales, type Locale } from "@/i18n/routing";
  * Starts Google sign-in.
  *
  * Lives under /api so the next-intl middleware does not try to prefix it with
- * a locale (see the matcher in middleware.ts). The locale the visitor was
+ * a locale (see the matcher in proxy.ts). The locale the visitor was
  * browsing in is therefore carried in a cookie rather than the path, so the
  * callback can return them to the right language.
  */

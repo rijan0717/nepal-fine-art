@@ -77,9 +77,11 @@ export function BrandMark({
       ? "dark"
       : null;
 
-  // The emblem is wider than it is tall; the full mark is square. Using
-  // one set of dimensions for both would letterbox one of them.
-  const ratio = chosen === "emblem" ? 564 / 892 : 1;
+  // Both the full mark (892×855.52) and the cropped emblem (892×564) are
+  // wider than they are tall. Using 1:1 for the full mark lets `h-auto`
+  // shrink the rendered height below the attribute, triggering Next's
+  // aspect-ratio warning.
+  const ratio = chosen === "emblem" ? 564 / 892 : 855.52 / 892;
 
   if (!chosen) return null;
 
