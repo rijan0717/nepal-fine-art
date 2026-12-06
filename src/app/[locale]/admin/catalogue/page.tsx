@@ -61,6 +61,7 @@ export default async function AdminCataloguePage({
     nameNe: c.nameNe ?? null,
     slugEn: c.slugEn,
     descriptionEn: c.descriptionEn ?? null,
+    coverImageUrl: c.coverImageUrl ?? null,
     position: c.position ?? 0,
     artworkCount: catCountMap.get(String(c._id)) ?? 0,
   }));

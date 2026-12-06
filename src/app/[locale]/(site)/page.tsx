@@ -94,7 +94,14 @@ export default async function HomePage({
           query: { category: slugFor(category, l) },
         }),
         count: counts.categories[category.id] ?? 0,
-        image: covers[(themes.length + i) % Math.max(covers.length, 1)] ?? null,
+        image: category.coverImageUrl
+          ? {
+              url: category.coverImageUrl,
+              blurDataUrl: null,
+              focalX: 0.5,
+              focalY: 0.5,
+            }
+          : (covers[(themes.length + i) % Math.max(covers.length, 1)] ?? null),
       };
     }),
     ...places.map((place) => {

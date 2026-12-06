@@ -147,6 +147,17 @@ export async function SiteHeader() {
 
   const categoryLinks: MegaLink[] = categories.map((category, i) => {
     const name = localise(category, "name", locale);
+    const categoryPreview = category.coverImageUrl
+      ? [
+          {
+            url: category.coverImageUrl,
+            blurDataUrl: null,
+            focalX: 0.5,
+            focalY: 0.5,
+          },
+          previewPool[(i + 2) % previewPool.length],
+        ]
+      : previewPair(previewPool, i + 2);
     return {
       label: name.value,
       lang: name.lang,
@@ -154,7 +165,7 @@ export async function SiteHeader() {
         pathname: "/artworks",
         query: { category: slugFor(category, locale) },
       }),
-      preview: previewPair(previewPool, i + 2),
+      preview: categoryPreview,
     };
   });
 

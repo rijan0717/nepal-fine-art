@@ -143,6 +143,7 @@ export async function createCategoryAction(
     slugNe: formData.get("slugNe") ?? "",
     descriptionEn: formData.get("descriptionEn") ?? "",
     descriptionNe: formData.get("descriptionNe") ?? "",
+    coverImageUrl: formData.get("coverImageUrl") ?? "",
     position: formData.get("position") ?? "",
   });
 
@@ -159,6 +160,7 @@ export async function createCategoryAction(
       nameNe: v.nameNe,
       descriptionEn: v.descriptionEn,
       descriptionNe: v.descriptionNe,
+      coverImageUrl: v.coverImageUrl,
       position: v.position,
     },
     v.nameEn,
@@ -343,4 +345,46 @@ export async function quickCreateTaxonomyAction(input: {
     parsed.data.nameEn,
   );
   return { ok: true, item };
+}
+
+export async function updateCategoryImageAction(
+  categoryId: string,
+  coverImageUrl: string | null,
+): Promise<{ ok: true; coverImageUrl: string | null } | { ok: false; error: string }> {
+  const actor = await requireRole("EDITOR");
+  if (!/^[a-f0-9]{24}$/i.test(categoryId)) {
+    return { ok: false, error: "Invalid category id." };
+  }
+
+  const trimmed = coverImageUrl?.trim() || null;
+  if (trimmed !== null) {
+    const valid = categorySchema.shape.coverImageUrl.safeParse(trimmed);
+    if (!valid.success) {
+      return { ok: false, error: "Enter a valid image path or URL." };
+    }
+  }
+
+  await connectDb();
+  const before = await Category.findById(categoryId)
+    .select("nameEn coverImageUrl")
+    .lean();
+  if (!before) {
+    return { ok: false, error: "Category not found." };
+  }
+
+  await Category.findByIdAndUpdate(categoryId, {
+    $set: { coverImageUrl: trimmed },
+  });
+
+  await AuditLog.create({
+    actor: actor.id,
+    action: "category.image.update",
+    entityType: "Category",
+    entityId: categoryId,
+    before: { coverImageUrl: (before as any).coverImageUrl ?? null },
+    after: { coverImageUrl: trimmed },
+  });
+
+  revalidateCatalogue();
+  return { ok: true, coverImageUrl: trimmed };
 }

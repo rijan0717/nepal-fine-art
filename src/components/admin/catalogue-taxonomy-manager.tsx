@@ -1,11 +1,12 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useRef, useState, useTransition } from "react";
 import {
   createCategoryAction,
   createPlaceAction,
   createThemeAction,
   deleteTaxonomyAction,
+  updateCategoryImageAction,
   type TaxonomyActionState,
   type TaxonomyKind,
 } from "@/lib/admin/taxonomy-actions";
@@ -18,6 +19,7 @@ export type CategoryRow = {
   nameNe: string | null;
   slugEn: string;
   descriptionEn: string | null;
+  coverImageUrl: string | null;
   position: number;
   artworkCount: number;
 };
@@ -153,14 +155,45 @@ function CategoryThemeForm({
   submitLabel: string;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
+  const [coverImageUrl, setCoverImageUrl] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
   const [state, formAction, pending] = useActionState(
     async (prev: TaxonomyActionState, formData: FormData) => {
       const res = await action(prev, formData);
-      if (res.ok) formRef.current?.reset();
+      if (res.ok) {
+        formRef.current?.reset();
+        setCoverImageUrl("");
+        setUploadError(null);
+      }
       return res;
     },
     {},
   );
+
+  async function handleFileSelect(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setUploadError(null);
+    setUploading(true);
+    try {
+      const body = new FormData();
+      body.set("file", file);
+      const res = await fetch("/api/upload", { method: "POST", body });
+      const data = (await res.json()) as { url?: string; error?: string };
+      if (!res.ok || !data.url) {
+        setUploadError(data.error ?? "Could not upload image.");
+      } else {
+        setCoverImageUrl(data.url);
+      }
+    } catch {
+      setUploadError("Upload failed. Please try again.");
+    } finally {
+      setUploading(false);
+      event.target.value = "";
+    }
+  }
 
   const err = (field: string) => state.fieldErrors?.[field];
   const prefix = `${kind}-new`;
@@ -218,6 +251,63 @@ function CategoryThemeForm({
         />
       </Field>
 
+      {kind === "category" && (
+        <div>
+          <Field
+            label="Category image"
+            htmlFor={`${prefix}-coverImageUrl`}
+            errors={
+              uploadError
+                ? [uploadError]
+                : err("coverImageUrl")
+            }
+            hint="Upload an image or paste an image URL."
+          >
+            <div className="space-y-2.5">
+              {coverImageUrl && (
+                <div className="flex items-center gap-3 border border-line bg-paper-sunk p-2">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={coverImageUrl}
+                    alt="Category preview"
+                    className="h-14 w-14 object-cover border border-line"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setCoverImageUrl("")}
+                    className="text-xs text-danger hover:underline underline-offset-4"
+                  >
+                    Remove image
+                  </button>
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="cursor-pointer border border-line bg-paper-sunk px-3 py-2 text-xs font-medium text-ink hover:border-ink transition-colors">
+                  {uploading ? "Uploading…" : "Upload image"}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleFileSelect}
+                    disabled={uploading}
+                    className="sr-only"
+                  />
+                </label>
+              </div>
+
+              <input
+                id={`${prefix}-coverImageUrl`}
+                name="coverImageUrl"
+                value={coverImageUrl}
+                onChange={(e) => setCoverImageUrl(e.target.value)}
+                placeholder="/uploads/... or https://..."
+                className={inputClass}
+              />
+            </div>
+          </Field>
+        </div>
+      )}
+
       <Field
         label="Description (English)"
         htmlFor={`${prefix}-descriptionEn`}
@@ -264,7 +354,7 @@ function CategoryThemeForm({
 
       <button
         type="submit"
-        disabled={pending}
+        disabled={pending || uploading}
         className="w-full bg-[#1E2557] text-white px-4 py-2.5 text-sm font-medium hover:bg-[#171d45] transition-colors disabled:opacity-60"
       >
         {pending ? "Saving…" : submitLabel}
@@ -442,6 +532,9 @@ function SimpleTaxonomyTable({
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-line text-left">
+            {kind === "category" && (
+              <th className="px-4 py-3 font-medium text-ink-muted">Image</th>
+            )}
             <th className="px-4 py-3 font-medium text-ink-muted">Name</th>
             <th className="px-4 py-3 font-medium text-ink-muted">Slug</th>
             <th className="px-4 py-3 font-medium text-ink-muted">Order</th>
@@ -457,6 +550,14 @@ function SimpleTaxonomyTable({
               key={row.id}
               className="border-b border-line last:border-0 align-top"
             >
+              {kind === "category" && "coverImageUrl" in row && (
+                <td className="px-4 py-3">
+                  <CategoryRowImageControl
+                    categoryId={row.id}
+                    initialUrl={row.coverImageUrl}
+                  />
+                </td>
+              )}
               <td className="px-4 py-3">
                 <span className="font-medium text-ink">{row.nameEn}</span>
                 {row.nameNe && (
@@ -490,6 +591,109 @@ function SimpleTaxonomyTable({
           ))}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+function CategoryRowImageControl({
+  categoryId,
+  initialUrl,
+}: {
+  categoryId: string;
+  initialUrl: string | null;
+}) {
+  const [imageUrl, setImageUrl] = useState<string | null>(initialUrl);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [, startTransition] = useTransition();
+
+  async function onFileChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setError(null);
+    setBusy(true);
+    try {
+      const body = new FormData();
+      body.set("file", file);
+      const res = await fetch("/api/upload", { method: "POST", body });
+      const data = (await res.json()) as { url?: string; error?: string };
+      if (!res.ok || !data.url) {
+        setError(data.error ?? "Upload failed");
+        setBusy(false);
+        return;
+      }
+
+      const uploadedUrl = data.url;
+      startTransition(async () => {
+        const saved = await updateCategoryImageAction(categoryId, uploadedUrl);
+        if (!saved.ok) {
+          setError(saved.error);
+        } else {
+          setImageUrl(saved.coverImageUrl);
+        }
+        setBusy(false);
+      });
+    } catch {
+      setError("Upload failed");
+      setBusy(false);
+    } finally {
+      event.target.value = "";
+    }
+  }
+
+  function onRemove() {
+    setError(null);
+    setBusy(true);
+    startTransition(async () => {
+      const saved = await updateCategoryImageAction(categoryId, null);
+      if (!saved.ok) {
+        setError(saved.error);
+      } else {
+        setImageUrl(null);
+      }
+      setBusy(false);
+    });
+  }
+
+  return (
+    <div className="flex items-center gap-3 min-w-[10rem]">
+      {imageUrl ? (
+        /* eslint-disable-next-line @next/next/no-img-element */
+        <img
+          src={imageUrl}
+          alt=""
+          className="h-11 w-11 shrink-0 object-cover border border-line bg-paper-sunk"
+        />
+      ) : (
+        <div className="h-11 w-11 shrink-0 border border-dashed border-line bg-paper-sunk grid place-items-center text-[10px] text-ink-faint">
+          None
+        </div>
+      )}
+
+      <div className="space-y-1">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <label className="cursor-pointer font-medium text-[#1E2557] hover:underline underline-offset-4">
+            {busy ? "Saving…" : imageUrl ? "Change" : "Upload"}
+            <input
+              type="file"
+              accept="image/*"
+              onChange={onFileChange}
+              disabled={busy}
+              className="sr-only"
+            />
+          </label>
+          {imageUrl && !busy && (
+            <button
+              type="button"
+              onClick={onRemove}
+              className="text-danger hover:underline underline-offset-4"
+            >
+              Clear
+            </button>
+          )}
+        </div>
+        {error && <p className="text-[11px] text-danger">{error}</p>}
+      </div>
     </div>
   );
 }

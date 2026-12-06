@@ -25,6 +25,17 @@ const optionalPosition = z
     return Math.max(0, Math.min(9999, Math.trunc(n)));
   });
 
+const optionalImageUrl = z
+  .string()
+  .trim()
+  .max(500, "Image URL is too long")
+  .optional()
+  .transform((v) => (v === "" ? undefined : v))
+  .refine(
+    (v) => v === undefined || v.startsWith("/") || /^https?:\/\//i.test(v),
+    "Enter a valid image path or URL",
+  );
+
 export const categorySchema = z.object({
   nameEn: z
     .string()
@@ -36,6 +47,7 @@ export const categorySchema = z.object({
   slugNe: optionalShort,
   descriptionEn: optionalDesc,
   descriptionNe: optionalDesc,
+  coverImageUrl: optionalImageUrl,
   position: optionalPosition,
 });
 

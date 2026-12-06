@@ -509,6 +509,7 @@ export async function listCategories() {
     nameNe: c.nameNe ?? null,
     descriptionEn: c.descriptionEn ?? null,
     descriptionNe: c.descriptionNe ?? null,
+    coverImageUrl: c.coverImageUrl ?? null,
   }));
 }
 

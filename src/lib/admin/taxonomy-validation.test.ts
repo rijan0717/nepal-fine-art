@@ -8,18 +8,26 @@ import {
 } from "./taxonomy-validation";
 
 describe("admin catalogue taxonomy validation", () => {
-  it("validates category input with defaults", () => {
+  it("validates category input with defaults and coverImageUrl", () => {
     const parsed = categorySchema.safeParse({
       nameEn: "  Woodblock Prints  ",
       nameNe: "",
+      coverImageUrl: " /uploads/2026/12/sample.webp ",
       position: "",
     });
     assert.equal(parsed.success, true);
     if (parsed.success) {
       assert.equal(parsed.data.nameEn, "Woodblock Prints");
       assert.equal(parsed.data.nameNe, undefined);
+      assert.equal(parsed.data.coverImageUrl, "/uploads/2026/12/sample.webp");
       assert.equal(parsed.data.position, 0);
     }
+
+    const badUrl = categorySchema.safeParse({
+      nameEn: "Paintings",
+      coverImageUrl: "javascript:alert(1)",
+    });
+    assert.equal(badUrl.success, false);
   });
 
   it("validates theme input and bounds position", () => {
