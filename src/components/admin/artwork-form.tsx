@@ -1,7 +1,13 @@
 "use client";
 
-import { useActionState } from "react";
+import Link from "next/link";
+import { useActionState, useState, useTransition } from "react";
 import type { ArtworkFormState } from "@/lib/artworks/actions";
+import {
+  quickCreateTaxonomyAction,
+  type TaxonomyKind,
+} from "@/lib/admin/taxonomy-actions";
+import { PROVINCES } from "@/lib/shipping/nepal";
 import { Field, FormError, inputClass, labelClass } from "@/components/ui/field";
 
 type Option = { id: string; label: string };
@@ -51,6 +57,19 @@ export function ArtworkForm({
   submitLabel,
 }: Props) {
   const [state, formAction, pending] = useActionState(action, {});
+  const [categoryOptions, setCategoryOptions] = useState(categories);
+  const [placeOptions, setPlaceOptions] = useState(places);
+  const [themeOptions, setThemeOptions] = useState(themes);
+
+  const [selectedCategoryId, setSelectedCategoryId] = useState(
+    defaults.categoryId ?? "",
+  );
+  const [selectedPlaceId, setSelectedPlaceId] = useState(defaults.placeId ?? "");
+  const [selectedThemeIds, setSelectedThemeIds] = useState<string[]>(
+    defaults.themeIds ?? [],
+  );
+
+  const [quickOpen, setQuickOpen] = useState<TaxonomyKind | null>(null);
   const err = (name: string) => state.fieldErrors?.[name];
 
   return (
@@ -120,40 +139,72 @@ export function ArtworkForm({
 
       {/* ------------------------------------------------------------------ */}
       <section className="border border-line bg-paper p-6">
-        <h2 className="text-lg text-ink mb-5">Classification</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <h2 className="text-lg text-ink">Classification</h2>
+          <Link
+            href="/admin/catalogue"
+            className="text-xs text-ink-muted hover:text-ink underline underline-offset-4 transition-colors"
+          >
+            Manage categories, places &amp; themes →
+          </Link>
+        </div>
 
         <div className="grid gap-5 md:grid-cols-3">
-          <Field label="Category" htmlFor="categoryId">
-            <select
-              id="categoryId"
-              name="categoryId"
-              defaultValue={defaults.categoryId ?? ""}
-              className={inputClass}
+          <div>
+            <Field label="Category" htmlFor="categoryId">
+              <select
+                id="categoryId"
+                name="categoryId"
+                value={selectedCategoryId}
+                onChange={(e) => setSelectedCategoryId(e.target.value)}
+                className={inputClass}
+              >
+                <option value="">None</option>
+                {categoryOptions.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <button
+              type="button"
+              onClick={() =>
+                setQuickOpen((prev) => (prev === "category" ? null : "category"))
+              }
+              className="mt-1.5 text-xs font-medium text-[#1E2557] hover:underline underline-offset-4"
             >
-              <option value="">None</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-          </Field>
+              {quickOpen === "category" ? "Close" : "+ Add category"}
+            </button>
+          </div>
 
-          <Field label="Place" htmlFor="placeId">
-            <select
-              id="placeId"
-              name="placeId"
-              defaultValue={defaults.placeId ?? ""}
-              className={inputClass}
+          <div>
+            <Field label="Place" htmlFor="placeId">
+              <select
+                id="placeId"
+                name="placeId"
+                value={selectedPlaceId}
+                onChange={(e) => setSelectedPlaceId(e.target.value)}
+                className={inputClass}
+              >
+                <option value="">None</option>
+                {placeOptions.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <button
+              type="button"
+              onClick={() =>
+                setQuickOpen((prev) => (prev === "place" ? null : "place"))
+              }
+              className="mt-1.5 text-xs font-medium text-[#1E2557] hover:underline underline-offset-4"
             >
-              <option value="">None</option>
-              {places.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
-          </Field>
+              {quickOpen === "place" ? "Close" : "+ Add place"}
+            </button>
+          </div>
 
           <Field label="Medium (English)" htmlFor="mediumEn">
             <input
@@ -177,21 +228,62 @@ export function ArtworkForm({
         </div>
 
         <fieldset className="mt-6">
-          <legend className={labelClass}>Themes</legend>
+          <div className="flex flex-wrap items-center gap-3 mb-2">
+            <legend className={labelClass + " !mb-0"}>Themes</legend>
+            <button
+              type="button"
+              onClick={() =>
+                setQuickOpen((prev) => (prev === "theme" ? null : "theme"))
+              }
+              className="text-xs font-medium text-[#1E2557] hover:underline underline-offset-4"
+            >
+              {quickOpen === "theme" ? "Close" : "+ Add theme"}
+            </button>
+          </div>
           <div className="flex flex-wrap gap-x-6 gap-y-2">
-            {themes.map((t) => (
-              <label key={t.id} className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  name="themeIds"
-                  value={t.id}
-                  defaultChecked={defaults.themeIds?.includes(t.id)}
-                />
-                {t.label}
-              </label>
-            ))}
+            {themeOptions.map((t) => {
+              const checked = selectedThemeIds.includes(t.id);
+              return (
+                <label key={t.id} className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    name="themeIds"
+                    value={t.id}
+                    checked={checked}
+                    onChange={(e) => {
+                      setSelectedThemeIds((prev) =>
+                        e.target.checked
+                          ? [...prev, t.id]
+                          : prev.filter((id) => id !== t.id),
+                      );
+                    }}
+                  />
+                  {t.label}
+                </label>
+              );
+            })}
           </div>
         </fieldset>
+
+        {quickOpen && (
+          <QuickTaxonomyAddBox
+            kind={quickOpen}
+            onClose={() => setQuickOpen(null)}
+            onCreated={(item) => {
+              if (quickOpen === "category") {
+                setCategoryOptions((prev) => [...prev, item]);
+                setSelectedCategoryId(item.id);
+              } else if (quickOpen === "place") {
+                setPlaceOptions((prev) => [...prev, item]);
+                setSelectedPlaceId(item.id);
+              } else {
+                setThemeOptions((prev) => [...prev, item]);
+                setSelectedThemeIds((prev) => [...prev, item.id]);
+              }
+              setQuickOpen(null);
+            }}
+          />
+        )}
       </section>
 
       {/* ------------------------------------------------------------------ */}
@@ -370,5 +462,125 @@ export function ArtworkForm({
         </button>
       </div>
     </form>
+  );
+}
+
+function QuickTaxonomyAddBox({
+  kind,
+  onClose,
+  onCreated,
+}: {
+  kind: TaxonomyKind;
+  onClose: () => void;
+  onCreated: (item: { id: string; label: string }) => void;
+}) {
+  const [nameEn, setNameEn] = useState("");
+  const [nameNe, setNameNe] = useState("");
+  const [province, setProvince] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [saving, startTransition] = useTransition();
+
+  const heading =
+    kind === "category"
+      ? "Quick add category"
+      : kind === "place"
+        ? "Quick add place"
+        : "Quick add theme";
+
+  function handleAdd() {
+    setError(null);
+    startTransition(async () => {
+      const result = await quickCreateTaxonomyAction({
+        kind,
+        nameEn,
+        nameNe,
+        province: kind === "place" ? province : undefined,
+      });
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      onCreated(result.item);
+    });
+  }
+
+  return (
+    <div className="mt-5 border border-[#1E2557]/25 bg-paper-sunk p-4 space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="text-sm font-semibold text-ink">{heading}</h3>
+        <button
+          type="button"
+          onClick={onClose}
+          className="text-xs text-ink-muted hover:text-ink transition-colors"
+        >
+          Cancel
+        </button>
+      </div>
+
+      {error && (
+        <p role="alert" className="text-xs text-danger">
+          {error}
+        </p>
+      )}
+
+      <div className="grid gap-4 md:grid-cols-3">
+        <Field label="Name (English)" htmlFor={`quick-${kind}-en`}>
+          <input
+            id={`quick-${kind}-en`}
+            type="text"
+            value={nameEn}
+            onChange={(e) => setNameEn(e.target.value)}
+            placeholder={
+              kind === "category"
+                ? "e.g. Watercolour"
+                : kind === "place"
+                  ? "e.g. Bandipur"
+                  : "e.g. Monsoon"
+            }
+            className={inputClass}
+          />
+        </Field>
+
+        <Field label="Name (Nepali)" htmlFor={`quick-${kind}-ne`}>
+          <input
+            id={`quick-${kind}-ne`}
+            type="text"
+            lang="ne"
+            value={nameNe}
+            onChange={(e) => setNameNe(e.target.value)}
+            className={inputClass}
+          />
+        </Field>
+
+        {kind === "place" && (
+          <Field label="Province" htmlFor="quick-place-province">
+            <select
+              id="quick-place-province"
+              value={province}
+              onChange={(e) => setProvince(e.target.value)}
+              className={inputClass}
+            >
+              <option value="">Optional</option>
+              {PROVINCES.map((p) => (
+                <option key={p.code} value={p.nameEn}>
+                  {p.nameEn}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
+      </div>
+
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={handleAdd}
+          disabled={saving}
+          className="bg-[#1E2557] text-white px-4 py-2 text-xs font-medium hover:bg-[#171d45] transition-colors disabled:opacity-60"
+        >
+          {saving ? "Adding…" : `Save ${kind}`}
+        </button>
+      </div>
+    </div>
   );
 }

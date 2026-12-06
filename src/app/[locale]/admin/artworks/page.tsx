@@ -118,12 +118,20 @@ export default async function AdminArtworksPage({
           </p>
         </div>
         {canEdit && (
-          <Link
-            href="/admin/artworks/new"
-            className="bg-ink text-paper px-5 py-2.5 text-sm hover:bg-deep transition-colors"
-          >
-            + New artwork
-          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/admin/catalogue"
+              className="border border-line bg-paper px-4 py-2.5 text-sm text-ink hover:border-ink transition-colors"
+            >
+              Categories, places &amp; themes
+            </Link>
+            <Link
+              href="/admin/artworks/new"
+              className="bg-ink text-paper px-5 py-2.5 text-sm hover:bg-deep transition-colors"
+            >
+              + New artwork
+            </Link>
+          </div>
         )}
       </div>
 
