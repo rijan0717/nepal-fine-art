@@ -174,6 +174,8 @@ export default async function ArtworkPage({ params }: Props) {
               view: l === "ne" ? "तस्बिर" : "View",
               previous: l === "ne" ? "अघिल्लो तस्बिर" : "Previous image",
               next: l === "ne" ? "अर्को तस्बिर" : "Next image",
+              viewInFrame: l === "ne" ? "फ्रेममा हेर्नुहोस्" : "View in frame",
+              viewInCanvas: l === "ne" ? "क्यानभासमा हेर्नुहोस्" : "View in canvas",
             }}
           />
 
