@@ -410,7 +410,7 @@ export async function SiteHeader() {
             </Suspense>
             <Link
               href="/artworks"
-              className="bg-ink text-paper px-5 py-2.5 text-sm font-bold"
+              className="rounded-lg bg-[#C2410C] text-white px-5 py-2.5 text-sm font-bold hover:bg-[#9A3412] transition-colors"
             >
               {t("artworks")}
             </Link>
@@ -488,7 +488,7 @@ export async function SiteHeader() {
           {/* The one emphasised action in the header. */}
           <Link
             href="/contact"
-            className="bg-ink text-paper px-4 py-2 text-sm font-bold hover:bg-deep transition-colors"
+            className="rounded-lg bg-[#C2410C] text-white px-4 py-2 text-sm font-bold hover:bg-[#9A3412] transition-colors"
           >
             {t("enquire")}
           </Link>

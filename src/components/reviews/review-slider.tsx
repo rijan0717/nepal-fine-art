@@ -156,7 +156,7 @@ function SliderButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="flex h-9 w-9 items-center justify-center border border-line text-ink-muted transition-colors hover:border-ink hover:text-ink disabled:opacity-30 disabled:hover:border-line disabled:hover:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#C2410C]/40 text-[#C2410C] transition-colors hover:border-[#C2410C] hover:bg-[#C2410C] hover:text-white disabled:opacity-30 disabled:hover:border-[#C2410C]/40 disabled:hover:bg-transparent disabled:hover:text-[#C2410C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
     >
       <svg
         viewBox="0 0 24 24"

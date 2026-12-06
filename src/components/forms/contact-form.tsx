@@ -253,7 +253,7 @@ export function ContactForm({ variant }: { variant: "GENERAL" | "COMMISSION" }) 
         type="submit"
         disabled={pending}
         aria-busy={pending}
-        className="inline-flex items-center gap-2.5 bg-ink text-paper px-7 py-3 text-sm hover:bg-deep transition-colors disabled:opacity-60 disabled:cursor-wait"
+        className="inline-flex items-center gap-2.5 rounded-lg bg-[#C2410C] text-white px-7 py-3 text-sm font-medium hover:bg-[#9A3412] transition-colors disabled:opacity-60 disabled:cursor-wait"
       >
         {pending && (
           <span

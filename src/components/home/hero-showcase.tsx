@@ -248,7 +248,7 @@ export function HeroShowcase({
 
         <Link
           href="/artworks"
-          className="mt-8 inline-block bg-ink text-paper px-7 py-3 text-sm font-bold hover:bg-deep transition-colors"
+          className="mt-8 inline-block rounded-lg bg-[#C2410C] text-white px-7 py-3 text-sm font-bold hover:bg-[#9A3412] transition-colors"
         >
           {t("explore")}
         </Link>
@@ -399,7 +399,7 @@ export function HeroShowcase({
               type="button"
               onClick={() => setUserPaused((p) => !p)}
               aria-pressed={userPaused}
-              className="border border-line text-ink-muted px-4 h-9 text-xs hover:bg-ink hover:text-paper transition-colors"
+              className="rounded-lg border border-[#C2410C]/45 bg-paper text-[#C2410C] px-4 h-9 text-xs font-medium hover:bg-[#C2410C] hover:text-white hover:border-[#C2410C] transition-colors"
             >
               {userPaused ? t("play") : t("pause")}
             </button>
