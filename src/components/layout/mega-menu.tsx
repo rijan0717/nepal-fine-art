@@ -130,7 +130,9 @@ export function MegaMenu({
         href={href}
         aria-expanded={open}
         aria-controls={panelId}
-        className="whitespace-nowrap text-sm font-bold text-ink hover:text-deep transition-colors"
+        className={`relative whitespace-nowrap py-1 text-sm font-bold transition-colors after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:bg-deep after:origin-left after:transition-transform after:duration-250 motion-reduce:after:transition-none ${
+          open ? "text-deep after:scale-x-100" : "text-ink hover:text-deep after:scale-x-0"
+        }`}
       >
         {label}
       </Link>
@@ -142,8 +144,13 @@ export function MegaMenu({
       */}
       <div
         id={panelId}
-        hidden={!open}
-        className="absolute inset-x-0 top-full z-50 border-b border-line bg-paper shadow-sm"
+        aria-hidden={!open}
+        inert={!open || undefined}
+        className={`absolute inset-x-0 top-full border-b border-line bg-paper shadow-sm transition-[opacity,transform,visibility] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+          open
+            ? "z-50 visible opacity-100 translate-y-0 pointer-events-auto"
+            : "z-40 invisible opacity-0 -translate-y-2 pointer-events-none"
+        }`}
       >
         <div
           className={`mx-auto w-full max-w-[100rem] px-6 lg:px-12 grid gap-10 py-10 ${

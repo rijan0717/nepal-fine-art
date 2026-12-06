@@ -127,18 +127,29 @@ export function HeaderShell({
         </button>
 
         {/*
-          Kept in the DOM and hidden with `hidden`, not unmounted: the
-          attribute removes it from the accessibility tree and the tab
-          order exactly as unmounting would, and leaving it mounted means
-          the links are already there when it opens.
+          Kept mounted and animated with CSS grid-template-rows + opacity/transform
+          so clicking the mobile menu smoothly expands and collapses both ways.
         */}
         <div
           id="mobile-menu"
           ref={panel}
-          hidden={!open}
-          className="border-t border-line bg-paper"
+          aria-hidden={!open}
+          inert={!open || undefined}
+          className={`grid overflow-hidden border-t bg-paper transition-[grid-template-rows,opacity,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+            open
+              ? "grid-rows-[1fr] opacity-100 border-line pointer-events-auto"
+              : "grid-rows-[0fr] opacity-0 border-transparent pointer-events-none"
+          }`}
         >
-          {menu}
+          <div className="min-h-0 overflow-hidden">
+            <div
+              className={`max-h-[calc(100dvh-4.5rem)] overflow-y-auto transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                open ? "translate-y-0" : "-translate-y-2"
+              }`}
+            >
+              {menu}
+            </div>
+          </div>
         </div>
       </div>
     </header>
