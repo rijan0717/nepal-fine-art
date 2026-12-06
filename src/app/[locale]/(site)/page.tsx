@@ -27,6 +27,7 @@ import {
 import { HomeReviews } from "@/components/reviews/home-reviews";
 import { HeroShowcase } from "@/components/home/hero-showcase";
 import { BrandMark } from "@/components/layout/brand-mark";
+import { HeaderSearch } from "@/components/layout/header-search";
 import { ArtworkCard } from "@/components/gallery/artwork-card";
 import { ContactForm } from "@/components/forms/contact-form";
 
@@ -151,6 +152,22 @@ export default async function HomePage({
           />
         }
       />
+
+      <section
+        aria-label={l === "ne" ? "कलाकृति खोज" : "Search artworks"}
+        className="border-y border-line bg-paper-sunk/60 py-7"
+      >
+        <div className="container-page">
+          <div className="mx-auto max-w-2xl text-center mb-4">
+            <h2 className="text-sm font-semibold uppercase tracking-[0.14em] text-ink-muted">
+              {l === "ne"
+                ? "संकलनमा खोज्नुहोस्"
+                : "Search the collection"}
+            </h2>
+          </div>
+          <HeaderSearch locale={l} variant="homepage" />
+        </div>
+      </section>
 
       {featured.length > 0 && (
         <section className="container-page section rise">

@@ -174,12 +174,44 @@ async function buildFilter(filters: GalleryFilters): Promise<Record<string, any>
     if (term) {
       const safe = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       const like = { $regex: safe, $options: "i" };
-      where.$or = [
+
+      const [cats, themes, places] = await Promise.all([
+        Category.find({ $or: [{ nameEn: like }, { nameNe: like }] })
+          .select("_id")
+          .lean(),
+        Theme.find({ $or: [{ nameEn: like }, { nameNe: like }] })
+          .select("_id")
+          .lean(),
+        Place.find({
+          $or: [
+            { nameEn: like },
+            { nameNe: like },
+            { district: like },
+            { province: like },
+          ],
+        })
+          .select("_id")
+          .lean(),
+      ]);
+
+      const orFilters: Record<string, unknown>[] = [
         { titleEn: like },
         { titleNe: like },
         { mediumEn: like },
         { mediumNe: like },
+        { storyEn: like },
+        { storyNe: like },
       ];
+      if (cats.length > 0) {
+        orFilters.push({ category: { $in: cats.map((c) => c._id) } });
+      }
+      if (themes.length > 0) {
+        orFilters.push({ themes: { $in: themes.map((t) => t._id) } });
+      }
+      if (places.length > 0) {
+        orFilters.push({ place: { $in: places.map((p) => p._id) } });
+      }
+      where.$or = orFilters;
     }
   }
 

@@ -350,6 +350,9 @@ export async function SiteHeader() {
     <HeaderShell
       menu={
         <nav aria-label="Main, mobile" className="container-page py-4">
+          <div className="mb-3">
+            <HeaderSearch locale={locale} variant="inline" />
+          </div>
           <ul className="flex flex-col">
             {NAV.map(({ href, key, menu }) => (
               <li key={key}>

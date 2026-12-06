@@ -3,13 +3,8 @@ import Link from "next/link";
 /**
  * Confirmed revenue, by day.
  *
- * Inline SVG rather than a charting library. One series of at most ninety
- * numbers does not justify a dependency that would land in the bundle, and
- * a server-rendered chart needs no hydration at all — this whole component
- * ships zero JavaScript.
- *
- * It plots CONFIRMED payments: money that arrived. Empty days are filled in
- * so flat stretches remain visible rather than compressing time.
+ * Inline SVG rather than a charting library. Empty days remain visible as
+ * quiet baseline ticks so stretches between studio sales read honestly.
  */
 export function SalesChart({
   data,
@@ -18,7 +13,6 @@ export function SalesChart({
 }: {
   data: { date: string; totalNpr: number }[];
   days: number;
-  /** Builds the window links, keeping whatever else is in the URL. */
   currentHref: (days: number) => string;
 }) {
   const filled = fillDays(data, days);
@@ -36,22 +30,19 @@ export function SalesChart({
   const barWidth = width / filled.length;
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-xs flex flex-col justify-between">
+    <div className="border border-stone-200 bg-white p-6 flex flex-col justify-between">
       <div>
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div className="flex flex-wrap items-start justify-between gap-4 mb-5">
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-[0.1em] text-slate-500">
-              Confirmed revenue trend
+            <h3 className="text-xs uppercase tracking-[0.12em] text-stone-500">
+              Confirmed payments · {days} days
             </h3>
-            <p className="mt-1 text-xl font-semibold text-[#1E2557] tabular-nums">
+            <p className="mt-1 font-display text-2xl text-stone-900 tabular-nums">
               NPR {total.toLocaleString("en-IN")}
             </p>
           </div>
 
-          <nav
-            aria-label="Chart period"
-            className="inline-flex rounded-md border border-slate-200 bg-slate-50 p-0.5 text-xs"
-          >
+          <nav aria-label="Chart period" className="flex items-center gap-1 text-xs">
             {[7, 30, 90].map((option) => {
               const active = option === days;
               return (
@@ -59,10 +50,10 @@ export function SalesChart({
                   key={option}
                   href={currentHref(option)}
                   aria-current={active ? "page" : undefined}
-                  className={`rounded px-2.5 py-1 font-medium transition-colors ${
+                  className={`px-2.5 py-1 transition-colors ${
                     active
-                      ? "bg-[#1E2557] text-white shadow-xs"
-                      : "text-slate-600 hover:text-slate-900"
+                      ? "border-b-2 border-[#1E2557] font-semibold text-[#1E2557]"
+                      : "text-stone-500 hover:text-stone-900"
                   }`}
                 >
                   {option}d
@@ -73,20 +64,20 @@ export function SalesChart({
         </div>
 
         {total === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-md border border-dashed border-slate-200 bg-slate-50/60 py-10 px-4 text-center">
-            <p className="text-sm font-medium text-slate-700">
-              No confirmed payments in the last {days} days
+          <div className="border-y border-stone-100 py-10 text-center">
+            <p className="text-sm text-stone-600">
+              No payments confirmed in the last {days} days.
             </p>
-            <p className="mt-1 text-xs text-slate-500">
-              Switch to a wider window or verify pending bank receipts in Orders.
+            <p className="mt-1 text-xs text-stone-400">
+              Try a 90-day view or review pending receipts under Orders.
             </p>
           </div>
         ) : (
           <>
-            <div className="relative pt-2">
-              <div className="mb-1 flex justify-between text-[11px] text-slate-400 tabular-nums">
-                <span>Peak: NPR {max.toLocaleString("en-IN")}</span>
-                <span>{days}-day timeline</span>
+            <div className="pt-1">
+              <div className="mb-1.5 flex justify-between text-[11px] text-stone-400 tabular-nums">
+                <span>Best day · NPR {max.toLocaleString("en-IN")}</span>
+                <span>Daily breakdown</span>
               </div>
 
               <svg
@@ -96,7 +87,7 @@ export function SalesChart({
                 role="img"
                 aria-label={`Confirmed revenue per day over the last ${days} days. Highest day: NPR ${max.toLocaleString("en-IN")}.`}
               >
-                {[0.25, 0.5, 0.75, 1].map((ratio) => {
+                {[0.33, 0.66, 1].map((ratio) => {
                   const y = height - ratio * (height - 2);
                   return (
                     <line
@@ -105,9 +96,8 @@ export function SalesChart({
                       x2={width}
                       y1={y}
                       y2={y}
-                      stroke="#e2e8f0"
+                      stroke="#ece7df"
                       strokeWidth="0.25"
-                      strokeDasharray="1 1"
                     />
                   );
                 })}
@@ -116,8 +106,8 @@ export function SalesChart({
                   const isZero = day.totalNpr <= 0;
                   const isPeak = !isZero && day.date === peak.date;
                   const barHeight = isZero
-                    ? 0.7
-                    : Math.max((day.totalNpr / max) * (height - 2), 1.5);
+                    ? 0.55
+                    : Math.max((day.totalNpr / max) * (height - 2), 1.4);
                   const x = i * barWidth + gap / 2;
                   const w = Math.max(barWidth - gap, 0.25);
 
@@ -128,9 +118,8 @@ export function SalesChart({
                       y={height - barHeight}
                       width={w}
                       height={barHeight}
-                      rx={0.2}
                       fill={
-                        isZero ? "#cbd5e1" : isPeak ? "#E2A23B" : "#1E2557"
+                        isZero ? "#ddd6cb" : isPeak ? "#E2A23B" : "#1E2557"
                       }
                     >
                       <title>
@@ -142,7 +131,6 @@ export function SalesChart({
               </svg>
             </div>
 
-            {/* Screen-reader table for full accessibility */}
             <table className="sr-only">
               <caption>Confirmed revenue per day</caption>
               <thead>
@@ -161,7 +149,7 @@ export function SalesChart({
               </tbody>
             </table>
 
-            <div className="mt-2 flex justify-between text-[11px] text-slate-400 tabular-nums">
+            <div className="mt-2 flex justify-between text-[11px] text-stone-400 tabular-nums">
               <span>{filled[0]?.date}</span>
               <span>{filled[filled.length - 1]?.date}</span>
             </div>
@@ -169,27 +157,17 @@ export function SalesChart({
         )}
       </div>
 
-      <div className="mt-4 pt-3 border-t border-slate-100 grid grid-cols-3 gap-3 text-xs">
-        <div>
-          <span className="block text-slate-400">Active days</span>
-          <span className="font-semibold text-slate-800 tabular-nums">
-            {activeDays.length} / {days}
+      <div className="mt-5 pt-3 border-t border-stone-100 flex flex-wrap items-center justify-between gap-4 text-xs text-stone-500">
+        <span className="tabular-nums">
+          {activeDays.length} active {activeDays.length === 1 ? "day" : "days"}{" "}
+          of {days}
+        </span>
+        {peak.totalNpr > 0 && (
+          <span className="tabular-nums">
+            Peak on <strong className="font-medium text-stone-800">{peak.date}</strong>{" "}
+            (NPR {peak.totalNpr.toLocaleString("en-IN")})
           </span>
-        </div>
-        <div>
-          <span className="block text-slate-400">Peak day</span>
-          <span className="font-semibold text-slate-800 tabular-nums">
-            {peak.totalNpr > 0 ? peak.date.slice(5) : "—"}
-          </span>
-        </div>
-        <div className="text-right">
-          <span className="block text-slate-400">Peak amount</span>
-          <span className="font-semibold text-[#1E2557] tabular-nums">
-            {peak.totalNpr > 0
-              ? `NPR ${peak.totalNpr.toLocaleString("en-IN")}`
-              : "—"}
-          </span>
-        </div>
+        )}
       </div>
     </div>
   );

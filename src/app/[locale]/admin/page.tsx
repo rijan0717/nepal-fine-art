@@ -11,22 +11,12 @@ function npr(value: number): string {
   return `NPR ${value.toLocaleString("en-IN")}`;
 }
 
-const ORDER_BADGE: Record<string, string> = {
-  PLACED: "bg-amber-50 text-amber-800 border-amber-200",
-  AWAITING_PAYMENT: "bg-amber-50 text-amber-800 border-amber-200",
-  PAYMENT_CONFIRMED: "bg-emerald-50 text-emerald-800 border-emerald-200",
-  CONFIRMED: "bg-emerald-50 text-emerald-800 border-emerald-200",
-  IN_PRODUCTION: "bg-indigo-50 text-indigo-800 border-indigo-200",
-  SHIPPED: "bg-sky-50 text-sky-800 border-sky-200",
-  DELIVERED: "bg-slate-100 text-slate-800 border-slate-200",
-  CANCELLED: "bg-rose-50 text-rose-700 border-rose-200",
-};
-
 /**
- * Optimised admin dashboard.
+ * The studio desk.
  *
- * Balances executive KPIs, an actionable "needs attention" queue, revenue
- * trends, catalogue/taxonomy health, and recent orders on a clean white canvas.
+ * Designed as an understated gallery ledger rather than a noisy analytics
+ * template: quiet serif figures, hairline dividers, and only the numbers
+ * someone opening the gallery in the morning can act on.
  */
 export default async function AdminDashboard({
   searchParams,
@@ -51,7 +41,7 @@ export default async function AdminDashboard({
       minimum: "ADMIN" as const,
     },
     {
-      label: "Receipts to check",
+      label: "Receipts to verify",
       value: data.needsAttention.receiptsToCheck,
       href: "/admin/orders?view=attention",
       minimum: "ADMIN" as const,
@@ -63,25 +53,25 @@ export default async function AdminDashboard({
       minimum: "EDITOR" as const,
     },
     {
-      label: "Needing Nepali",
+      label: "Works needing Nepali",
       value: data.needsAttention.needsNepali,
       href: "/admin/translations",
       minimum: "TRANSLATOR" as const,
     },
     {
-      label: "Artworks without a photograph",
+      label: "Artworks missing photographs",
       value: data.needsAttention.withoutPhotograph,
       href: "/admin/artworks?missing=photo",
       minimum: "EDITOR" as const,
     },
     {
-      label: "Prints running low",
+      label: "Prints low in stock",
       value: data.needsAttention.lowStockPrints,
       href: "/admin/artworks?missing=stock",
       minimum: "EDITOR" as const,
     },
     {
-      label: "Draft posts",
+      label: "Draft journal posts",
       value: data.needsAttention.draftPosts,
       href: "/admin/posts",
       minimum: "EDITOR" as const,
@@ -109,167 +99,141 @@ export default async function AdminDashboard({
   const draftPct = Math.max(0, 100 - availablePct - reservedPct - soldPct);
 
   return (
-    <div className="space-y-8">
-      {/* --- Header & Quick Actions -------------------------------------- */}
-      <header className="flex flex-col gap-4 border-b border-slate-200 pb-6 lg:flex-row lg:items-end lg:justify-between">
+    <div className="space-y-10 max-w-6xl">
+      {/* --- Studio Header ------------------------------------------------ */}
+      <header className="flex flex-col gap-5 border-b border-stone-200 pb-6 md:flex-row md:items-end md:justify-between">
         <div>
-          <span className="inline-block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1E2557]">
-            Gallery Overview
-          </span>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight text-slate-900">
-            Welcome back, {user.name.split(" ")[0]}
+          <p className="text-xs text-stone-400">Studio desk · {window}-day view</p>
+          <h1 className="mt-1 font-display text-3xl text-stone-900">
+            Good to see you, {user.name.split(" ")[0]}.
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Showing {window}-day performance alongside live catalogue and queue
-            status.
-          </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-3 text-xs">
           {isEditor && (
             <>
               <Link
                 href="/admin/artworks/new"
-                className="rounded-md bg-[#1E2557] px-4 py-2 text-xs font-semibold text-white hover:bg-[#171d45] transition-colors"
+                className="bg-[#1E2557] text-white px-4 py-2 font-medium hover:bg-[#171d45] transition-colors"
               >
                 + New artwork
               </Link>
               <Link
                 href="/admin/catalogue"
-                className="rounded-md border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:border-slate-400 hover:text-slate-900 transition-colors"
+                className="border border-stone-300 bg-white px-3.5 py-2 text-stone-700 hover:border-stone-900 hover:text-stone-900 transition-colors"
               >
                 Categories, places &amp; themes
               </Link>
             </>
           )}
           {isAdmin && (
-            <>
-              <Link
-                href="/admin/orders"
-                className="rounded-md border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:border-slate-400 hover:text-slate-900 transition-colors"
-              >
-                Orders
-              </Link>
-              <Link
-                href="/admin/users/new"
-                className="rounded-md border border-[#E2A23B] bg-[#E2A23B]/10 px-3.5 py-2 text-xs font-semibold text-slate-900 hover:bg-[#E2A23B]/20 transition-colors"
-              >
-                + New user
-              </Link>
-            </>
+            <Link
+              href="/admin/users/new"
+              className="border border-stone-300 bg-white px-3.5 py-2 text-stone-700 hover:border-stone-900 hover:text-stone-900 transition-colors"
+            >
+              + New user
+            </Link>
           )}
         </div>
       </header>
 
-      {/* --- Executive KPI Strip ----------------------------------------- */}
+      {/* --- Key Figures -------------------------------------------------- */}
       {isAdmin ? (
-        <section aria-label="Key metrics">
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <div className="rounded-lg border border-slate-200 border-t-4 border-t-[#1E2557] bg-white p-5 shadow-xs">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  Confirmed ({window}d)
-                </span>
-                {change !== null && (
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
-                      change >= 0
-                        ? "bg-emerald-50 text-emerald-700"
-                        : "bg-rose-50 text-rose-700"
-                    }`}
-                  >
-                    {change >= 0 ? "+" : ""}
-                    {change}%
-                  </span>
-                )}
+        <section aria-label="Studio numbers">
+          <div className="grid border border-stone-200 bg-white sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-stone-200">
+            <div className="p-5">
+              <div className="text-xs uppercase tracking-[0.1em] text-stone-500">
+                Confirmed · {window} days
               </div>
-              <div className="mt-2.5 text-2xl font-semibold text-slate-900 tabular-nums">
+              <div className="mt-2 font-display text-2xl text-stone-900 tabular-nums">
                 {npr(current)}
               </div>
-              <p className="mt-1.5 text-xs text-slate-500">
-                {change === null
-                  ? `No confirmed revenue in prior ${window}d`
-                  : `vs ${npr(previous)} in prior ${window}d`}
+              <p className="mt-1.5 text-xs text-stone-500">
+                {change === null ? (
+                  <span>Nothing confirmed in prior {window}d</span>
+                ) : (
+                  <span>
+                    <span
+                      className={
+                        change >= 0 ? "text-emerald-700" : "text-rose-700"
+                      }
+                    >
+                      {change >= 0 ? "+" : ""}
+                      {change}%
+                    </span>{" "}
+                    against {npr(previous)}
+                  </span>
+                )}
               </p>
             </div>
 
-            <div className="rounded-lg border border-slate-200 border-t-4 border-t-[#E2A23B] bg-white p-5 shadow-xs">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                All-time confirmed
-              </span>
-              <div className="mt-2.5 text-2xl font-semibold text-slate-900 tabular-nums">
+            <div className="p-5">
+              <div className="text-xs uppercase tracking-[0.1em] text-stone-500">
+                Received all time
+              </div>
+              <div className="mt-2 font-display text-2xl text-stone-900 tabular-nums">
                 {npr(data.revenue.confirmedNpr)}
               </div>
-              <p className="mt-1.5 text-xs text-slate-500 tabular-nums">
+              <p className="mt-1.5 text-xs text-stone-500 tabular-nums">
                 {data.revenue.averageOrderNpr > 0
-                  ? `Average order ${npr(data.revenue.averageOrderNpr)}`
-                  : "No confirmed payments recorded yet"}
+                  ? `${npr(data.revenue.averageOrderNpr)} per order on average`
+                  : "No confirmed payments yet"}
               </p>
             </div>
 
             <Link
               href="/admin/orders"
-              className="group rounded-lg border border-slate-200 border-t-4 border-t-emerald-600 bg-white p-5 shadow-xs hover:border-slate-300 transition-colors"
+              className="block p-5 hover:bg-stone-50/70 transition-colors"
             >
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  Orders ({window}d)
-                </span>
-                <span className="text-xs text-slate-400 group-hover:text-[#1E2557] transition-colors">
-                  View →
-                </span>
+              <div className="text-xs uppercase tracking-[0.1em] text-stone-500">
+                Orders · {window} days
               </div>
-              <div className="mt-2.5 text-2xl font-semibold text-slate-900 tabular-nums">
+              <div className="mt-2 font-display text-2xl text-stone-900 tabular-nums">
                 {data.orders.last30}
               </div>
-              <p className="mt-1.5 text-xs text-slate-500 tabular-nums">
-                {data.orders.total} orders all time
+              <p className="mt-1.5 text-xs text-stone-500 tabular-nums">
+                {data.orders.total} orders recorded
               </p>
             </Link>
 
             <Link
               href="/admin/artworks?status=AVAILABLE"
-              className="group rounded-lg border border-slate-200 border-t-4 border-t-sky-600 bg-white p-5 shadow-xs hover:border-slate-300 transition-colors"
+              className="block p-5 hover:bg-stone-50/70 transition-colors"
             >
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  Available artworks
-                </span>
-                <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700 tabular-nums">
-                  {availablePct}% live
+              <div className="text-xs uppercase tracking-[0.1em] text-stone-500">
+                Available to collect
+              </div>
+              <div className="mt-2 font-display text-2xl text-stone-900 tabular-nums">
+                {data.catalogue.available}{" "}
+                <span className="font-body text-sm text-stone-400">
+                  of {data.catalogue.total}
                 </span>
               </div>
-              <div className="mt-2.5 text-2xl font-semibold text-slate-900 tabular-nums">
-                {data.catalogue.available}
-                <span className="ml-1.5 text-sm font-normal text-slate-400">
-                  / {data.catalogue.total}
-                </span>
-              </div>
-              <p className="mt-1.5 text-xs text-slate-500 tabular-nums">
-                {data.catalogue.sold} sold · {data.catalogue.draft} drafts
+              <p className="mt-1.5 text-xs text-stone-500 tabular-nums">
+                {data.catalogue.sold} sold · {data.catalogue.draft} in draft
               </p>
             </Link>
           </div>
         </section>
       ) : (
         <section aria-label="Catalogue snapshot">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <StatLink
-              label="Total artworks"
+          <div className="grid border border-stone-200 bg-white sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-stone-200">
+            <LedgerCell
+              label="Total works"
               value={data.catalogue.total}
               href="/admin/artworks"
             />
-            <StatLink
+            <LedgerCell
               label="Available"
               value={data.catalogue.available}
               href="/admin/artworks?status=AVAILABLE"
             />
-            <StatLink
+            <LedgerCell
               label="Sold archive"
               value={data.catalogue.sold}
               href="/admin/artworks?status=SOLD"
             />
-            <StatLink
+            <LedgerCell
               label="Needing Nepali"
               value={data.needsAttention.needsNepali}
               href="/admin/translations"
@@ -278,51 +242,37 @@ export default async function AdminDashboard({
         </section>
       )}
 
-      {/* --- Action Queue (Needs Attention) ------------------------------- */}
-      <section aria-label="Needs attention">
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
-              Needs attention
-            </h2>
-            {waiting.length > 0 ? (
-              <span className="rounded-full bg-[#E2A23B] px-2 py-0.5 text-[11px] font-semibold text-slate-900 tabular-nums">
-                {waiting.length} pending
-              </span>
-            ) : (
-              <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
-                All clear
-              </span>
-            )}
-          </div>
+      {/* --- Waiting on the Desk ------------------------------------------ */}
+      <section aria-label="Waiting on the desk">
+        <div className="flex items-baseline justify-between mb-3">
+          <h2 className="text-xs uppercase tracking-[0.12em] text-stone-500">
+            Waiting on the desk
+          </h2>
+          {waiting.length > 0 && (
+            <span className="text-xs text-stone-400 tabular-nums">
+              {waiting.length} {waiting.length === 1 ? "task" : "tasks"}
+            </span>
+          )}
         </div>
 
         {waiting.length === 0 ? (
-          <div className="rounded-lg border border-emerald-200 bg-emerald-50/50 px-5 py-4 text-sm text-emerald-900">
-            Nothing is waiting. Every order, enquiry, artwork photo, and
-            translation is up to date.
-          </div>
+          <p className="border border-stone-200 bg-white px-5 py-4 text-sm text-stone-600">
+            The desk is clear — orders, enquiries, photos, and translations are
+            all current.
+          </p>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {waiting.map((item) => (
               <Link
                 key={item.label}
                 href={item.href}
-                className="group flex items-center justify-between gap-4 rounded-lg border border-amber-200/90 border-l-4 border-l-[#E2A23B] bg-amber-50/35 p-4 hover:bg-amber-50/80 transition-colors"
+                className="group flex items-baseline justify-between gap-4 border border-stone-200 border-l-2 border-l-[#E2A23B] bg-white px-4 py-3.5 hover:border-stone-400 transition-colors"
               >
-                <div>
-                  <div className="text-2xl font-semibold text-slate-900 tabular-nums">
-                    {item.value}
-                  </div>
-                  <div className="mt-0.5 text-xs font-medium text-slate-600">
-                    {item.label}
-                  </div>
-                </div>
-                <span
-                  aria-hidden="true"
-                  className="text-sm font-medium text-slate-400 group-hover:text-[#1E2557] group-hover:translate-x-0.5 transition-all"
-                >
-                  →
+                <span className="text-sm text-stone-700 group-hover:text-stone-900">
+                  {item.label}
+                </span>
+                <span className="font-display text-xl text-stone-900 tabular-nums shrink-0">
+                  {item.value}
                 </span>
               </Link>
             ))}
@@ -330,29 +280,29 @@ export default async function AdminDashboard({
         )}
       </section>
 
-      {/* --- Revenue Chart & Order Pipeline (ADMIN) ----------------------- */}
+      {/* --- Sales Ledger ------------------------------------------------- */}
       {isAdmin && (
-        <section aria-label="Sales analytics">
-          <div className="grid gap-5 lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]">
+        <section aria-label="Sales ledger">
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] items-start">
             <SalesChart
               data={data.salesByDay}
               days={window}
               currentHref={(d) => `/admin?days=${d}`}
             />
 
-            <div className="space-y-5">
-              <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-xs">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-xs font-semibold uppercase tracking-[0.1em] text-slate-500">
-                    Orders by status
+            <div className="space-y-6">
+              <div className="border border-stone-200 bg-white p-5">
+                <div className="flex items-baseline justify-between mb-4">
+                  <h3 className="text-xs uppercase tracking-[0.12em] text-stone-500">
+                    Orders by stage
                   </h3>
-                  <span className="text-xs text-slate-400 tabular-nums">
+                  <span className="text-xs text-stone-400 tabular-nums">
                     {data.orders.total} total
                   </span>
                 </div>
 
                 {data.orders.byStatus.length === 0 ? (
-                  <p className="text-sm text-slate-500">No orders placed yet.</p>
+                  <p className="text-sm text-stone-500">No orders yet.</p>
                 ) : (
                   <ul className="space-y-3">
                     {data.orders.byStatus.map((row) => {
@@ -362,27 +312,24 @@ export default async function AdminDashboard({
                           : 0;
                       return (
                         <li key={row.status} className="text-xs">
-                          <div className="flex items-center justify-between gap-3 mb-1.5">
+                          <div className="flex justify-between gap-3 mb-1">
                             <Link
                               href={`/admin/orders?status=${row.status}`}
-                              className="font-medium text-slate-700 hover:text-[#1E2557] transition-colors"
+                              className="text-stone-700 hover:text-[#1E2557] transition-colors"
                             >
                               {STATUS_LABEL[row.status as OrderStatus] ??
                                 row.status}
                             </Link>
-                            <span className="font-semibold text-slate-900 tabular-nums">
-                              {row.count}{" "}
-                              <span className="font-normal text-slate-400">
-                                ({share}%)
-                              </span>
+                            <span className="text-stone-900 tabular-nums">
+                              {row.count}
                             </span>
                           </div>
                           <div
-                            className="h-1.5 rounded-full bg-slate-100 overflow-hidden"
+                            className="h-1 bg-stone-100"
                             role="presentation"
                           >
                             <div
-                              className="h-full rounded-full bg-[#1E2557]"
+                              className="h-full bg-[#1E2557]"
                               style={{ width: `${share}%` }}
                             />
                           </div>
@@ -394,25 +341,23 @@ export default async function AdminDashboard({
               </div>
 
               {data.topArtworks.length > 0 && (
-                <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-xs">
-                  <h3 className="text-xs font-semibold uppercase tracking-[0.1em] text-slate-500 mb-3.5">
-                    Best sellers
+                <div className="border border-stone-200 bg-white p-5">
+                  <h3 className="text-xs uppercase tracking-[0.12em] text-stone-500 mb-3">
+                    Most collected
                   </h3>
-                  <ul className="divide-y divide-slate-100">
+                  <ul className="divide-y divide-stone-100">
                     {data.topArtworks.map((row, idx) => (
                       <li
                         key={row.title}
-                        className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3 text-sm"
+                        className="py-2 first:pt-0 last:pb-0 flex items-baseline justify-between gap-3 text-sm"
                       >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#1E2557]/10 text-[11px] font-semibold text-[#1E2557] tabular-nums">
-                            {idx + 1}
+                        <span className="truncate text-stone-700">
+                          <span className="mr-2 text-xs text-stone-400 tabular-nums">
+                            0{idx + 1}.
                           </span>
-                          <span className="truncate font-medium text-slate-700">
-                            {row.title}
-                          </span>
-                        </div>
-                        <span className="shrink-0 text-xs font-semibold text-slate-900 tabular-nums">
+                          {row.title}
+                        </span>
+                        <span className="shrink-0 text-xs text-stone-900 tabular-nums">
                           {row.count} · {npr(row.totalNpr)}
                         </span>
                       </li>
@@ -425,38 +370,31 @@ export default async function AdminDashboard({
         </section>
       )}
 
-      {/* --- Catalogue Health & Content/Operations ------------------------ */}
-      <section aria-label="Catalogue and operations">
-        <div className="grid gap-5 lg:grid-cols-2">
-          <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-xs flex flex-col justify-between">
+      {/* --- The Wall & Writing Desk -------------------------------------- */}
+      <section aria-label="Catalogue and writing">
+        <div className="grid gap-6 lg:grid-cols-2">
+          <div className="border border-stone-200 bg-white p-6 flex flex-col justify-between">
             <div>
-              <div className="flex items-center justify-between gap-3 mb-4">
-                <div>
-                  <h2 className="text-xs font-semibold uppercase tracking-[0.1em] text-slate-500">
-                    Catalogue breakdown
-                  </h2>
-                  <p className="mt-1 text-sm text-slate-600 tabular-nums">
-                    {data.catalogue.total} artworks across{" "}
-                    {data.catalogue.categories} categories
-                  </p>
-                </div>
+              <div className="flex items-baseline justify-between gap-3 mb-4">
+                <h2 className="text-xs uppercase tracking-[0.12em] text-stone-500">
+                  The collection
+                </h2>
                 <Link
                   href="/admin/artworks"
-                  className="text-xs font-medium text-[#1E2557] hover:underline underline-offset-4"
+                  className="text-xs text-stone-600 underline underline-offset-4 hover:text-stone-900"
                 >
-                  Open catalogue →
+                  All works
                 </Link>
               </div>
 
-              {/* Multi-segment inventory health bar */}
               <div
-                className="flex h-2.5 w-full overflow-hidden rounded-full bg-slate-100"
+                className="flex h-1.5 w-full overflow-hidden bg-stone-100"
                 role="img"
                 aria-label={`Available ${availablePct}%, Reserved ${reservedPct}%, Sold ${soldPct}%, Drafts ${draftPct}%`}
               >
                 {availablePct > 0 && (
                   <div
-                    className="bg-emerald-500"
+                    className="bg-emerald-600"
                     style={{ width: `${availablePct}%` }}
                   />
                 )}
@@ -474,61 +412,59 @@ export default async function AdminDashboard({
                 )}
                 {draftPct > 0 && (
                   <div
-                    className="bg-slate-300"
+                    className="bg-stone-300"
                     style={{ width: `${draftPct}%` }}
                   />
                 )}
               </div>
 
-              <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <CatalogueChip
+              <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-4">
+                <CollectionStat
                   label="Available"
                   value={data.catalogue.available}
-                  dotClass="bg-emerald-500"
+                  dotClass="bg-emerald-600"
                   href="/admin/artworks?status=AVAILABLE"
                 />
-                <CatalogueChip
+                <CollectionStat
                   label="Reserved"
                   value={data.catalogue.reserved}
                   dotClass="bg-[#E2A23B]"
                   href="/admin/artworks?status=RESERVED"
                 />
-                <CatalogueChip
+                <CollectionStat
                   label="Sold"
                   value={data.catalogue.sold}
                   dotClass="bg-[#1E2557]"
                   href="/admin/artworks?status=SOLD"
                 />
-                <CatalogueChip
+                <CollectionStat
                   label="Drafts"
                   value={data.catalogue.draft}
-                  dotClass="bg-slate-400"
+                  dotClass="bg-stone-400"
                   href="/admin/artworks?status=DRAFT"
                 />
               </div>
             </div>
 
             {isEditor && (
-              <div className="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-                <span className="text-xs font-medium text-slate-500">
-                  Taxonomy shortcuts
-                </span>
-                <div className="flex flex-wrap gap-2 text-xs">
+              <div className="mt-6 pt-4 border-t border-stone-100 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <span className="text-stone-400">Catalogue taxonomy</span>
+                <div className="flex flex-wrap gap-4">
                   <Link
                     href="/admin/catalogue?tab=category"
-                    className="rounded border border-slate-200 bg-slate-50 px-2.5 py-1 font-medium text-slate-700 hover:border-[#1E2557] hover:text-[#1E2557] transition-colors"
+                    className="text-stone-700 hover:text-[#1E2557] underline underline-offset-4"
                   >
                     Categories ({data.catalogue.categories})
                   </Link>
                   <Link
                     href="/admin/catalogue?tab=place"
-                    className="rounded border border-slate-200 bg-slate-50 px-2.5 py-1 font-medium text-slate-700 hover:border-[#1E2557] hover:text-[#1E2557] transition-colors"
+                    className="text-stone-700 hover:text-[#1E2557] underline underline-offset-4"
                   >
                     Places ({data.catalogue.places})
                   </Link>
                   <Link
                     href="/admin/catalogue?tab=theme"
-                    className="rounded border border-slate-200 bg-slate-50 px-2.5 py-1 font-medium text-slate-700 hover:border-[#1E2557] hover:text-[#1E2557] transition-colors"
+                    className="text-stone-700 hover:text-[#1E2557] underline underline-offset-4"
                   >
                     Themes ({data.catalogue.themes})
                   </Link>
@@ -538,62 +474,88 @@ export default async function AdminDashboard({
           </div>
 
           {isEditor && (
-            <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-xs">
-              <h2 className="text-xs font-semibold uppercase tracking-[0.1em] text-slate-500 mb-4">
-                Content &amp; operations
-              </h2>
+            <div className="border border-stone-200 bg-white p-6 flex flex-col justify-between">
+              <div>
+                <h2 className="text-xs uppercase tracking-[0.12em] text-stone-500 mb-4">
+                  Writing, certificates &amp; accounts
+                </h2>
 
-              <div className="grid gap-3 sm:grid-cols-2">
-                <StatLink
-                  label="Blog posts"
-                  value={data.content.posts}
-                  href="/admin/posts"
-                  hint={`${data.content.publishedPosts} published`}
-                />
-                <StatLink
-                  label="Static pages"
-                  value={data.content.pages}
-                  href="/admin/pages"
-                  hint={`${data.content.publishedPages} published`}
-                />
-                <StatLink
-                  label="Certificates"
-                  value={data.certificates.issued}
-                  href="/admin/certificates"
-                  hint={
-                    data.certificates.withdrawn > 0
-                      ? `${data.certificates.withdrawn} withdrawn`
-                      : "Active authenticity records"
-                  }
-                />
-                {isAdmin ? (
-                  <StatLink
-                    label="User accounts"
-                    value={data.usersTotal}
-                    href="/admin/users"
-                    hint="Manage roles & admins"
-                  />
-                ) : (
-                  <Stat
-                    label="Email queued"
-                    value={String(data.email.pending)}
-                    hint="Waiting for next worker run"
-                  />
-                )}
+                <dl className="divide-y divide-stone-100 text-sm">
+                  <div className="py-2.5 flex items-baseline justify-between gap-4">
+                    <dt>
+                      <Link
+                        href="/admin/posts"
+                        className="text-stone-700 hover:text-stone-900"
+                      >
+                        Journal essays
+                      </Link>
+                    </dt>
+                    <dd className="tabular-nums text-stone-900">
+                      {data.content.publishedPosts} published{" "}
+                      <span className="text-stone-400">
+                        / {data.content.posts}
+                      </span>
+                    </dd>
+                  </div>
+
+                  <div className="py-2.5 flex items-baseline justify-between gap-4">
+                    <dt>
+                      <Link
+                        href="/admin/pages"
+                        className="text-stone-700 hover:text-stone-900"
+                      >
+                        Gallery pages
+                      </Link>
+                    </dt>
+                    <dd className="tabular-nums text-stone-900">
+                      {data.content.publishedPages} published{" "}
+                      <span className="text-stone-400">
+                        / {data.content.pages}
+                      </span>
+                    </dd>
+                  </div>
+
+                  <div className="py-2.5 flex items-baseline justify-between gap-4">
+                    <dt>
+                      <Link
+                        href="/admin/certificates"
+                        className="text-stone-700 hover:text-stone-900"
+                      >
+                        Authenticity certificates
+                      </Link>
+                    </dt>
+                    <dd className="tabular-nums text-stone-900">
+                      {data.certificates.issued} issued
+                      {data.certificates.withdrawn > 0 && (
+                        <span className="text-stone-400">
+                          {" "}
+                          · {data.certificates.withdrawn} withdrawn
+                        </span>
+                      )}
+                    </dd>
+                  </div>
+
+                  {isAdmin && (
+                    <div className="py-2.5 flex items-baseline justify-between gap-4">
+                      <dt>
+                        <Link
+                          href="/admin/users"
+                          className="text-stone-700 hover:text-stone-900"
+                        >
+                          Registered accounts
+                        </Link>
+                      </dt>
+                      <dd className="tabular-nums text-stone-900">
+                        {data.usersTotal}
+                      </dd>
+                    </div>
+                  )}
+                </dl>
               </div>
 
-              <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                <span className="flex items-center gap-2">
-                  <span
-                    className={`inline-block h-2 w-2 rounded-full ${
-                      data.email.abandoned > 0
-                        ? "bg-rose-500"
-                        : data.email.pending > 0
-                          ? "bg-[#E2A23B]"
-                          : "bg-emerald-500"
-                    }`}
-                  />
-                  Email outbox: {data.email.pending} queued
+              <div className="mt-5 pt-4 border-t border-stone-100 flex items-center justify-between text-xs text-stone-500">
+                <span>
+                  Email queue: {data.email.pending} pending
                   {data.email.abandoned > 0
                     ? ` · ${data.email.abandoned} failed`
                     : ""}
@@ -601,9 +563,9 @@ export default async function AdminDashboard({
                 {isAdmin && (
                   <Link
                     href="/admin/settings"
-                    className="font-medium text-[#1E2557] hover:underline underline-offset-4"
+                    className="text-stone-700 underline underline-offset-4 hover:text-stone-900"
                   >
-                    System status →
+                    System status
                   </Link>
                 )}
               </div>
@@ -612,88 +574,79 @@ export default async function AdminDashboard({
         </div>
       </section>
 
-      {/* --- Latest Orders Table (ADMIN) ---------------------------------- */}
+      {/* --- Recent Orders Ledger ----------------------------------------- */}
       {isAdmin && data.recentOrders.length > 0 && (
         <section aria-label="Latest orders">
-          <div className="rounded-lg border border-slate-200 bg-white shadow-xs overflow-hidden">
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
-              <h2 className="text-xs font-semibold uppercase tracking-[0.1em] text-slate-500">
-                Latest orders
-              </h2>
-              <Link
-                href="/admin/orders"
-                className="text-xs font-medium text-[#1E2557] hover:underline underline-offset-4"
-              >
-                All orders →
-              </Link>
-            </div>
+          <div className="flex items-baseline justify-between mb-3">
+            <h2 className="text-xs uppercase tracking-[0.12em] text-stone-500">
+              Latest orders
+            </h2>
+            <Link
+              href="/admin/orders"
+              className="text-xs text-stone-600 underline underline-offset-4 hover:text-stone-900"
+            >
+              All orders
+            </Link>
+          </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50/70 text-left text-xs uppercase tracking-wider text-slate-500">
-                    <th scope="col" className="py-2.5 px-5 font-medium">
-                      Order
-                    </th>
-                    <th scope="col" className="py-2.5 px-4 font-medium">
-                      Customer
-                    </th>
-                    <th scope="col" className="py-2.5 px-4 font-medium">
-                      Status
-                    </th>
-                    <th
-                      scope="col"
-                      className="py-2.5 px-4 font-medium text-right"
-                    >
-                      Total
-                    </th>
-                    <th
-                      scope="col"
-                      className="py-2.5 px-5 font-medium text-right"
-                    >
-                      Placed
-                    </th>
+          <div className="border border-stone-200 bg-white overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-stone-200 text-left text-xs text-stone-400">
+                  <th scope="col" className="py-2.5 px-4 font-normal">
+                    Order
+                  </th>
+                  <th scope="col" className="py-2.5 px-4 font-normal">
+                    Collector
+                  </th>
+                  <th scope="col" className="py-2.5 px-4 font-normal">
+                    Stage
+                  </th>
+                  <th
+                    scope="col"
+                    className="py-2.5 px-4 font-normal text-right"
+                  >
+                    Amount
+                  </th>
+                  <th
+                    scope="col"
+                    className="py-2.5 px-4 font-normal text-right"
+                  >
+                    Date
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-100">
+                {data.recentOrders.map((order) => (
+                  <tr
+                    key={order.id}
+                    className="hover:bg-stone-50/70 transition-colors"
+                  >
+                    <td className="py-2.5 px-4">
+                      <Link
+                        href={`/admin/orders/${order.id}`}
+                        className="font-medium text-[#1E2557] hover:underline underline-offset-4 tabular-nums"
+                      >
+                        {order.orderNo}
+                      </Link>
+                    </td>
+                    <td className="py-2.5 px-4 text-stone-700">
+                      {order.customer}
+                    </td>
+                    <td className="py-2.5 px-4 text-stone-600">
+                      {STATUS_LABEL[order.status as OrderStatus] ??
+                        order.status}
+                    </td>
+                    <td className="py-2.5 px-4 text-stone-900 text-right tabular-nums">
+                      {npr(order.totalNpr)}
+                    </td>
+                    <td className="py-2.5 px-4 text-stone-500 text-right tabular-nums">
+                      {dates.format(order.placedAt)}
+                    </td>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {data.recentOrders.map((order) => (
-                    <tr
-                      key={order.id}
-                      className="hover:bg-slate-50/70 transition-colors"
-                    >
-                      <td className="py-3 px-5">
-                        <Link
-                          href={`/admin/orders/${order.id}`}
-                          className="font-medium text-[#1E2557] hover:underline underline-offset-4 tabular-nums"
-                        >
-                          {order.orderNo}
-                        </Link>
-                      </td>
-                      <td className="py-3 px-4 text-slate-700">
-                        {order.customer}
-                      </td>
-                      <td className="py-3 px-4">
-                        <span
-                          className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-medium ${
-                            ORDER_BADGE[order.status] ??
-                            "bg-slate-100 text-slate-700 border-slate-200"
-                          }`}
-                        >
-                          {STATUS_LABEL[order.status as OrderStatus] ??
-                            order.status}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 text-slate-900 font-medium text-right tabular-nums">
-                        {npr(order.totalNpr)}
-                      </td>
-                      <td className="py-3 px-5 text-slate-500 text-right tabular-nums">
-                        {dates.format(order.placedAt)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                ))}
+              </tbody>
+            </table>
           </div>
         </section>
       )}
@@ -701,7 +654,7 @@ export default async function AdminDashboard({
   );
 }
 
-function CatalogueChip({
+function CollectionStat({
   label,
   value,
   dotClass,
@@ -715,69 +668,41 @@ function CatalogueChip({
   return (
     <Link
       href={href}
-      className="rounded-md border border-slate-200 bg-slate-50/50 p-3 hover:border-slate-300 hover:bg-slate-50 transition-colors"
+      className="group block border-t border-stone-100 pt-3 hover:border-stone-400 transition-colors"
     >
-      <div className="flex items-center gap-1.5 text-xs text-slate-500">
-        <span className={`inline-block h-2 w-2 rounded-full ${dotClass}`} />
+      <div className="flex items-center gap-1.5 text-xs text-stone-500">
+        <span className={`inline-block h-1.5 w-1.5 rounded-full ${dotClass}`} />
         <span>{label}</span>
       </div>
-      <div className="mt-1 text-lg font-semibold text-slate-900 tabular-nums">
+      <div className="mt-1 font-display text-xl text-stone-900 tabular-nums">
         {value}
       </div>
     </Link>
   );
 }
 
-function Stat({
-  label,
-  value,
-  hint,
-}: {
-  label: string;
-  value: string;
-  hint?: string;
-}) {
-  return (
-    <div className="rounded-md border border-slate-200 bg-slate-50/40 p-3.5">
-      <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-        {label}
-      </div>
-      <div className="mt-1.5 text-xl font-semibold text-slate-900 tabular-nums">
-        {value}
-      </div>
-      {hint && <div className="mt-0.5 text-xs text-slate-500">{hint}</div>}
-    </div>
-  );
-}
-
-/** A stat that is also the way into the list it counts. */
-function StatLink({
+function LedgerCell({
   label,
   value,
   href,
-  hint,
 }: {
   label: string;
   value: number;
   href: string;
-  hint?: string;
 }) {
   return (
     <Link
       href={href}
-      className="block rounded-md border border-slate-200 bg-slate-50/40 p-3.5 hover:border-[#1E2557]/40 hover:bg-white transition-colors"
+      className="block p-5 hover:bg-stone-50/70 transition-colors"
     >
-      <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+      <div className="text-xs uppercase tracking-[0.1em] text-stone-500">
         {label}
       </div>
-      <div className="mt-1.5 text-xl font-semibold text-slate-900 tabular-nums">
+      <div className="mt-2 font-display text-2xl text-stone-900 tabular-nums">
         {value}
       </div>
-      {hint && <div className="mt-0.5 text-xs text-slate-500">{hint}</div>}
     </Link>
   );
 }
 
-// Personalised: this route reads the session cookie, so it is rendered per
-// request rather than prerendered. Required by cacheComponents.
 export const instant = false;
