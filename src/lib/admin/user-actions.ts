@@ -1,10 +1,81 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
 import { connectDb, AuditLog, Session, User } from "@/lib/db";
 import { requireRole } from "@/lib/auth/guards";
+import { hashPassword } from "@/lib/auth/password";
 import { ROLES } from "@/lib/db/models/people";
 import type { Role } from "@/lib/auth/session";
+import { parseCreateUserFormData } from "./user-validation";
+
+export type CreateUserState = {
+  error?: string;
+  fieldErrors?: Record<string, string[]>;
+};
+
+export async function createUserAction(
+  _prev: CreateUserState,
+  formData: FormData,
+): Promise<CreateUserState> {
+  const actor = await requireRole("ADMIN");
+
+  const parsed = parseCreateUserFormData(formData);
+  if (!parsed.success) {
+    return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  }
+
+  const { name, email, password, role } = parsed.data;
+
+  await connectDb();
+
+  const existing = await User.findOne({ email }).select("_id").lean();
+  if (existing) {
+    return {
+      fieldErrors: {
+        email: ["An account with that email already exists"],
+      },
+    };
+  }
+
+  let createdId: string;
+  try {
+    const user = await User.create({
+      name,
+      email,
+      passwordHash: await hashPassword(password),
+      role,
+      emailVerifiedAt: new Date(),
+    });
+    createdId = String(user._id);
+
+    await AuditLog.create({
+      actor: actor.id,
+      action: "user.create",
+      entityType: "User",
+      entityId: createdId,
+      after: { name: user.name, email: user.email, role: user.role },
+    });
+  } catch (err: unknown) {
+    if (
+      typeof err === "object" &&
+      err !== null &&
+      "code" in err &&
+      (err as { code?: unknown }).code === 11000
+    ) {
+      return {
+        fieldErrors: {
+          email: ["An account with that email already exists"],
+        },
+      };
+    }
+    throw err;
+  }
+
+  revalidatePath("/admin/users");
+  redirect("/admin/users");
+}
 
 /**
  * Changing what someone may do.

@@ -7,6 +7,7 @@ import {
   Pager,
   SortableHead,
 } from "@/components/admin/list-chrome";
+import { setUserRoleAction } from "@/lib/admin/user-actions";
 import { ROLES } from "@/lib/db/models/people";
 import type { Role } from "@/lib/auth/session";
 
@@ -35,7 +36,7 @@ export default async function AdminUsersPage({
 }: {
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
-  await requireRole("ADMIN");
+  const actor = await requireRole("ADMIN");
 
   const search = await searchParams;
   const { role } = search;
@@ -62,12 +63,22 @@ export default async function AdminUsersPage({
 
   return (
     <div>
-      <h1 className="text-3xl text-ink mb-1">Users</h1>
-      <p className="text-sm text-ink-muted mb-6">
-        {total} total. Phone numbers are taken from a saved address or a
-        past order — the gallery does not hold a verified number per
-        account.
-      </p>
+      <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
+        <div>
+          <h1 className="text-3xl text-ink mb-1">Users</h1>
+          <p className="text-sm text-ink-muted">
+            {total} total. Phone numbers are taken from a saved address or a
+            past order — the gallery does not hold a verified number per
+            account.
+          </p>
+        </div>
+        <Link
+          href="/admin/users/new"
+          className="bg-[#1E2557] text-white px-5 py-2.5 text-sm font-medium hover:bg-[#171d45] transition-colors"
+        >
+          + New user
+        </Link>
+      </div>
 
       {/* Role as links rather than a select inside the search form: the
           two shared a submission, so changing the role meant pressing
@@ -165,6 +176,9 @@ export default async function AdminUsersPage({
                     >
                       {user.name}
                     </Link>
+                    {user.id === actor.id && (
+                      <span className="ml-2 text-xs text-ink-faint">(you)</span>
+                    )}
                     {user.deletedAt && (
                       <span className="ml-2 text-xs text-danger">closed</span>
                     )}
@@ -202,7 +216,37 @@ export default async function AdminUsersPage({
                     )}
                   </td>
 
-                  <td className="px-4 py-3 text-ink-muted">{user.role}</td>
+                  <td className="px-4 py-3 text-ink-muted">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={
+                          user.role === "ADMIN"
+                            ? "inline-block bg-[#1E2557] text-white px-2 py-0.5 text-xs font-medium tracking-wide"
+                            : "text-ink-muted"
+                        }
+                      >
+                        {user.role}
+                      </span>
+                      {user.role !== "ADMIN" &&
+                        !user.deletedAt &&
+                        user.id !== actor.id && (
+                          <form
+                            action={setUserRoleAction.bind(
+                              null,
+                              user.id,
+                              "ADMIN",
+                            )}
+                          >
+                            <button
+                              type="submit"
+                              className="border border-[#1E2557]/30 px-2 py-0.5 text-xs font-medium text-[#1E2557] hover:bg-[#1E2557] hover:text-white transition-colors"
+                            >
+                              Make admin
+                            </button>
+                          </form>
+                        )}
+                    </div>
+                  </td>
 
                   <td className="px-4 py-3 text-ink-muted tabular-nums">
                     {user.orderCount}
