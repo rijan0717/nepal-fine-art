@@ -62,10 +62,8 @@ export async function SiteFooter() {
       links: [
         { href: "/contact", label: nav("contact") },
         { href: "/faq", label: nav("faq") },
-        // Order tracking belongs in the footer rather than behind an
-        // account: most buyers here check out as guests, and the footer is
-        // the one place they can reliably find it again.
-        { href: "/track", label: nav("track") },
+        // Order tracking belongs in email confirmations and /account/orders
+        // rather than in the storefront footer.
         // Someone verifying a certificate often has the card and no idea
         // where to start. The footer is on every page.
         { href: "/verify", label: nav("verify") },
@@ -79,7 +77,7 @@ export async function SiteFooter() {
 
   return (
     <footer className="border-t border-line mt-24">
-      <div className="container-page py-14">
+      <div className="mx-auto w-full max-w-[100rem] px-6 lg:px-12 py-14">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             {/* Larger here than in the header on purpose: the footer is
@@ -87,9 +85,9 @@ export async function SiteFooter() {
                 and at 64px the temple and the script under it were a
                 smudge. */}
             <BrandMark size={112} className="mb-4" />
-            <p className="text-lg text-ink">{site("name")}</p>
+            <p className="font-display text-xl font-bold text-ink">{site("name")}</p>
             {/* Brand name — Latin in every locale. */}
-            <p lang="en" className="text-xs uppercase tracking-wider text-ink-faint mt-1">
+            <p lang="en" className="text-xs font-bold uppercase tracking-wider text-ink-muted mt-1">
               {site("tagline")}
             </p>
 
@@ -97,7 +95,7 @@ export async function SiteFooter() {
 
           {columns.map((column) => (
             <nav key={column.heading} aria-label={column.heading}>
-              <h2 className="text-xs uppercase tracking-wider text-ink-faint mb-3">
+              <h2 className="text-sm font-bold uppercase tracking-wider text-ink mb-3">
                 {column.heading}
               </h2>
               <ul className="space-y-2">
@@ -105,7 +103,7 @@ export async function SiteFooter() {
                   <li key={link.href}>
                     <Link
                       href={link.href}
-                      className="text-sm text-ink-muted hover:text-ink transition-colors"
+                      className="text-sm font-bold text-ink hover:text-deep transition-colors"
                     >
                       {link.label}
                     </Link>
@@ -127,17 +125,17 @@ export async function SiteFooter() {
             {/* Headed, because an unlabelled row of glyphs asks the
                 visitor to recognise three logos before they know what
                 the row is for. */}
-            <h2 className="text-xs uppercase tracking-wider text-ink-faint mb-3">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-ink mb-3">
               {footer("connect")}
             </h2>
             <SocialLinks locale={locale} />
           </div>
 
-          <p className="text-xs text-ink-faint sm:text-center">
+          <p className="text-xs font-bold text-ink sm:text-center">
             © {year} <span lang="en">Nepal Fine Art Gallery</span>
           </p>
 
-          <div className="text-xs text-ink-faint sm:text-right">
+          <div className="text-xs font-bold text-ink sm:text-right">
             {/* The build credit. `t.rich` rather than three concatenated
                 strings: the name sits in the middle of the sentence in
                 English and at the front of it in Nepali, and splitting a
@@ -150,7 +148,7 @@ export async function SiteFooter() {
                     href="https://rijan-pariyar.com.np/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-ink-muted hover:text-ink underline underline-offset-2 transition-colors"
+                    className="text-ink hover:text-deep underline underline-offset-2 transition-colors"
                   >
                     {chunks}
                   </a>

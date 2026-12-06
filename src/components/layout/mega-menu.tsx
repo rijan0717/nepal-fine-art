@@ -130,7 +130,7 @@ export function MegaMenu({
         href={href}
         aria-expanded={open}
         aria-controls={panelId}
-        className="text-sm text-ink-muted hover:text-ink transition-colors"
+        className="whitespace-nowrap text-sm font-bold text-ink hover:text-deep transition-colors"
       >
         {label}
       </Link>
@@ -143,9 +143,21 @@ export function MegaMenu({
       <div
         id={panelId}
         hidden={!open}
-        className="absolute inset-x-0 top-full border-b border-line bg-paper shadow-sm"
+        className="absolute inset-x-0 top-full z-50 border-b border-line bg-paper shadow-sm"
       >
-        <div className="container-page grid gap-10 py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)]">
+        <div
+          className={`mx-auto w-full max-w-[100rem] px-6 lg:px-12 grid gap-10 py-10 ${
+            (preview?.length ?? 0) > 0
+              ? columns.length >= 2
+                ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)]"
+                : "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]"
+              : columns.length >= 3
+                ? "lg:grid-cols-3"
+                : columns.length === 2
+                  ? "lg:grid-cols-2"
+                  : ""
+          }`}
+        >
           {columns.map((column) => (
             <div key={column.heading}>
               <h2 className="text-xl text-ink mb-4">{column.heading}</h2>
@@ -175,27 +187,29 @@ export function MegaMenu({
           {/* The preview. Decorative — every piece it shows is reachable
               through the links beside it — so it is hidden from assistive
               technology rather than narrated twice. */}
-          <div aria-hidden="true" className="hidden lg:grid grid-cols-2 gap-4">
-            {(preview ?? []).slice(0, 2).map((image) => (
-              <div
-                key={image.url}
-                className="relative aspect-square bg-paper-deep overflow-hidden"
-              >
-                <Image
-                  src={image.url}
-                  alt=""
-                  fill
-                  sizes="240px"
-                  placeholder={image.blurDataUrl ? "blur" : undefined}
-                  blurDataURL={image.blurDataUrl ?? undefined}
-                  className="object-cover"
-                  style={{
-                    objectPosition: `${image.focalX * 100}% ${image.focalY * 100}%`,
-                  }}
-                />
-              </div>
-            ))}
-          </div>
+          {(preview?.length ?? 0) > 0 && (
+            <div aria-hidden="true" className="hidden lg:grid grid-cols-2 gap-4">
+              {(preview ?? []).slice(0, 2).map((image) => (
+                <div
+                  key={image.url}
+                  className="relative aspect-square bg-paper-deep overflow-hidden"
+                >
+                  <Image
+                    src={image.url}
+                    alt=""
+                    fill
+                    sizes="240px"
+                    placeholder={image.blurDataUrl ? "blur" : undefined}
+                    blurDataURL={image.blurDataUrl ?? undefined}
+                    className="object-cover"
+                    style={{
+                      objectPosition: `${image.focalX * 100}% ${image.focalY * 100}%`,
+                    }}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>

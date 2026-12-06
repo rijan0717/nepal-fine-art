@@ -25,7 +25,7 @@ export default async function ResetPasswordPage({
 
   return (
     <div>
-      <h1 className="text-3xl text-ink mb-2">{t("resetTitle")}</h1>
+      <h1 className="text-4xl text-ink mb-2">{t("resetTitle")}</h1>
 
       {valid ? (
         <>

@@ -191,7 +191,7 @@
   overflow-wrap: break-word;
 }
 
-:lang(ne) :is(h1, h2, h3, h4, h5, h6) {
+:lang(ne) [data-site-ui] :is(h1, h2, h3, h4, h5, h6) {
   font-family: var(--font-display-ne);
   line-height: var(--leading-display);
 }
@@ -210,30 +210,27 @@ body {
 }
 
 /**
- * Headings carry weight now, and the smaller ones carry more of it.
+ * Display headings on the public storefront (`[data-site-ui]`), excluded from
+ * `/admin` so the internal tool keeps its plain sans interface.
  *
- * Cinzel is a Roman capital face: at 48px its own drawing supplies the
- * presence and extra weight only thickens it, but at 20px it thins out
- * and stops reading as a heading at all beside the sans it now sits
- * above. So the weight runs the other way to the size — h1 and h2 at
- * 600, h3 downward at 700 — which keeps every level looking equally
- * deliberate rather than making the big ones heavier still.
+ * Cinzel bold in near-black `#0a0a0a` (`--color-ink`), matching the emblem
+ * wordmark across every user-facing page. Using `:where()` for the default
+ * colour keeps specificity at 0 so explicit utilities like `text-danger` or
+ * `text-paper` still win.
  */
 h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-display-latin), Georgia, serif;
   line-height: var(--leading-display);
   font-weight: 600;
-  /* NO `color` here. This block is unlayered, and unlayered CSS beats
-     Tailwind's utility layer — a colour set here would override
-     `text-paper` on the headings that sit over the hero and the dark
-     panels and turn them black on black. Headings inherit the ink from
-     <body>; the ones that need something else say so with a utility.
-     Same trap as the :lang(ne) rule below. */
   text-wrap: balance;
 }
 
-h3, h4, h5, h6 {
+[data-site-ui] :is(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--font-display-latin), Georgia, serif;
   font-weight: 700;
+}
+
+:where([data-site-ui]) :is(h1, h2, h3, h4, h5, h6) {
+  color: var(--color-ink);
 }
 
 p {
@@ -241,11 +238,15 @@ p {
 }
 
 /* Visible, high-contrast focus ring — required for WCAG 2.2 AA and easy to
-   lose accidentally once component styling starts. */
-:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
-  border-radius: var(--radius-sm);
+   lose accidentally once component styling starts. Layered in `base` so
+   components that manage focus via `focus-within` (like the header search)
+   can suppress the duplicate inner ring with `focus:outline-none`. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+  }
 }
 
 /* Respect a user's reduced-motion preference globally rather than per

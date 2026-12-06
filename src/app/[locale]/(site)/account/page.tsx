@@ -36,7 +36,7 @@ export default async function AccountPage({
   return (
     <div className="grid gap-16 lg:grid-cols-2">
       <section>
-        <h2 className="text-2xl text-ink mb-6">{t("profileTitle")}</h2>
+        <h2 className="text-3xl text-ink mb-6">{t("profileTitle")}</h2>
         <ProfileForm
           name={profile.name}
           email={profile.email}
@@ -55,7 +55,7 @@ export default async function AccountPage({
       </section>
 
       <section>
-        <h2 className="text-2xl text-ink mb-6">{t("securityTitle")}</h2>
+        <h2 className="text-3xl text-ink mb-6">{t("securityTitle")}</h2>
         <PasswordForm hasPassword={profile.hasPassword} />
 
         <div className="mt-10 border-t border-line pt-6 max-w-md">

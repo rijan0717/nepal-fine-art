@@ -31,6 +31,7 @@ export function HeaderSearch({ locale }: { locale: Locale }) {
 
   const ne = locale === "ne";
   const label = ne ? "कलाकृति खोज्नुहोस्" : "Search artworks";
+  const closeLabel = ne ? "खोज बन्द गर्नुहोस्" : "Close search";
 
   // Focus the field when it opens, close on Escape or a click away.
   useEffect(() => {
@@ -73,8 +74,20 @@ export function HeaderSearch({ locale }: { locale: Locale }) {
         action="/artworks"
         method="get"
         role="search"
-        className={open ? "flex items-center" : "hidden"}
+        className={
+          open
+            ? "flex h-9 w-60 items-center gap-2 rounded-full border border-line-strong bg-paper px-3 shadow-[0_6px_18px_rgba(10,10,10,0.06)] transition-colors focus-within:border-ink"
+            : "hidden"
+        }
       >
+        <button
+          type="submit"
+          className="shrink-0 text-ink hover:text-deep transition-colors"
+        >
+          <SearchIcon className="h-4 w-4" />
+          <span className="sr-only">{label}</span>
+        </button>
+
         <label htmlFor={id} className="sr-only">
           {label}
         </label>
@@ -85,15 +98,24 @@ export function HeaderSearch({ locale }: { locale: Locale }) {
           type="search"
           value={term}
           onChange={(event) => setTerm(event.target.value)}
-          placeholder={ne ? "खोज्नुहोस्…" : "Search…"}
-          className="w-44 border-b border-line bg-transparent px-1 py-1 text-sm text-ink placeholder:text-ink-faint focus:border-ink focus:outline-none"
+          placeholder={ne ? "खोज्नुहोस्…" : "Search artworks…"}
+          className="min-w-0 flex-1 appearance-none bg-transparent text-sm font-medium text-ink placeholder:text-ink-faint focus:outline-none focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden"
         />
+
         <button
-          type="submit"
-          className="ml-1 text-ink-muted hover:text-ink transition-colors"
+          type="button"
+          onClick={() => {
+            if (term) {
+              setTerm("");
+              input.current?.focus();
+            } else {
+              setOpen(false);
+            }
+          }}
+          aria-label={closeLabel}
+          className="shrink-0 rounded-full p-0.5 text-ink-muted hover:bg-paper-deep hover:text-ink transition-colors"
         >
-          <SearchIcon />
-          <span className="sr-only">{label}</span>
+          <CloseIcon />
         </button>
       </form>
 
@@ -102,9 +124,10 @@ export function HeaderSearch({ locale }: { locale: Locale }) {
           type="button"
           onClick={() => setOpen(true)}
           aria-expanded={false}
-          className="text-ink-muted hover:text-ink transition-colors"
+          title={label}
+          className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-transparent text-ink hover:border-line hover:bg-paper-sunk hover:text-deep transition-colors"
         >
-          <SearchIcon />
+          <SearchIcon className="h-[18px] w-[18px]" />
           <span className="sr-only">{label}</span>
         </button>
       )}
@@ -113,19 +136,36 @@ export function HeaderSearch({ locale }: { locale: Locale }) {
 }
 
 /** Inline, as the cart and account icons are. */
-function SearchIcon() {
+function SearchIcon({ className = "h-5 w-5" }: { className?: string }) {
   return (
     <svg
       viewBox="0 0 24 24"
-      className="h-5 w-5"
+      className={className}
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.5"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="10.5" cy="10.5" r="6" />
+      <path d="m15.2 15.2 4.8 4.8" />
+    </svg>
+  );
+}
+
+function CloseIcon() {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      className="h-3.5 w-3.5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
       strokeLinecap="round"
       aria-hidden="true"
     >
-      <circle cx="11" cy="11" r="6.5" />
-      <path d="m16 16 4.5 4.5" />
+      <path d="M4 4l8 8M12 4l-8 8" />
     </svg>
   );
 }

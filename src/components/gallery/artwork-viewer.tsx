@@ -44,7 +44,12 @@ export function ArtworkViewer({
   const [index, setIndex] = useState(0);
 
   if (images.length === 0) {
-    return <div className="aspect-[4/5] bg-paper-deep" aria-hidden="true" />;
+    return (
+      <div
+        className="mx-auto w-full max-w-[30rem] max-h-[34rem] aspect-[4/5] bg-paper-deep"
+        aria-hidden="true"
+      />
+    );
   }
 
   const active = images[index] ?? images[0];
@@ -90,7 +95,7 @@ export function ArtworkViewer({
 
       <div
         data-artwork-figure
-        className="relative flex-1 bg-paper-deep"
+        className="relative mx-auto w-full max-w-[34rem] max-h-[36rem] flex-1 bg-paper-deep"
         style={{
           aspectRatio:
             active.width && active.height

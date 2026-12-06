@@ -18,14 +18,34 @@ import {
 } from "@/components/pricing/currency-switcher-slot";
 import { HeaderSearch } from "./header-search";
 
-/** Routes shown in the main navigation. Hrefs are the INTERNAL pathnames from
- *  routing.ts; the Link component resolves each to the localised path. */
+/** Fallback gallery preview tiles when the catalogue has no uploaded photos yet. */
+const FALLBACK_PREVIEWS: NonNullable<MegaLink["preview"]> = [
+  { url: "/previews/himalaya-dawn.webp", blurDataUrl: null, focalX: 0.5, focalY: 0.5 },
+  { url: "/previews/phewa-lake.webp", blurDataUrl: null, focalX: 0.5, focalY: 0.5 },
+  { url: "/previews/patan-heritage.webp", blurDataUrl: null, focalX: 0.5, focalY: 0.5 },
+  { url: "/previews/boudhanath-dusk.webp", blurDataUrl: null, focalX: 0.5, focalY: 0.5 },
+  { url: "/previews/village-hills.webp", blurDataUrl: null, focalX: 0.5, focalY: 0.5 },
+  { url: "/previews/sketchbook-study.webp", blurDataUrl: null, focalX: 0.5, focalY: 0.5 },
+];
+
+function previewPair(
+  pool: NonNullable<MegaLink["preview"]>,
+  index: number,
+): NonNullable<MegaLink["preview"]> {
+  if (pool.length === 0) return [];
+  const first = pool[index % pool.length];
+  const second = pool[(index + 1) % pool.length];
+  return first.url === second.url ? [first] : [first, second];
+}
+
+/** Top-level header navigation items. `columns` below gives Best Seller,
+ *  Collections, Gallery, and Artist hover subcategory panels. */
 const NAV = [
-  { href: "/artworks", key: "artworks" },
-  { href: "/themes", key: "themes" },
-  { href: "/artist", key: "artist" },
-  { href: "/blog", key: "journal" },
-  { href: "/about", key: "about" },
+  { href: "/artworks", key: "bestSeller", menu: "bestSeller" },
+  { href: "/themes", key: "collections", menu: "collections" },
+  { href: "/artworks", key: "artworks", menu: "gallery" },
+  { href: "/artist", key: "artistMenu", menu: "artist" },
+  { href: "/contact", key: "contactUs", menu: null },
 ] as const;
 
 /**
@@ -58,13 +78,20 @@ export async function SiteHeader() {
     listPlaces(),
   ]);
 
+  const dbCovers = themes
+    .map((theme) => theme.cover)
+    .filter((cover): cover is NonNullable<typeof cover> => Boolean(cover));
+  const previewPool = dbCovers.length > 0 ? dbCovers : FALLBACK_PREVIEWS;
+
   const themeLinks: MegaLink[] = themes.map((theme, i) => {
     const name = localise(theme, "name", locale);
-    // Its own cover plus the next one along, so the preview fills both
-    // tiles without a second query per theme.
-    const covers = [theme.cover, themes[(i + 1) % themes.length]?.cover].filter(
-      (cover): cover is NonNullable<typeof cover> => Boolean(cover),
-    );
+    // Its own cover plus the next one along, falling back to studio preview
+    // tiles when no photographs have been uploaded yet.
+    const covers = [
+      theme.cover ?? previewPool[i % previewPool.length],
+      themes[(i + 1) % themes.length]?.cover ??
+        previewPool[(i + 1) % previewPool.length],
+    ].filter((cover): cover is NonNullable<typeof cover> => Boolean(cover));
 
     return {
       label: name.value,
@@ -73,23 +100,25 @@ export async function SiteHeader() {
         pathname: "/artworks",
         query: { theme: slugFor(theme, locale) },
       }),
-      preview: covers.length > 0 ? covers : undefined,
+      preview: covers.length > 0 ? covers : previewPair(previewPool, i),
     };
   });
 
-  const defaultPreview = themes
-    .map((theme) => theme.cover)
-    .filter((cover): cover is NonNullable<typeof cover> => Boolean(cover))
-    .slice(0, 2);
+  const defaultPreview = previewPair(previewPool, 0);
 
   const browse: MegaLink[] = [
-    { label: t("artworks"), href: localePath(locale, "/artworks") },
+    {
+      label: t("artworks"),
+      href: localePath(locale, "/artworks"),
+      preview: previewPair(previewPool, 0),
+    },
     {
       label: locale === "ne" ? "अहिले उपलब्ध" : "Available now",
       href: localePath(locale, {
         pathname: "/artworks",
         query: { availability: "available" },
       }),
+      preview: previewPair(previewPool, 1),
     },
     {
       label: locale === "ne" ? "बिक्री भइसकेका" : "Sold archive",
@@ -97,16 +126,26 @@ export async function SiteHeader() {
         pathname: "/artworks",
         query: { availability: "sold" },
       }),
+      preview: previewPair(previewPool, 2),
     },
-    { label: t("themes"), href: localePath(locale, "/themes") },
-    { label: t("map"), href: localePath(locale, "/places") },
+    {
+      label: t("themes"),
+      href: localePath(locale, "/themes"),
+      preview: previewPair(previewPool, 3),
+    },
+    {
+      label: t("map"),
+      href: localePath(locale, "/places"),
+      preview: previewPair(previewPool, 4),
+    },
     {
       label: locale === "ne" ? "अर्डरका कामहरू" : "Commissioned work",
       href: localePath(locale, "/commissions"),
+      preview: previewPair(previewPool, 5),
     },
   ];
 
-  const categoryLinks: MegaLink[] = categories.map((category) => {
+  const categoryLinks: MegaLink[] = categories.map((category, i) => {
     const name = localise(category, "name", locale);
     return {
       label: name.value,
@@ -115,13 +154,25 @@ export async function SiteHeader() {
         pathname: "/artworks",
         query: { category: slugFor(category, locale) },
       }),
+      preview: previewPair(previewPool, i + 2),
     };
   });
 
   // Capped: this is navigation, not the index — /places is one click away
   // in the first column.
-  const placeLinks: MegaLink[] = places.slice(0, 6).map((place) => {
+  const placeLinks: MegaLink[] = places.slice(0, 6).map((place, i) => {
     const name = localise(place, "name", locale);
+    const placePreview = place.coverImageUrl
+      ? [
+          {
+            url: place.coverImageUrl,
+            blurDataUrl: null,
+            focalX: 0.5,
+            focalY: 0.5,
+          },
+          previewPool[(i + 1) % previewPool.length],
+        ]
+      : previewPair(previewPool, i + 1);
     return {
       label: name.value,
       lang: name.lang,
@@ -129,8 +180,68 @@ export async function SiteHeader() {
         pathname: "/places/[slug]",
         params: { slug: slugFor(place, locale) },
       }),
+      preview: placePreview,
     };
   });
+
+  const bestSellerColumns: MegaColumn[] = [
+    {
+      heading: locale === "ne" ? "लोकप्रिय विकल्प" : "Curated",
+      links: [
+        {
+          label: locale === "ne" ? "अहिले उपलब्ध" : "Available now",
+          href: localePath(locale, {
+            pathname: "/artworks",
+            query: { availability: "available" },
+          }),
+          preview: previewPair(previewPool, 0),
+        },
+        {
+          label: locale === "ne" ? "नयाँ संकलन" : "New arrivals",
+          href: localePath(locale, {
+            pathname: "/artworks",
+            query: { sort: "newest" },
+          }),
+          preview: previewPair(previewPool, 1),
+        },
+        {
+          label: locale === "ne" ? "बिक्री भइसकेका" : "Sold archive",
+          href: localePath(locale, {
+            pathname: "/artworks",
+            query: { availability: "sold" },
+          }),
+          preview: previewPair(previewPool, 2),
+        },
+        {
+          label: locale === "ne" ? "अर्डरका कामहरू" : "Commissioned work",
+          href: localePath(locale, "/commissions"),
+          preview: previewPair(previewPool, 3),
+        },
+      ],
+    },
+    ...(categoryLinks.length > 0
+      ? [
+          {
+            heading: locale === "ne" ? "कलाकृति वर्ग" : "Product categories",
+            links: categoryLinks,
+          },
+        ]
+      : []),
+  ];
+
+  const collectionsColumns: MegaColumn[] = [
+    ...(themeLinks.length > 0
+      ? [{ heading: t("themes"), links: themeLinks }]
+      : []),
+    ...(categoryLinks.length + placeLinks.length > 0
+      ? [
+          {
+            heading: locale === "ne" ? "वर्ग र स्थान" : "Categories & places",
+            links: [...categoryLinks, ...placeLinks],
+          },
+        ]
+      : []),
+  ];
 
   const galleryColumns: MegaColumn[] = [
     { heading: locale === "ne" ? "हेर्नुहोस्" : "Browse", links: browse },
@@ -147,13 +258,79 @@ export async function SiteHeader() {
       : []),
   ];
 
+  const artistColumns: MegaColumn[] = [
+    {
+      heading: t("artistMenu"),
+      links: [
+        {
+          label: t("artist"),
+          href: localePath(locale, "/artist"),
+          preview: previewPair(previewPool, 4),
+        },
+        {
+          label: t("commissions"),
+          href: localePath(locale, "/commissions"),
+          preview: previewPair(previewPool, 2),
+        },
+        {
+          label: t("about"),
+          href: localePath(locale, "/about"),
+          preview: previewPair(previewPool, 3),
+        },
+        {
+          label: t("journal"),
+          href: localePath(locale, "/blog"),
+          preview: previewPair(previewPool, 5),
+        },
+        {
+          label: t("press"),
+          href: localePath(locale, "/press"),
+          preview: previewPair(previewPool, 0),
+        },
+      ],
+    },
+  ];
+
+  const menuByKey: Record<
+    "bestSeller" | "collections" | "gallery" | "artist",
+    {
+      href: string;
+      columns: MegaColumn[];
+      defaultPreview: MegaLink["preview"];
+    }
+  > = {
+    bestSeller: {
+      href: localePath(locale, {
+        pathname: "/artworks",
+        query: { availability: "available" },
+      }),
+      columns: bestSellerColumns,
+      defaultPreview: previewPair(previewPool, 0),
+    },
+    collections: {
+      href: localePath(locale, "/themes"),
+      columns: collectionsColumns,
+      defaultPreview: previewPair(previewPool, 1),
+    },
+    gallery: {
+      href: localePath(locale, "/artworks"),
+      columns: galleryColumns,
+      defaultPreview,
+    },
+    artist: {
+      href: localePath(locale, "/artist"),
+      columns: artistColumns,
+      defaultPreview: previewPair(previewPool, 4),
+    },
+  };
+
   const wordmark = (
     <Link href="/" className="group flex items-center gap-3 shrink-0">
       {/* Decorative here: the gallery's name is the text beside it, and a
           screen reader announcing both would say it twice. */}
       <BrandMark size={44} priority />
       <span className="block">
-        <span className="block text-xl text-ink">{site("name")}</span>
+        <span className="block font-display text-xl font-bold text-ink">{site("name")}</span>
       {/* The gallery name is a proper noun and stays in Latin script in
           every locale. It is marked lang="en" so the :lang(ne) rules do
           not apply Devanagari typography and looser leading to Latin
@@ -161,7 +338,7 @@ export async function SiteHeader() {
           pronunciation. */}
       <span
         lang="en"
-        className="block text-xs tracking-wider uppercase text-ink-faint font-body"
+        className="block text-xs font-bold tracking-wider uppercase text-ink-muted font-body"
       >
         {site("tagline")}
         </span>
@@ -174,24 +351,16 @@ export async function SiteHeader() {
       menu={
         <nav aria-label="Main, mobile" className="container-page py-4">
           <ul className="flex flex-col">
-            {NAV.map(({ href, key }) => (
-              <li key={href}>
-                <Link
-                  href={href}
-                  className="block py-3 text-base text-ink border-b border-line"
+            {NAV.map(({ href, key, menu }) => (
+              <li key={key}>
+                <a
+                  href={menu ? menuByKey[menu].href : localePath(locale, href)}
+                  className="block py-3 text-base font-bold text-ink border-b border-line"
                 >
                   {t(key)}
-                </Link>
+                </a>
               </li>
             ))}
-            <li>
-              <Link
-                href="/contact"
-                className="block py-3 text-base text-ink border-b border-line"
-              >
-                {t("contact")}
-              </Link>
-            </li>
 
             {/*
               The gallery panel's links, flat. A hover menu has nothing to
@@ -201,7 +370,7 @@ export async function SiteHeader() {
             */}
             {galleryColumns.map((column) => (
               <li key={column.heading} className="pt-5">
-                <h2 className="text-xs uppercase tracking-wider text-ink-faint mb-1">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-ink mb-1">
                   {column.heading}
                 </h2>
                 <ul>
@@ -210,7 +379,7 @@ export async function SiteHeader() {
                       <a
                         href={link.href}
                         lang={link.lang}
-                        className="block py-2 text-sm text-ink-muted border-b border-line"
+                        className="block py-2 text-sm font-bold text-ink-muted hover:text-ink border-b border-line"
                       >
                         {link.label}
                       </a>
@@ -227,7 +396,7 @@ export async function SiteHeader() {
             </Suspense>
             <Link
               href="/artworks"
-              className="bg-ink text-paper px-5 py-2.5 text-sm"
+              className="bg-ink text-paper px-5 py-2.5 text-sm font-bold"
             >
               {t("artworks")}
             </Link>
@@ -235,41 +404,39 @@ export async function SiteHeader() {
         </nav>
       }
     >
-      <div className="container-page py-4 flex items-center justify-between gap-6">
+      <div className="mx-auto w-full max-w-[100rem] px-6 lg:px-12 py-4 flex items-center justify-between gap-8">
         {wordmark}
 
         <nav aria-label="Main" className="hidden md:block">
-          <ul className="flex items-center gap-7">
-            {NAV.map(({ href, key }) =>
-              // Only the gallery item opens a panel. A menu under every
-              // word would make the header a wall that moves when you
-              // cross it.
-              href === "/artworks" && galleryColumns.length > 1 ? (
-                <li key={href}>
+          <ul className="flex items-center gap-7 lg:gap-10">
+            {NAV.map(({ href, key, menu }) => {
+              const mega = menu ? menuByKey[menu] : null;
+              return mega && mega.columns.length > 0 ? (
+                <li key={key}>
                   <MegaMenu
                     label={t(key)}
-                    href={localePath(locale, "/artworks")}
-                    columns={galleryColumns}
-                    defaultPreview={defaultPreview}
+                    href={mega.href}
+                    columns={mega.columns}
+                    defaultPreview={mega.defaultPreview}
                   />
                 </li>
               ) : (
-                <li key={href}>
+                <li key={key}>
                   <Link
                     href={href}
-                    className="text-sm text-ink-muted hover:text-ink transition-colors"
+                    className="whitespace-nowrap text-sm font-bold text-ink hover:text-deep transition-colors"
                   >
                     {t(key)}
                   </Link>
                 </li>
-              ),
-            )}
+              );
+            })}
           </ul>
         </nav>
 
         {/* Hidden on mobile: the hamburger in HeaderShell occupies this
             corner there, and two controls in one place is one too many. */}
-        <div className="hidden md:flex items-center gap-5">
+        <div className="hidden md:flex items-center gap-5 lg:gap-6 shrink-0">
           <HeaderSearch locale={locale} />
 
           {/*
@@ -307,7 +474,7 @@ export async function SiteHeader() {
           {/* The one emphasised action in the header. */}
           <Link
             href="/contact"
-            className="bg-ink text-paper px-4 py-2 text-sm hover:bg-deep transition-colors"
+            className="bg-ink text-paper px-4 py-2 text-sm font-bold hover:bg-deep transition-colors"
           >
             {t("enquire")}
           </Link>

@@ -28,7 +28,7 @@ export default async function ContactPage({
     <SplitPanel locale={locale as Locale} measure="max-w-md">
       {/* 36px, with the display face's wide capitals; the lead beneath it
           at 18px, which is where a sans stops being small print. */}
-      <h1 className="font-display text-3xl tracking-[0.05em] text-ink mb-3">
+      <h1 className="text-4xl text-ink mb-3">
         {t("title")}
       </h1>
       <p className="text-lg text-ink-muted mb-8">{t("lead")}</p>

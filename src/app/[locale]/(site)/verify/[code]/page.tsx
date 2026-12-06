@@ -57,7 +57,7 @@ export default async function VerifyCertificatePage({ params }: Props) {
   if (!certificate) {
     return (
       <div className="container-reading py-16">
-        <h1 className="text-3xl text-ink mb-3">{t("notFoundTitle")}</h1>
+        <h1 className="text-4xl text-ink mb-3">{t("notFoundTitle")}</h1>
         <p className="text-ink-muted mb-8">{t("notFoundLead")}</p>
         <Link href="/verify" className="text-sm text-ink underline underline-offset-4">
           {t("title")}
@@ -82,7 +82,7 @@ export default async function VerifyCertificatePage({ params }: Props) {
           withdrawn ? "border-danger bg-paper" : "border-available bg-paper"
         }`}
       >
-        <h1 className={`text-2xl mb-2 ${withdrawn ? "text-danger" : "text-ink"}`}>
+        <h1 className={`text-3xl mb-2 ${withdrawn ? "text-danger" : "text-ink"}`}>
           {withdrawn ? t("revokedTitle") : t("validTitle")}
         </h1>
         <p className="text-sm text-ink-muted">

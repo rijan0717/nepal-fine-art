@@ -21,7 +21,7 @@ export async function HomeReviews({ locale }: { locale: Locale }) {
 
   return (
     <section className="container-page py-16 border-t border-line">
-      <h2 className="text-2xl text-ink mb-8">
+      <h2 className="text-3xl text-ink mb-8">
         {ne ? "ग्राहकहरूले भनेका कुरा" : "What collectors say"}
       </h2>
 

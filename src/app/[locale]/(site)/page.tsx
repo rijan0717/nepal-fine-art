@@ -41,7 +41,6 @@ export default async function HomePage({
 
   const l = locale as Locale;
 
-  const t = await getTranslations("site");
   const nav = await getTranslations("nav");
   const common = await getTranslations("common");
   const contact = await getTranslations("contact");
@@ -128,16 +127,11 @@ export default async function HomePage({
   return (
     <>
       {/*
-        The hero is the sliding wall of work when there are photographs to
-        show, and the typographic version when there are not.
-
-        Not a decorative fallback: a catalogue part-way through photography
-        would otherwise render an empty black band as the first thing on
-        the page. The text hero is a complete opening in its own right, so
-        the site never looks broken while the images are being made.
+        The hero banner always renders with the emblem watermark, headline,
+        subhead and gallery CTA; the drifting carousel below it appears once
+        photographed works are available.
       */}
-      {heroWorks.length > 0 ? (
-        <HeroShowcase
+      <HeroShowcase
         artworks={heroWorks}
         mark={
           <BrandMark
@@ -157,24 +151,6 @@ export default async function HomePage({
           />
         }
       />
-      ) : (
-      <section className="container-page pt-20 pb-16">
-        <p className="text-xs uppercase tracking-[0.2em] text-ink-faint mb-5">
-          {/* Brand name — Latin in every locale. */}
-          <span lang="en">{t("tagline")}</span>
-        </p>
-        <h1 className="text-5xl md:text-6xl max-w-4xl text-ink">{t("name")}</h1>
-        <p className="mt-6 max-w-2xl text-lg text-ink-muted">
-          {t("description")}
-        </p>
-        <Link
-          href="/artworks"
-          className="mt-10 inline-block bg-ink text-paper px-7 py-3.5 text-sm hover:bg-deep transition-colors"
-        >
-          {nav("artworks")}
-        </Link>
-      </section>
-      )}
 
       {featured.length > 0 && (
         <section className="container-page section rise">
@@ -273,7 +249,7 @@ export default async function HomePage({
               </ContactDetail>
               <ContactDetail label={contact("phoneLabel")}>
                 <a
-                  href={`tel:${contact("phoneValue").replace(/[^+d]/g, "")}`}
+                  href={`tel:${contact("phoneValue").replace(/[^+\d]/g, "")}`}
                   className="text-ink underline underline-offset-4 decoration-line hover:decoration-ink"
                 >
                   {contact("phoneValue")}

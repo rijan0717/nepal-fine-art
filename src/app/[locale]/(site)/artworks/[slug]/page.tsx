@@ -152,7 +152,7 @@ export default async function ArtworkPage({ params }: Props) {
           </Link>
         </nav>
 
-        <div className="grid gap-12 lg:grid-cols-[1.4fr_1fr]">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-start">
           {/* Images. One large view with a rail of thumbnails: stacking
               every photograph vertically pushed the price and the buy
               button a screen and a half down on any piece with four. */}
@@ -178,7 +178,7 @@ export default async function ArtworkPage({ params }: Props) {
           />
 
           {/* Details */}
-          <div className="lg:sticky lg:top-8 lg:self-start">
+          <div className="lg:sticky lg:top-24 lg:self-start">
             {artwork.themes[0] && (
               <p className="text-xs uppercase tracking-wider text-ink-faint mb-3">
                 {localise(artwork.themes[0], "name", l).value}

@@ -3,7 +3,6 @@ import { hasLocale } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
 import { routing, type Locale } from "@/i18n/routing";
 import { SplitPanel } from "@/components/layout/split-panel";
-import { BrandMark } from "@/components/layout/brand-mark";
 
 /**
  * Sign in and sign up: the form on the left, the work on the right.
@@ -35,7 +34,6 @@ export default async function AuthLayout({
 
   return (
     <SplitPanel locale={raw as Locale}>
-      <BrandMark size={56} className="mb-8" />
       {children}
     </SplitPanel>
   );

@@ -17,10 +17,12 @@ import { useEffect, useRef, useState } from "react";
  */
 export function AccountDisclosure({
   label,
+  subtitle,
   signedIn,
   children,
 }: {
   label: string;
+  subtitle?: string;
   signedIn: boolean;
   children: React.ReactNode;
 }) {
@@ -103,13 +105,22 @@ export function AccountDisclosure({
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-2 w-52 border border-line bg-paper shadow-[0_12px_32px_rgba(28,25,23,0.1)] py-1 z-50">
+        <div
+          className={`absolute right-0 top-full mt-2 ${
+            signedIn ? "w-72" : "w-52"
+          } border border-line bg-paper shadow-[0_12px_32px_rgba(28,25,23,0.1)] py-1 z-50`}
+        >
           {/* The name the button no longer shows. Worth a line here,
               where there is room for it and where it confirms whose
               account the menu is about to act on. */}
-          <p className="px-4 py-2 text-xs uppercase tracking-wider text-ink-faint border-b border-line">
-            {label}
-          </p>
+          <div className="px-4 py-2.5 border-b border-line">
+            <p className="text-xs font-bold uppercase tracking-wider text-ink">
+              {label}
+            </p>
+            {subtitle && (
+              <p className="mt-0.5 text-xs text-ink-muted truncate">{subtitle}</p>
+            )}
+          </div>
           {children}
         </div>
       )}

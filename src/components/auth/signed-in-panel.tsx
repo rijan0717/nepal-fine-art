@@ -25,7 +25,7 @@ export async function SignedInPanel({ user }: { user: SessionUser }) {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl text-ink mb-2">{t("alreadyTitle")}</h1>
+        <h1 className="text-4xl text-ink mb-2">{t("alreadyTitle")}</h1>
         <p className="text-sm text-ink-muted">
           {t("alreadyLead", { name: user.name, email: user.email })}
         </p>

@@ -23,7 +23,7 @@ export default async function AccountAddressesPage({
 
   return (
     <>
-      <h2 className="text-2xl text-ink mb-2">{t("addressesTitle")}</h2>
+      <h2 className="text-3xl text-ink mb-2">{t("addressesTitle")}</h2>
       <p className="text-sm text-ink-muted mb-8">{t("addressesLead")}</p>
 
       <AddressBook addresses={addresses} />

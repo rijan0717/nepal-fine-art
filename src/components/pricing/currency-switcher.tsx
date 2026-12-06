@@ -99,7 +99,7 @@ export function CurrencySwitcher({
         aria-expanded={open}
         // Dimmed, not disabled, while the page re-renders: disabling it
         // moves focus out of the control someone is still using.
-        className={`flex items-center gap-1.5 border border-line px-2.5 py-1.5 text-xs tracking-wider text-ink-muted transition-colors hover:border-ink hover:text-ink ${
+        className={`flex items-center gap-1.5 border border-line px-2.5 py-1.5 text-xs font-bold tracking-wider text-ink transition-colors hover:border-ink ${
           pending ? "opacity-60" : ""
         }`}
       >

@@ -26,7 +26,7 @@ export function AccountNav({ items }: { items: Item[] }) {
               <Link
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`block py-3 text-sm border-b-2 -mb-px transition-colors ${
+                className={`block py-3 text-sm font-bold border-b-2 -mb-px transition-colors ${
                   active
                     ? "border-ink text-ink"
                     : "border-transparent text-ink-muted hover:text-ink"

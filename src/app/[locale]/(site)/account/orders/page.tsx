@@ -56,7 +56,7 @@ export default async function AccountOrdersPage({
 
   return (
     <>
-      <h2 className="text-2xl text-ink mb-6">{t("ordersTitle")}</h2>
+      <h2 className="text-3xl text-ink mb-6">{t("ordersTitle")}</h2>
 
       <ul className="border-t border-line">
         {orders.map((order) => {

@@ -7,6 +7,10 @@
   "nav": {
     "home": "Home",
     "artworks": "Gallery",
+    "bestSeller": "Best Seller",
+    "collections": "Collections",
+    "artistMenu": "Artist",
+    "contactUs": "Contact Us",
     "themes": "Themes",
     "map": "Nepal Map",
     "artist": "The Artist",

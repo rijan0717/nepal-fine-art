@@ -275,7 +275,7 @@ export type HeroArtwork = {
     blurDataUrl: string | null;
     focalX: number;
     focalY: number;
-  };
+  } | null;
 };
 
 export async function listHeroArtworks(take = 6): Promise<HeroArtwork[]> {
@@ -284,38 +284,55 @@ export async function listHeroArtworks(take = 6): Promise<HeroArtwork[]> {
   cacheLife("hours");
 
   await connectDb();
-  const docs: any[] = await Artwork.find({
+  const selectFields =
+    "slugEn slugNe titleEn titleNe storyEn storyNe mediumEn mediumNe year status images";
+
+  // Prefer photographed pieces; if none have images yet (e.g. a freshly
+  // seeded catalogue), fall back to published pieces so the sliding hero
+  // showcase still renders with studio frames.
+  let docs: any[] = await Artwork.find({
     ...PUBLIC_WHERE,
     "images.0": { $exists: true },
   })
-    .select(
-      "slugEn slugNe titleEn titleNe storyEn storyNe mediumEn mediumNe year status images",
-    )
+    .select(selectFields)
     .sort({ publishedAt: -1 })
     .limit(take)
     .lean();
 
-  return docs.map((doc) => ({
-    id: String(doc._id),
-    slugEn: doc.slugEn,
-    slugNe: doc.slugNe,
-    titleEn: doc.titleEn,
-    titleNe: doc.titleNe ?? null,
-    storyEn: doc.storyEn ?? null,
-    storyNe: doc.storyNe ?? null,
-    mediumEn: doc.mediumEn ?? null,
-    mediumNe: doc.mediumNe ?? null,
-    year: doc.year ?? null,
-    status: doc.status,
-    image: {
-      url: doc.images[0].url,
-      altEn: doc.images[0].altEn ?? null,
-      altNe: doc.images[0].altNe ?? null,
-      blurDataUrl: doc.images[0].blurDataUrl ?? null,
-      focalX: doc.images[0].focalX ?? 0.5,
-      focalY: doc.images[0].focalY ?? 0.5,
-    },
-  }));
+  if (docs.length === 0) {
+    docs = await Artwork.find(PUBLIC_WHERE)
+      .select(selectFields)
+      .sort({ publishedAt: -1 })
+      .limit(take)
+      .lean();
+  }
+
+  return docs.map((doc) => {
+    const first = doc.images?.[0];
+    return {
+      id: String(doc._id),
+      slugEn: doc.slugEn,
+      slugNe: doc.slugNe,
+      titleEn: doc.titleEn,
+      titleNe: doc.titleNe ?? null,
+      storyEn: doc.storyEn ?? null,
+      storyNe: doc.storyNe ?? null,
+      mediumEn: doc.mediumEn ?? null,
+      mediumNe: doc.mediumNe ?? null,
+      year: doc.year ?? null,
+      status: doc.status,
+      image: first
+        ? {
+            url: first.url,
+            altEn: first.altEn ?? null,
+            altNe: first.altNe ?? null,
+            blurDataUrl: first.blurDataUrl ?? null,
+            focalX: first.focalX ?? 0.5,
+            focalY: first.focalY ?? 0.5,
+          }
+        : null,
+    };
+  });
 }
 
 /** Resolves a slug from EITHER locale, so an English link shared with a

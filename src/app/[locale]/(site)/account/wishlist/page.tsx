@@ -47,7 +47,7 @@ export default async function AccountWishlistPage({
 
   return (
     <>
-      <h2 className="text-2xl text-ink mb-6">{t("wishlistTitle")}</h2>
+      <h2 className="text-3xl text-ink mb-6">{t("wishlistTitle")}</h2>
 
       <div className="grid gap-x-6 gap-y-12 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {items.map((artwork, i) => (

@@ -64,8 +64,8 @@ export function SiteLanguageSwitcher() {
                 }
                 className={
                   isCurrent
-                    ? "text-sm text-ink border-b border-accent pb-0.5"
-                    : "text-sm text-ink-faint hover:text-ink transition-colors pb-0.5 border-b border-transparent"
+                    ? "text-sm font-bold text-ink border-b border-accent pb-0.5"
+                    : "text-sm font-bold text-ink-muted hover:text-ink transition-colors pb-0.5 border-b border-transparent"
                 }
               >
                 {/*

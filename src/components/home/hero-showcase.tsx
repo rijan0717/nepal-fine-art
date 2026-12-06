@@ -204,7 +204,68 @@ export function HeroShowcase({
     return () => cancelAnimationFrame(frame);
   }, [paused, userPaused, reducedMotion, slots, loopWidth, real]);
 
-  if (real === 0) return null;
+  const heroHeader = (
+    <div
+      className={`container-page relative text-center ${
+        real === 0 ? "py-20 lg:py-28" : "pt-16 lg:pt-20"
+      }`}
+    >
+      {/*
+        The emblem, behind the words.
+
+        Decorative in the strictest sense — the gallery's name is in the
+        header, the wordmark is inside the mark itself, and the headline
+        says what this is — so it is hidden from assistive technology and
+        nothing is announced twice.
+
+        `pointer-events-none` matters: at this size it covers the
+        headline and the call to action, and a watermark that swallows
+        clicks on the one button in the hero is a bug nobody attributes
+        to the watermark.
+
+        The opacity is the most it can be while the headline keeps a
+        comfortable contrast ratio against paper. Ink on paper is about
+        15:1 here, so a mark at this strength costs perhaps a point of
+        it under the darkest part of the temple — still far above the
+        4.5:1 that large text needs, and the headline is large.
+      */}
+      {mark && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center opacity-[0.16]"
+        >
+          {mark}
+        </div>
+      )}
+
+      <div className="relative z-10">
+        <h1 className="text-4xl md:text-5xl lg:text-6xl leading-tight text-ink max-w-3xl mx-auto">
+          {t("headline")}
+        </h1>
+        <p className="mt-5 text-sm md:text-base text-ink-muted max-w-xl mx-auto">
+          {t("subhead")}
+        </p>
+
+        <Link
+          href="/artworks"
+          className="mt-8 inline-block bg-ink text-paper px-7 py-3 text-sm font-bold hover:bg-deep transition-colors"
+        >
+          {t("explore")}
+        </Link>
+      </div>
+    </div>
+  );
+
+  if (real === 0) {
+    return (
+      <section
+        aria-label={t("headline")}
+        className="relative overflow-hidden bg-paper text-ink"
+      >
+        {heroHeader}
+      </section>
+    );
+  }
 
   const current = artworks[centred];
   const title = (ne && current.titleNe) || current.titleEn;
@@ -219,49 +280,7 @@ export function HeroShowcase({
       onFocusCapture={() => setPaused(true)}
       onBlurCapture={() => setPaused(false)}
     >
-      <div className="container-page relative pt-16 lg:pt-20 text-center">
-        {/*
-          The emblem, behind the words.
-
-          Decorative in the strictest sense — the gallery's name is in the
-          header, the wordmark is inside the mark itself, and the headline
-          says what this is — so it is hidden from assistive technology and
-          nothing is announced twice.
-
-          `pointer-events-none` matters: at this size it covers the
-          headline and the call to action, and a watermark that swallows
-          clicks on the one button in the hero is a bug nobody attributes
-          to the watermark.
-
-          The opacity is the most it can be while the headline keeps a
-          comfortable contrast ratio against paper. Ink on paper is about
-          15:1 here, so a mark at this strength costs perhaps a point of
-          it under the darkest part of the temple — still far above the
-          4.5:1 that large text needs, and the headline is large.
-        */}
-        {mark && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-[0.16]"
-          >
-            {mark}
-          </div>
-        )}
-
-        <h1 className="text-4xl md:text-5xl lg:text-6xl leading-tight text-ink max-w-3xl mx-auto">
-          {t("headline")}
-        </h1>
-        <p className="mt-5 text-sm md:text-base text-ink-muted max-w-xl mx-auto">
-          {t("subhead")}
-        </p>
-
-        <Link
-          href="/artworks"
-          className="mt-8 inline-block bg-ink text-paper px-7 py-3 text-sm hover:bg-deep transition-colors"
-        >
-          {t("explore")}
-        </Link>
-      </div>
+      {heroHeader}
 
       {/* Taller than the cards, so the ones curling toward the viewer have
           room to grow without being clipped at the top. */}
@@ -284,7 +303,10 @@ export function HeroShowcase({
 
         {Array.from({ length: slots }, (_, i) => {
           const artwork = artworks[i % real];
-          const alt = ((ne && artwork.image.altNe) || artwork.image.altEn) ?? "";
+          const cardTitle = (ne && artwork.titleNe) || artwork.titleEn;
+          const cardMedium = (ne && artwork.mediumNe) || artwork.mediumEn;
+          const alt =
+            ((ne && artwork.image?.altNe) || artwork.image?.altEn) ?? "";
 
           return (
             <div
@@ -306,21 +328,39 @@ export function HeroShowcase({
                 transformStyle: "preserve-3d",
               }}
             >
-              <div className="relative w-full h-full bg-paper-sunk ring-1 ring-ink/5 shadow-[0_18px_40px_rgba(28,25,23,0.18)]">
-                <Image
-                  src={artwork.image.url}
-                  alt={i < real ? alt : ""}
-                  fill
-                  sizes="250px"
-                  placeholder={artwork.image.blurDataUrl ? "blur" : "empty"}
-                  blurDataURL={artwork.image.blurDataUrl ?? undefined}
-                  priority={i === 0}
-                  draggable={false}
-                  style={{
-                    objectPosition: `${(artwork.image.focalX * 100).toFixed(1)}% ${(artwork.image.focalY * 100).toFixed(1)}%`,
-                  }}
-                  className="object-cover select-none"
-                />
+              <div className="relative w-full h-full bg-paper-sunk ring-1 ring-ink/10 shadow-[0_18px_40px_rgba(28,25,23,0.18)]">
+                {artwork.image ? (
+                  <Image
+                    src={artwork.image.url}
+                    alt={i < real ? alt : ""}
+                    fill
+                    sizes="250px"
+                    placeholder={artwork.image.blurDataUrl ? "blur" : "empty"}
+                    blurDataURL={artwork.image.blurDataUrl ?? undefined}
+                    priority={i === 0}
+                    draggable={false}
+                    style={{
+                      objectPosition: `${(artwork.image.focalX * 100).toFixed(1)}% ${(artwork.image.focalY * 100).toFixed(1)}%`,
+                    }}
+                    className="object-cover select-none"
+                  />
+                ) : (
+                  <div className="flex h-full w-full flex-col justify-between border border-line bg-paper-sunk p-6 text-left select-none">
+                    <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-ink-faint">
+                      {ne ? "मौलिक कलाकृति" : "Original work"}
+                    </span>
+                    <div>
+                      <p className="font-display text-xl font-bold leading-snug text-ink">
+                        {cardTitle}
+                      </p>
+                      {(cardMedium || artwork.year) && (
+                        <p className="mt-2 text-xs text-ink-muted">
+                          {[cardMedium, artwork.year].filter(Boolean).join(" · ")}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           );
@@ -337,7 +377,7 @@ export function HeroShowcase({
                 pathname: "/artworks/[slug]",
                 params: { slug: ne ? current.slugNe : current.slugEn },
               }}
-              className="underline underline-offset-4 decoration-paper/30 hover:decoration-paper"
+              className="font-bold text-ink underline underline-offset-4 decoration-line hover:decoration-ink"
             >
               {title}
             </Link>
