@@ -3,10 +3,14 @@ import { cacheLife } from "next/cache";
 import {
   connectDb,
   Artwork,
+  Category,
   Certificate,
   Inquiry,
   Order,
   Payment,
+  Place,
+  Theme,
+  User,
 } from "@/lib/db";
 import { cmsDb } from "@/lib/cms/prisma";
 import { outboxHealth } from "@/lib/email/outbox";
@@ -46,7 +50,11 @@ export type DashboardData = {
     reserved: number;
     sold: number;
     draft: number;
+    categories: number;
+    places: number;
+    themes: number;
   };
+  usersTotal: number;
   orders: {
     total: number;
     last30: number;
@@ -148,6 +156,10 @@ export async function getDashboard(days: Window = 30): Promise<DashboardData> {
     revenuePrevious,
     salesByDay,
     topArtworks,
+    categoriesCount,
+    placesCount,
+    themesCount,
+    usersTotal,
   ] = await Promise.all([
     Artwork.countDocuments({ deletedAt: null }),
     Artwork.countDocuments({ deletedAt: null, status: "AVAILABLE" }),
@@ -241,6 +253,10 @@ export async function getDashboard(days: Window = 30): Promise<DashboardData> {
       { $sort: { count: -1, total: -1 } },
       { $limit: 5 },
     ]),
+    Category.countDocuments({}),
+    Place.countDocuments({}),
+    Theme.countDocuments({}),
+    User.countDocuments({ deletedAt: null }),
   ]);
 
   const confirmedNpr = revenueAll[0]?.total ?? 0;
@@ -256,7 +272,17 @@ export async function getDashboard(days: Window = 30): Promise<DashboardData> {
       withoutPhotograph,
       lowStockPrints,
     },
-    catalogue: { total, available, reserved, sold, draft },
+    catalogue: {
+      total,
+      available,
+      reserved,
+      sold,
+      draft,
+      categories: categoriesCount,
+      places: placesCount,
+      themes: themesCount,
+    },
+    usersTotal,
     orders: {
       total: orderTotal,
       last30: orderLast30,
