@@ -197,7 +197,7 @@ export function HeaderSearch({
         role="search"
         className={
           isHomepage
-            ? "flex h-12 w-full items-center gap-3 rounded-xl border border-stone-300 bg-white px-4 shadow-[0_10px_30px_rgba(28,25,23,0.06)] transition-all focus-within:border-[#C2410C] focus-within:ring-2 focus-within:ring-[#C2410C]/15"
+            ? "flex h-12 w-full items-center gap-3 rounded-xl border border-stone-300 bg-white px-4 shadow-[0_10px_30px_rgba(28,25,23,0.06)] transition-all focus-within:border-[#0a0a0a] focus-within:ring-2 focus-within:ring-[#0a0a0a]/10"
             : expanded
               ? `flex h-9 items-center gap-2 rounded-full border border-line-strong bg-paper px-3 shadow-[0_6px_18px_rgba(10,10,10,0.06)] transition-colors focus-within:border-ink ${
                   isHeader ? "w-64 lg:w-72" : "w-full"
@@ -209,7 +209,7 @@ export function HeaderSearch({
           type="submit"
           className="shrink-0 text-ink hover:text-deep transition-colors"
         >
-          <SearchIcon className={isHomepage ? "h-5 w-5 text-[#C2410C]" : "h-4 w-4"} />
+          <SearchIcon className={isHomepage ? "h-5 w-5 text-[#0a0a0a]" : "h-4 w-4"} />
           <span className="sr-only">{label}</span>
         </button>
 
@@ -266,7 +266,7 @@ export function HeaderSearch({
         {isHomepage && (
           <button
             type="submit"
-            className="hidden sm:inline-flex shrink-0 items-center rounded-lg bg-[#C2410C] px-5 py-2 text-xs font-semibold text-white hover:bg-[#9A3412] transition-colors"
+            className="hidden sm:inline-flex shrink-0 items-center rounded-lg bg-[#0a0a0a] px-5 py-2 text-xs font-semibold text-white hover:bg-[#262626] transition-colors"
           >
             {ne ? "खोज्नुहोस्" : "Search"}
           </button>
