@@ -233,6 +233,13 @@ h1, h2, h3, h4, h5, h6 {
   color: var(--color-ink);
 }
 
+/* Admin workspace uses a pure white surface rather than warm cream paper. */
+[data-admin-ui] {
+  --color-paper: #ffffff;
+  --color-paper-sunk: #f8fafc;
+  --color-paper-deep: #f1f5f9;
+}
+
 p {
   text-wrap: pretty;
 }

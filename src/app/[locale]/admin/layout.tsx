@@ -55,84 +55,80 @@ export default async function AdminLayout({
   const urgent = warnings.filter((w) => w.severity === "high");
 
   return (
-    <div lang="en" className="min-h-screen bg-paper-sunk">
-      <header className="border-b border-line bg-paper">
-        <div className="mx-auto max-w-[90rem] px-4 py-3 flex items-center justify-between gap-6">
-          <div className="flex items-baseline gap-3">
-            <Link href="/admin" className="text-sm font-medium text-ink">
-              Gallery admin
-            </Link>
-            <Link
-              href="/"
-              className="text-xs text-ink-faint hover:text-ink underline underline-offset-4"
-            >
-              View the site
-            </Link>
-          </div>
+    <div lang="en" data-admin-ui className="min-h-screen bg-white lg:flex">
+      <AdminSidebar
+        role={user.role}
+        badges={{
+          "/admin/orders": unpaidOrders + receiptsToCheck,
+          "/admin/enquiries": newEnquiries,
+          "/admin/translations": needingTranslation,
+          "/admin/suggestions": newSuggestions,
+          "/admin/reviews": pendingReviews,
+        }}
+      />
 
-          <div className="flex items-center gap-4">
-            {/*
-              One dot, not two banners. The warnings behind it are
-              permanent until somebody changes an environment variable, so
-              repeating them above the numbers every morning only taught
-              people to scroll past the top of their own dashboard.
-            */}
-            {warnings.length > 0 && (
-              <Link
-                href="/admin/settings"
-                className="flex items-center gap-1.5 text-xs text-ink-muted hover:text-ink transition-colors"
-              >
-                <span
-                  aria-hidden="true"
-                  className={`h-2 w-2 rounded-full ${
-                    urgent.length > 0 ? "bg-danger" : "bg-line-strong"
-                  }`}
-                />
-                {warnings.length} to check
-                <span className="sr-only">
-                  {" "}
-                  in system status: {warnings.map((w) => w.label).join(", ")}
-                </span>
+      <div className="flex-1 min-w-0 bg-white flex flex-col">
+        <header className="border-b border-line bg-white">
+          <div className="px-6 lg:px-10 py-3.5 flex items-center justify-between gap-6">
+            <div className="flex items-baseline gap-4">
+              <Link href="/admin" className="text-sm font-semibold text-ink">
+                Gallery admin
               </Link>
-            )}
-
-            <span className="text-xs text-ink-faint">
-              {user.name}
-              {/* The role only when it is not the obvious one. "Gallery
-                  Admin · ADMIN" said the same thing twice. */}
-              {user.role !== "ADMIN" && ` · ${user.role}`}
-            </span>
-            <form action={logoutAction}>
-              <button
-                type="submit"
+              <Link
+                href="/"
                 className="text-xs text-ink-muted hover:text-ink underline underline-offset-4"
               >
-                Sign out
-              </button>
-            </form>
+                View the site
+              </Link>
+            </div>
+
+            <div className="flex items-center gap-4">
+              {/*
+                One dot, not two banners. The warnings behind it are
+                permanent until somebody changes an environment variable, so
+                repeating them above the numbers every morning only taught
+                people to scroll past the top of their own dashboard.
+              */}
+              {warnings.length > 0 && (
+                <Link
+                  href="/admin/settings"
+                  className="flex items-center gap-1.5 text-xs text-ink-muted hover:text-ink transition-colors"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`h-2 w-2 rounded-full ${
+                      urgent.length > 0 ? "bg-danger" : "bg-line-strong"
+                    }`}
+                  />
+                  {warnings.length} to check
+                  <span className="sr-only">
+                    {" "}
+                    in system status: {warnings.map((w) => w.label).join(", ")}
+                  </span>
+                </Link>
+              )}
+
+              <span className="text-xs text-ink-muted">
+                {user.name}
+                {/* The role only when it is not the obvious one. "Gallery
+                    Admin · ADMIN" said the same thing twice. */}
+                {user.role !== "ADMIN" && ` · ${user.role}`}
+              </span>
+              <form action={logoutAction}>
+                <button
+                  type="submit"
+                  className="text-xs text-ink-muted hover:text-ink underline underline-offset-4"
+                >
+                  Sign out
+                </button>
+              </form>
+            </div>
           </div>
-        </div>
-      </header>
+        </header>
 
-      {/*
-        Sidebar beside the content on a wide screen, stacked above it on a
-        narrow one. No hamburger: this is a handful of links used by a few
-        people, and hiding them behind a toggle would cost a tap every
-        time to save space nobody needed.
-      */}
-      <div className="mx-auto max-w-[90rem] px-4 py-8 grid gap-8 lg:grid-cols-[13rem_minmax(0,1fr)]">
-        <AdminSidebar
-          role={user.role}
-          badges={{
-            "/admin/orders": unpaidOrders + receiptsToCheck,
-            "/admin/enquiries": newEnquiries,
-            "/admin/translations": needingTranslation,
-            "/admin/suggestions": newSuggestions,
-            "/admin/reviews": pendingReviews,
-          }}
-        />
-
-        <main className="min-w-0">{children}</main>
+        <main className="flex-1 min-w-0 bg-white px-6 lg:px-10 py-8">
+          <div className="mx-auto max-w-[85rem]">{children}</div>
+        </main>
       </div>
     </div>
   );
