@@ -8,6 +8,7 @@ import { listPlaces } from "@/lib/places/queries";
 import { localise, slugFor } from "@/lib/content/localise";
 import { SiteLanguageSwitcher } from "./language-switcher";
 import { CartIndicator } from "@/components/cart/add-to-cart-button";
+import { WishlistIndicator } from "@/components/wishlist/wishlist-indicator";
 import { AccountMenu, AccountMenuFallback } from "./account-menu";
 import { HeaderShell } from "./header-shell";
 import { MegaMenu, type MegaColumn, type MegaLink } from "./mega-menu";
@@ -400,16 +401,24 @@ export async function SiteHeader() {
             ))}
           </ul>
 
-          <div className="flex items-center justify-between gap-4 pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-4 pt-4">
             <Suspense fallback={<span className="h-5 w-24" aria-hidden="true" />}>
               <SiteLanguageSwitcher />
             </Suspense>
-            <Link
-              href="/artworks"
-              className="rounded-lg bg-[#0a0a0a] text-white px-5 py-2.5 text-sm font-bold hover:bg-[#262626] transition-colors"
-            >
-              {t("artworks")}
-            </Link>
+            <div className="flex items-center gap-3">
+              <Link
+                href="/wishlist"
+                className="rounded-lg border border-stone-300 px-4 py-2.5 text-sm font-bold text-ink hover:border-ink transition-colors"
+              >
+                {locale === "ne" ? "इच्छासूची" : "Wishlist"}
+              </Link>
+              <Link
+                href="/artworks"
+                className="rounded-lg bg-[#0a0a0a] text-white px-5 py-2.5 text-sm font-bold hover:bg-[#262626] transition-colors"
+              >
+                {t("artworks")}
+              </Link>
+            </div>
           </div>
         </nav>
       }
@@ -459,6 +468,8 @@ export async function SiteHeader() {
           <Suspense fallback={<CurrencySwitcherFallback />}>
             <CurrencySwitcherSlot locale={locale} />
           </Suspense>
+
+          <WishlistIndicator />
 
           <CartIndicator />
 

@@ -1,66 +1,96 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { useTranslations } from "next-intl";
+import { useRef, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { toggleWishlistAction } from "@/lib/account/actions";
+import {
+  announceWishlistAdd,
+  setWishlistItem,
+  useWishlist,
+  type WishlistItem,
+} from "@/lib/wishlist/store";
+import { HeartIcon } from "@/components/wishlist/wishlist-heart-button";
 
 /**
- * Save a work, or take it off the list.
+ * Product-page Wishlist button with heart icon.
  *
- * Optimistic in the simplest sense: the label flips immediately and the
- * action runs behind it. If the action fails the state is put back — a
- * button that silently claims to have saved something is worse than one that
- * flickers.
- *
- * Signed out, this is a link to the sign-in page rather than a button that
- * fails. The wishlist is stored against the account, so there is nothing
- * honest to do with a click from a visitor who has not got one; the cart
- * works without an account precisely because it is kept in the browser.
+ * Works immediately for both guests (localStorage) and signed-in accounts
+ * (synced with MongoDB via `/api/wishlist`). Clicking fills the heart black,
+ * triggers the bounce + fly animation to the header wishlist icon, and reveals
+ * a direct link to the wishlist page.
  */
 export function WishlistButton({
   artworkId,
+  item,
   initiallySaved,
   signedIn,
 }: {
   artworkId: string;
+  item: WishlistItem;
   initiallySaved: boolean;
   signedIn: boolean;
 }) {
   const t = useTranslations("account");
-  const [saved, setSaved] = useState(initiallySaved);
-  const [pending, startTransition] = useTransition();
+  const locale = useLocale();
+  const ne = locale === "ne";
 
-  if (!signedIn) {
-    return (
-      <Link
-        href={{ pathname: "/login", query: { next: "wishlist" } }}
-        className="text-sm text-ink-muted hover:text-ink transition-colors underline underline-offset-4"
-      >
-        {t("signInToSave")}
-      </Link>
-    );
+  const localList = useWishlist();
+  const inLocal = localList.some((w) => w.artworkId === artworkId);
+  const [serverSaved, setServerSaved] = useState(initiallySaved);
+  const [popping, setPopping] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+
+  const saved = signedIn ? serverSaved || inLocal : inLocal;
+
+  function handleToggle() {
+    const next = !saved;
+    setWishlistItem(item, next);
+    if (signedIn) setServerSaved(next);
+
+    if (next) {
+      setPopping(true);
+      setTimeout(() => setPopping(false), 320);
+      announceWishlistAdd(button.current, item.imageUrl);
+    }
+
+    fetch("/api/wishlist", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ artworkId, wanted: next }),
+    }).catch(() => {});
   }
 
   return (
-    <button
-      type="button"
-      aria-pressed={saved}
-      disabled={pending}
-      onClick={() => {
-        const next = !saved;
-        setSaved(next);
-        startTransition(async () => {
-          try {
-            await toggleWishlistAction(artworkId, next);
-          } catch {
-            setSaved(!next);
-          }
-        });
-      }}
-      className="text-sm text-ink-muted hover:text-ink transition-colors underline underline-offset-4 disabled:opacity-60"
-    >
-      {saved ? t("savedToWishlist") : t("saveToWishlist")}
-    </button>
+    <div className="space-y-2">
+      <button
+        ref={button}
+        type="button"
+        aria-pressed={saved}
+        onClick={handleToggle}
+        className={`w-full rounded-lg border px-6 py-3 text-sm font-medium inline-flex items-center justify-center gap-2.5 transition-colors ${
+          saved
+            ? "border-[#0a0a0a] bg-stone-50 text-[#0a0a0a]"
+            : "border-line-strong bg-paper text-ink hover:border-[#0a0a0a]"
+        }`}
+      >
+        <HeartIcon filled={saved} popping={popping} />
+        <span>
+          {saved
+            ? t("savedToWishlist")
+            : t("saveToWishlist")}
+        </span>
+      </button>
+
+      {saved && (
+        <div className="flex justify-center">
+          <Link
+            href="/wishlist"
+            className="text-xs font-medium text-ink-muted hover:text-ink underline underline-offset-4 transition-colors"
+          >
+            {ne ? "इच्छासूची हेर्नुहोस् →" : "View wishlist →"}
+          </Link>
+        </div>
+      )}
+    </div>
   );
 }

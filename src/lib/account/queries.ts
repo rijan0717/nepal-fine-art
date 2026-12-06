@@ -164,7 +164,7 @@ export async function listWishlist(userId: string): Promise<{
 
   const docs = await Artwork.find({ ...PUBLIC_WHERE, _id: { $in: ids } })
     .select(
-      "slugEn slugNe titleEn titleNe status type priceNpr mediumEn mediumNe widthCm heightCm year sizeBand images themes",
+      "slugEn slugNe titleEn titleNe status physicalLocation type priceNpr mediumEn mediumNe widthCm heightCm year sizeBand images themes",
     )
     .populate("themes", "nameEn nameNe slugEn slugNe")
     .lean();
@@ -185,6 +185,7 @@ export async function listWishlist(userId: string): Promise<{
       titleEn: doc.titleEn,
       titleNe: doc.titleNe ?? null,
       status: doc.status,
+      physicalLocation: doc.physicalLocation ?? null,
       type: doc.type,
       priceNpr: doc.priceNpr ?? null,
       mediumEn: doc.mediumEn ?? null,

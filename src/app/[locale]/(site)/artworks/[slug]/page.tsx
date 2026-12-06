@@ -235,9 +235,19 @@ export default async function ArtworkPage({ params }: Props) {
             {/* Suspended on purpose: it reads the session cookie, and an
                 unsuspended cookie read here would stop this page — the
                 gallery's main SEO surface — being prerendered. */}
-            <div className="mt-4">
+            <div className="mt-3">
               <Suspense fallback={<WishlistSlotFallback />}>
-                <WishlistSlot artworkId={artwork.id} />
+                <WishlistSlot
+                  artworkId={artwork.id}
+                  item={{
+                    artworkId: artwork.id,
+                    slug: slugFor(artwork, l),
+                    titleEn: artwork.titleEn,
+                    titleNe: artwork.titleNe,
+                    priceNpr: artwork.priceNpr?.toString() ?? null,
+                    imageUrl: artwork.images[0]?.url ?? null,
+                  }}
+                />
               </Suspense>
             </div>
 

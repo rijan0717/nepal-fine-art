@@ -16,21 +16,8 @@ export type SliderReview = {
 };
 
 /**
- * Reviews, as a slider the visitor drives.
- *
- * SCROLL-SNAP, NOT A TRANSFORM. The track is a real horizontally
- * scrolling list with `snap-x`, so a trackpad swipe, a touch drag, a
- * shift-wheel and the arrow buttons all work, and they all work the
- * same way. Driving a `translateX` by hand gets the buttons working and
- * silently breaks every other way a person moves sideways.
- *
- * IT DOES NOT ADVANCE ON ITS OWN. Testimonials that rotate on a timer
- * are read by nobody: the one you started is gone before you finish it.
- * Everything here moves because someone asked it to.
- *
- * The list is a real `<ul>` and stays keyboard-reachable and readable
- * with the slider inert — a screen reader gets all of the reviews in
- * order, not whichever one is on screen.
+ * Reviews, as a horizontal scroll-snap slider that auto-slides one card at a
+ * time when there are more reviews than fit on screen, pausing on hover/focus.
  */
 export function ReviewSlider({
   reviews,
@@ -42,15 +29,15 @@ export function ReviewSlider({
   const track = useRef<HTMLUListElement>(null);
   const [atStart, setAtStart] = useState(true);
   const [atEnd, setAtEnd] = useState(false);
+  const [hasOverflow, setHasOverflow] = useState(false);
+  const [paused, setPaused] = useState(false);
   const ne = locale === "ne";
 
-  // Which arrows are usable, from the scroll position. Without this the
-  // buttons stay lit at both ends and pressing them does nothing, which
-  // reads as broken rather than as finished.
   const measure = useCallback(() => {
     const element = track.current;
     if (!element) return;
     const max = element.scrollWidth - element.clientWidth;
+    setHasOverflow(max > 4);
     setAtStart(element.scrollLeft <= 1);
     setAtEnd(element.scrollLeft >= max - 1);
   }, []);
@@ -61,8 +48,6 @@ export function ReviewSlider({
     if (!element) return;
 
     element.addEventListener("scroll", measure, { passive: true });
-    // The track's width changes with the viewport, and so does whether
-    // there is anything left to scroll to.
     const observer = new ResizeObserver(measure);
     observer.observe(element);
 
@@ -72,15 +57,34 @@ export function ReviewSlider({
     };
   }, [measure]);
 
-  function scrollBy(direction: 1 | -1) {
+  const scrollByOne = useCallback((direction: 1 | -1) => {
     const element = track.current;
     if (!element) return;
-    // One card, whatever a card currently measures — the layout is
-    // responsive and a hard-coded pixel step drifts out of alignment.
+    const max = element.scrollWidth - element.clientWidth;
+    if (direction === 1 && element.scrollLeft >= max - 2) {
+      element.scrollTo({ left: 0, behavior: "smooth" });
+      return;
+    }
+    if (direction === -1 && element.scrollLeft <= 2) {
+      element.scrollTo({ left: max, behavior: "smooth" });
+      return;
+    }
     const card = element.firstElementChild as HTMLElement | null;
     const step = card ? card.offsetWidth + 24 : element.clientWidth * 0.8;
     element.scrollBy({ left: step * direction, behavior: "smooth" });
-  }
+  }, []);
+
+  // Auto-advance one review at a time whenever more cards overflow the track.
+  useEffect(() => {
+    if (!hasOverflow || paused || reviews.length <= 1) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const timer = setInterval(() => {
+      scrollByOne(1);
+    }, 4000);
+
+    return () => clearInterval(timer);
+  }, [hasOverflow, paused, reviews.length, scrollByOne]);
 
   if (reviews.length === 0) return null;
 
@@ -90,7 +94,13 @@ export function ReviewSlider({
   });
 
   return (
-    <div className="relative">
+    <div
+      className="relative"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocusCapture={() => setPaused(true)}
+      onBlurCapture={() => setPaused(false)}
+    >
       <ul
         ref={track}
         className="flex gap-6 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -117,23 +127,22 @@ export function ReviewSlider({
         ))}
       </ul>
 
-      {/* Below the track rather than over it: a card here is text, and an
-          arrow sitting on top of a sentence is harder to read past than
-          it is to reach. */}
-      <div className="mt-4 flex justify-end gap-2">
-        <SliderButton
-          direction="previous"
-          label={ne ? "अघिल्लो समीक्षा" : "Previous reviews"}
-          disabled={atStart}
-          onClick={() => scrollBy(-1)}
-        />
-        <SliderButton
-          direction="next"
-          label={ne ? "अर्को समीक्षा" : "More reviews"}
-          disabled={atEnd}
-          onClick={() => scrollBy(1)}
-        />
-      </div>
+      {hasOverflow && (
+        <div className="mt-4 flex items-center justify-end gap-2">
+          <SliderButton
+            direction="previous"
+            label={ne ? "अघिल्लो समीक्षा" : "Previous reviews"}
+            disabled={atStart && reviews.length <= 1}
+            onClick={() => scrollByOne(-1)}
+          />
+          <SliderButton
+            direction="next"
+            label={ne ? "अर्को समीक्षा" : "More reviews"}
+            disabled={atEnd && reviews.length <= 1}
+            onClick={() => scrollByOne(1)}
+          />
+        </div>
+      )}
     </div>
   );
 }

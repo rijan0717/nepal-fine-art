@@ -26,7 +26,7 @@ const PUBLIC_WHERE = {
 } as const;
 
 const LIST_FIELDS =
-  "slugEn slugNe titleEn titleNe status type priceNpr mediumEn mediumNe widthCm heightCm year sizeBand images themes";
+  "slugEn slugNe titleEn titleNe status physicalLocation type priceNpr mediumEn mediumNe widthCm heightCm year sizeBand images themes";
 
 export type ArtworkListItem = {
   id: string;
@@ -35,6 +35,7 @@ export type ArtworkListItem = {
   titleEn: string;
   titleNe: string | null;
   status: string;
+  physicalLocation: string | null;
   type: string;
   priceNpr: number | null;
   mediumEn: string | null;
@@ -83,6 +84,7 @@ function toListItem(doc: any): ArtworkListItem {
     titleEn: doc.titleEn,
     titleNe: doc.titleNe ?? null,
     status: doc.status,
+    physicalLocation: doc.physicalLocation ?? null,
     type: doc.type,
     priceNpr: doc.priceNpr ?? null,
     mediumEn: doc.mediumEn ?? null,

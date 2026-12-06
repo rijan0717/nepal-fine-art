@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { CardSlideshow } from "./card-slideshow";
+import { WishlistHeartButton } from "@/components/wishlist/wishlist-heart-button";
 import { Price, PriceFallback } from "@/components/pricing/price";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
@@ -73,25 +74,44 @@ export async function ArtworkCard({
             sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 90vw"
             className="transition-transform duration-500 group-hover:scale-[1.02]"
             labels={{ previous: t("previousImage"), next: t("nextImage") }}
+            overlay={
+              <Link
+                href={{ pathname: "/artworks/[slug]", params: { slug } }}
+                aria-hidden="true"
+                tabIndex={-1}
+                className="absolute inset-0 z-10"
+              >
+                <span className="sr-only">{title.value}</span>
+              </Link>
+            }
           />
         ) : (
-          // No photograph yet. An empty tone rather than a broken icon, so
-          // a part-catalogued gallery still looks intentional.
-          <div className="absolute inset-0 bg-paper-deep" aria-hidden="true" />
+          <>
+            <div className="absolute inset-0 bg-paper-deep" aria-hidden="true" />
+            <Link
+              href={{ pathname: "/artworks/[slug]", params: { slug } }}
+              aria-hidden="true"
+              tabIndex={-1}
+              className="absolute inset-0 z-10"
+            >
+              <span className="sr-only">{title.value}</span>
+            </Link>
+          </>
         )}
 
-        {/* Hidden from assistive technology and skipped by the keyboard:
-            the title below is a link to the same page, and hearing every
-            piece announced twice is how an image grid becomes unusable
-            with a screen reader. This one is for the mouse. */}
-        <Link
-          href={{ pathname: "/artworks/[slug]", params: { slug } }}
-          aria-hidden="true"
-          tabIndex={-1}
-          className="absolute inset-0 z-10"
-        >
-          <span className="sr-only">{title.value}</span>
-        </Link>
+        <WishlistHeartButton
+          item={{
+            artworkId: artwork.id,
+            slug,
+            titleEn: artwork.titleEn,
+            titleNe: artwork.titleNe,
+            priceNpr:
+              artwork.priceNpr !== null ? String(artwork.priceNpr) : null,
+            imageUrl: image?.url ?? null,
+          }}
+          labelAdd={locale === "ne" ? "इच्छासूचीमा राख्नुहोस्" : "Add to wishlist"}
+          labelSaved={locale === "ne" ? "इच्छासूचीमा सुरक्षित" : "Saved in wishlist"}
+        />
 
         {isSold && (
           <span className="absolute top-3 left-3 z-20 bg-paper/95 text-sold text-xs px-2 py-1">

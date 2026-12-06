@@ -74,6 +74,7 @@ export const routing = defineRouting({
     "/faq": { en: "/faq", ne: "/prashnottar" },
     "/contact": { en: "/contact", ne: "/sampark" },
     "/cart": { en: "/cart", ne: "/cart" },
+    "/wishlist": { en: "/wishlist", ne: "/ichchha-suchi" },
     "/checkout": { en: "/checkout", ne: "/bhuktani" },
     "/order/[orderNo]": { en: "/order/[orderNo]", ne: "/order/[orderNo]" },
     "/track": { en: "/track", ne: "/track" },
