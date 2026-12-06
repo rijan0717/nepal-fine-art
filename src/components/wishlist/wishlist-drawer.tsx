@@ -1,0 +1,305 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import Image from "next/image";
+import { useLocale } from "next-intl";
+import { Link } from "@/i18n/navigation";
+import {
+  setWishlistItem,
+  useWishlist,
+  type WishlistItem,
+} from "@/lib/wishlist/store";
+import { addToCart, useCart } from "@/lib/cart/store";
+
+/**
+ * The wishlist, as a panel that slides in from the right — matching CartDrawer.
+ *
+ * `/wishlist` still exists as a full page and still works when opened in a
+ * new tab or without JavaScript. Normal clicks on the header wishlist icon or
+ * "View wishlist" open this drawer instead so browsing is never interrupted.
+ */
+export function WishlistDrawer({
+  open,
+  onClose,
+  returnFocusTo,
+}: {
+  open: boolean;
+  onClose: () => void;
+  /** The control that opened it, so focus returns there on close. */
+  returnFocusTo?: React.RefObject<HTMLElement | null>;
+}) {
+  const localItems = useWishlist();
+  const cart = useCart();
+  const locale = useLocale();
+  const ne = locale === "ne";
+  const panel = useRef<HTMLDivElement>(null);
+
+  const [serverItems, setServerItems] = useState<WishlistItem[]>([]);
+  const [signedIn, setSignedIn] = useState(false);
+
+  const close = () => {
+    onClose();
+    returnFocusTo?.current?.focus();
+  };
+
+  // Sync any account-saved works when the drawer opens.
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    fetch(`/api/wishlist?include=items&locale=${encodeURIComponent(locale)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return;
+        setSignedIn(Boolean(data.signedIn));
+        if (Array.isArray(data.items)) {
+          setServerItems(data.items as WishlistItem[]);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [open, locale]);
+
+  // Escape, focus trap, and scroll lock — matching CartDrawer behaviour.
+  useEffect(() => {
+    if (!open) return;
+
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const hasReturnTarget = Boolean(returnFocusTo?.current);
+    const { overflow } = document.body.style;
+    document.body.style.overflow = "hidden";
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        close();
+        return;
+      }
+
+      if (event.key !== "Tab" || !panel.current) return;
+
+      const focusable = panel.current.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input, [tabindex]:not([tabindex="-1"])',
+      );
+      if (focusable.length === 0) return;
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", onKeyDown);
+    panel.current?.focus();
+
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = overflow;
+      if (!hasReturnTarget) previouslyFocused?.focus();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, onClose, returnFocusTo]);
+
+  if (!open || typeof document === "undefined") return null;
+
+  // Merge account-saved items with browser-saved items without duplicates.
+  const merged = [...serverItems];
+  const seen = new Set(serverItems.map((i) => i.artworkId));
+  for (const item of localItems) {
+    if (!seen.has(item.artworkId)) {
+      merged.push(item);
+      seen.add(item.artworkId);
+    }
+  }
+
+  const npr = (value: number) =>
+    `NPR ${value.toLocaleString(ne ? "ne-NP" : "en-IN")}`;
+
+  function handleRemove(item: WishlistItem) {
+    setWishlistItem(item, false);
+    setServerItems((prev) =>
+      prev.filter((entry) => entry.artworkId !== item.artworkId),
+    );
+    fetch("/api/wishlist", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ artworkId: item.artworkId, wanted: false }),
+    }).catch(() => {});
+  }
+
+  function handleAddToCart(item: WishlistItem) {
+    addToCart({
+      artworkId: item.artworkId,
+      slug: item.slug,
+      titleEn: item.titleEn,
+      titleNe: item.titleNe,
+      priceNpr: item.priceNpr,
+      imageUrl: item.imageUrl,
+    });
+  }
+
+  return createPortal(
+    <div className="fixed inset-0 z-50">
+      <button
+        type="button"
+        aria-label={ne ? "इच्छासूची बन्द गर्नुहोस्" : "Close the wishlist"}
+        onClick={close}
+        className="drawer-backdrop absolute inset-0 rounded-none bg-ink/40"
+      />
+
+      <div
+        ref={panel}
+        role="dialog"
+        aria-modal="true"
+        aria-label={ne ? "तपाईंको इच्छासूची" : "Your wishlist"}
+        tabIndex={-1}
+        className="drawer-panel absolute inset-y-0 right-0 flex w-full max-w-md flex-col bg-paper shadow-xl"
+      >
+        <header className="flex items-baseline justify-between gap-4 border-b border-line px-6 py-5">
+          <h2 className="text-xl text-ink">
+            {ne ? "तपाईंको इच्छासूची" : "Your wishlist"}
+            {merged.length > 0 && (
+              <span className="ml-2 text-sm text-ink-faint tabular-nums">
+                {merged.length}
+              </span>
+            )}
+          </h2>
+          <button
+            type="button"
+            onClick={close}
+            className="text-sm text-ink-muted hover:text-ink transition-colors"
+          >
+            {ne ? "बन्द" : "Close"}
+          </button>
+        </header>
+
+        {merged.length === 0 ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-5 px-6 text-center">
+            <p className="text-ink-muted">
+              {ne
+                ? "तपाईंको इच्छासूची खाली छ।"
+                : "Your wishlist is empty."}
+            </p>
+            <Link
+              href="/artworks"
+              onClick={close}
+              className="rounded-lg bg-ink text-paper px-6 py-3 text-sm hover:bg-deep transition-colors"
+            >
+              {ne ? "कलाकृति हेर्नुहोस्" : "Browse the gallery"}
+            </Link>
+          </div>
+        ) : (
+          <>
+            <ul className="flex-1 overflow-y-auto px-6 py-4">
+              {merged.map((item) => {
+                const title =
+                  ne && item.titleNe ? item.titleNe : item.titleEn;
+                const inCart = cart.lines.some(
+                  (line) => line.artworkId === item.artworkId,
+                );
+                return (
+                  <li
+                    key={item.artworkId}
+                    className="flex gap-4 border-b border-line py-4 last:border-0"
+                  >
+                    <div className="relative h-20 w-20 shrink-0 bg-paper-deep">
+                      {item.imageUrl && (
+                        <Image
+                          src={item.imageUrl}
+                          alt=""
+                          fill
+                          sizes="80px"
+                          className="object-cover"
+                        />
+                      )}
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <Link
+                        href={{
+                          pathname: "/artworks/[slug]",
+                          params: { slug: item.slug },
+                        }}
+                        onClick={close}
+                        className="text-ink hover:text-accent transition-colors"
+                      >
+                        {title}
+                      </Link>
+                      <p className="mt-1 text-sm text-ink-muted tabular-nums">
+                        {item.priceNpr
+                          ? npr(Number(item.priceNpr))
+                          : ne
+                            ? "मूल्य सोध्नुहोस्"
+                            : "Price on request"}
+                      </p>
+                      <div className="mt-2 flex flex-wrap items-center gap-4">
+                        {item.priceNpr && (
+                          <button
+                            type="button"
+                            disabled={inCart}
+                            onClick={() => handleAddToCart(item)}
+                            className="text-xs font-medium text-ink underline underline-offset-4 hover:text-accent disabled:text-ink-faint disabled:no-underline transition-colors"
+                          >
+                            {inCart
+                              ? ne
+                                ? "कार्टमा छ"
+                                : "In cart"
+                              : ne
+                                ? "कार्टमा थप्नुहोस्"
+                                : "Add to cart"}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleRemove(item)}
+                          className="text-xs text-ink-faint hover:text-danger transition-colors underline underline-offset-4"
+                        >
+                          {ne ? "हटाउनुहोस्" : "Remove"}
+                        </button>
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+
+            <footer className="border-t border-line px-6 py-5">
+              {!signedIn && (
+                <p className="mb-4 text-xs text-ink-faint">
+                  {ne
+                    ? "यी कलाकृतिहरू यही ब्राउजरमा सुरक्षित छन्। सबै डिभाइसमा राख्न साइन इन गर्नुहोस्।"
+                    : "Saved in this browser. Sign in to sync across devices."}
+                </p>
+              )}
+
+              <Link
+                href="/wishlist"
+                onClick={close}
+                className="block rounded-lg bg-ink px-6 py-3.5 text-center text-sm text-paper hover:bg-deep transition-colors"
+              >
+                {ne ? "पूरा इच्छासूची हेर्नुहोस्" : "View full wishlist"}
+              </Link>
+
+              <Link
+                href="/artworks"
+                onClick={close}
+                className="mt-3 block text-center text-sm text-ink-muted hover:text-ink transition-colors underline underline-offset-4"
+              >
+                {ne ? "ग्यालरी हेर्नुहोस्" : "Browse the gallery"}
+              </Link>
+            </footer>
+          </>
+        )}
+      </div>
+    </div>,
+    document.body,
+  );
+}

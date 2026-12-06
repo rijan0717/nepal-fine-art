@@ -8,6 +8,7 @@ import {
 } from "@/lib/artworks/actions";
 import { ArtworkForm } from "@/components/admin/artwork-form";
 import { ImageManager } from "@/components/admin/image-manager";
+import { listAdminMediaLibrary } from "@/lib/media/queries";
 import { describeStorage } from "@/lib/media/storage";
 
 export const metadata = { title: "Edit artwork", robots: { index: false } };
@@ -21,11 +22,12 @@ export default async function EditArtworkPage({
   const { id } = await params;
 
   await connectDb();
-  const [artwork, categories, places, themes] = await Promise.all([
+  const [artwork, categories, places, themes, mediaLib] = await Promise.all([
     Artwork.findById(id).lean() as Promise<any>,
     Category.find().sort({ position: 1 }).lean(),
     Place.find().sort({ nameEn: 1 }).lean(),
     Theme.find().sort({ position: 1 }).lean(),
+    listAdminMediaLibrary(),
   ]);
 
   if (!artwork) notFound();
@@ -70,6 +72,7 @@ export default async function EditArtworkPage({
           storyNe: artwork.storyNe,
           type: artwork.type,
           status: artwork.status,
+          orientation: artwork.orientation ?? "AUTO",
           physicalLocation: artwork.physicalLocation,
           categoryId: artwork.category ? String(artwork.category) : null,
           placeId: artwork.place ? String(artwork.place) : null,
@@ -95,6 +98,7 @@ export default async function EditArtworkPage({
         <ImageManager
           artworkId={artworkId}
           storage={describeStorage()}
+          libraryItems={mediaLib.items}
           images={(artwork.images ?? []).map((i: any) => ({
             mediaId: String(i.mediaId ?? i._id),
             url: i.url,

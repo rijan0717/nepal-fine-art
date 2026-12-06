@@ -2,6 +2,7 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import sharp from "sharp";
 import { ACCEPTED_TYPES, MAX_EDGE, MAX_UPLOAD_BYTES, THUMB_EDGE } from "./constants";
+import { computePixelCrop, type NormalizedCrop } from "./crop";
 
 export { ACCEPTED_TYPES, MAX_EDGE, MAX_UPLOAD_BYTES, THUMB_EDGE };
 
@@ -39,6 +40,7 @@ export type ProcessedImage = {
   id: string;
   width: number;
   height: number;
+  bytes: number;
   /** Where the subject is, as a fraction of the frame. See `findFocalPoint`. */
   focalX: number;
   focalY: number;
@@ -145,6 +147,7 @@ async function findFocalPoint(
 export async function processUpload(
   input: Buffer,
   declaredType: string,
+  options?: { crop?: NormalizedCrop },
 ): Promise<ProcessSuccess | ProcessFailure> {
   if (input.byteLength === 0) return { ok: false, error: "That file is empty." };
 
@@ -164,7 +167,7 @@ export async function processUpload(
 
   // Decode before trusting. `declaredType` came from the browser and means
   // nothing on its own.
-  let pipeline = sharp(input, { failOn: "error" });
+  const pipeline = sharp(input, { failOn: "error" });
   let meta;
   try {
     meta = await pipeline.metadata();
@@ -186,9 +189,22 @@ export async function processUpload(
 
   // rotate() applies the EXIF orientation and then the metadata is dropped,
   // so a portrait phone photo is not served sideways.
-  pipeline = pipeline.rotate();
+  let oriented = await pipeline.rotate().toBuffer({ resolveWithObject: true });
 
-  const base = pipeline.clone().resize({
+  if (options?.crop && oriented.info.width && oriented.info.height) {
+    const region = computePixelCrop(
+      oriented.info.width,
+      oriented.info.height,
+      options.crop,
+    );
+    oriented = await sharp(oriented.data)
+      .extract(region)
+      .toBuffer({ resolveWithObject: true });
+  }
+
+  const working = sharp(oriented.data);
+
+  const base = working.clone().resize({
     width: MAX_EDGE,
     height: MAX_EDGE,
     fit: "inside",
@@ -205,7 +221,7 @@ export async function processUpload(
       ])
     : sharp(sized.data);
 
-  const thumbSource = pipeline.clone().resize({
+  const thumbSource = working.clone().resize({
     width: THUMB_EDGE,
     height: THUMB_EDGE,
     fit: "inside",
@@ -217,19 +233,18 @@ export async function processUpload(
   // answer is the same and it is far cheaper on a 24-megapixel file.
   const focal = await findFocalPoint(sized.data, width, height);
 
-  // AVIF first, WebP second, JPEG last. The first two are a third of the
-  // weight; the JPEG exists because an old browser must still see the work.
+  // AVIF first, WebP second, JPEG last. Compressed for crisp storefront loads.
   const [avif, webp, jpeg, thumbAvif, thumbWebp, thumbJpeg, blur] =
     await Promise.all([
-      composed.clone().avif({ quality: 58 }).toBuffer(),
-      composed.clone().webp({ quality: 78 }).toBuffer(),
-      composed.clone().jpeg({ quality: 82, mozjpeg: true }).toBuffer(),
-      sharp(thumb.data).avif({ quality: 52 }).toBuffer(),
-      sharp(thumb.data).webp({ quality: 72 }).toBuffer(),
-      sharp(thumb.data).jpeg({ quality: 78, mozjpeg: true }).toBuffer(),
+      composed.clone().avif({ quality: 54 }).toBuffer(),
+      composed.clone().webp({ quality: 76, effort: 5 }).toBuffer(),
+      composed.clone().jpeg({ quality: 80, mozjpeg: true }).toBuffer(),
+      sharp(thumb.data).avif({ quality: 50 }).toBuffer(),
+      sharp(thumb.data).webp({ quality: 72, effort: 5 }).toBuffer(),
+      sharp(thumb.data).jpeg({ quality: 76, mozjpeg: true }).toBuffer(),
       // 16px wide, inlined as a data URL for the blur placeholder. Small
       // enough that embedding it in the HTML costs nothing.
-      pipeline.clone().resize({ width: 16 }).webp({ quality: 40 }).toBuffer(),
+      working.clone().resize({ width: 16 }).webp({ quality: 40 }).toBuffer(),
     ]);
 
   const renditions: ProcessedRendition[] = [
@@ -265,6 +280,7 @@ export async function processUpload(
       id,
       width,
       height,
+      bytes: webp.byteLength,
       focalX: focal.focalX,
       focalY: focal.focalY,
       blurDataUrl: `data:image/webp;base64,${blur.toString("base64")}`,

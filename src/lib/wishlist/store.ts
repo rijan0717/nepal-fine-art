@@ -88,6 +88,12 @@ export function toggleWishlistItem(item: WishlistItem): boolean {
 }
 
 export const WISHLIST_FLY_EVENT = "nfa:wishlist-fly";
+export const WISHLIST_OPEN_EVENT = "nfa:wishlist-open";
+
+export function openWishlistDrawer(): void {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent(WISHLIST_OPEN_EVENT));
+}
 
 export type WishlistFlyDetail = {
   from: { x: number; y: number; width: number; height: number };

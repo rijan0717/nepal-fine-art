@@ -37,7 +37,7 @@ export default async function AccountWishlistPage({
         <p className="text-ink-muted mb-7">{t("wishlistEmpty")}</p>
         <Link
           href="/artworks"
-          className="bg-ink text-paper px-6 py-3 text-sm hover:bg-deep transition-colors"
+          className="inline-block rounded-lg bg-ink text-paper px-6 py-3 text-sm hover:bg-deep transition-colors"
         >
           {t("wishlistEmptyCta")}
         </Link>

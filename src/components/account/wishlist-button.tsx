@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import {
   announceWishlistAdd,
+  openWishlistDrawer,
   setWishlistItem,
   useWishlist,
   type WishlistItem,
@@ -85,6 +86,18 @@ export function WishlistButton({
         <div className="flex justify-center">
           <Link
             href="/wishlist"
+            onClick={(event) => {
+              if (
+                event.metaKey ||
+                event.ctrlKey ||
+                event.shiftKey ||
+                event.altKey
+              ) {
+                return;
+              }
+              event.preventDefault();
+              openWishlistDrawer();
+            }}
             className="text-xs font-medium text-ink-muted hover:text-ink underline underline-offset-4 transition-colors"
           >
             {ne ? "इच्छासूची हेर्नुहोस् →" : "View wishlist →"}

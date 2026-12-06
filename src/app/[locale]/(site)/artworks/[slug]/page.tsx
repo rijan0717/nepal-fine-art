@@ -158,6 +158,8 @@ export default async function ArtworkPage({ params }: Props) {
               button a screen and a half down on any piece with four. */}
           <ArtworkViewer
             title={title.value}
+            orientation={artwork.orientation}
+            dimensions={{ widthCm: artwork.widthCm, heightCm: artwork.heightCm }}
             images={artwork.images.map((image: ArtworkImage) => ({
               id: String(image.id),
               url: image.url,

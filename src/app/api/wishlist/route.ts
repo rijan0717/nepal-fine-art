@@ -3,16 +3,17 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { connectDb, Artwork, User } from "@/lib/db";
 import { peekSessionUser } from "@/lib/auth/session";
+import type { WishlistItem } from "@/lib/wishlist/store";
 
 const bodySchema = z.object({
   artworkId: z.string().regex(/^[a-f0-9]{24}$/i),
   wanted: z.boolean(),
 });
 
-export async function GET() {
+export async function GET(request: Request) {
   const user = await peekSessionUser();
   if (!user) {
-    return NextResponse.json({ signedIn: false, ids: [] });
+    return NextResponse.json({ signedIn: false, ids: [], items: [] });
   }
 
   await connectDb();
@@ -21,7 +22,45 @@ export async function GET() {
     .lean();
 
   const ids = ((doc?.wishlist as unknown[]) ?? []).map(String);
-  return NextResponse.json({ signedIn: true, ids });
+  const { searchParams } = new URL(request.url);
+  if (searchParams.get("include") !== "items" || ids.length === 0) {
+    return NextResponse.json({ signedIn: true, ids, items: [] });
+  }
+
+  type LeanWishlistArtwork = {
+    _id: unknown;
+    slugEn: string;
+    slugNe?: string | null;
+    titleEn: string;
+    titleNe?: string | null;
+    priceNpr?: number | null;
+    images?: { url: string }[];
+  };
+
+  const locale = searchParams.get("locale") === "ne" ? "ne" : "en";
+  const artworks = (await Artwork.find({
+    _id: { $in: ids },
+    deletedAt: null,
+    publishedAt: { $ne: null },
+  })
+    .select("slugEn slugNe titleEn titleNe priceNpr images")
+    .lean()) as LeanWishlistArtwork[];
+
+  const byId = new Map(artworks.map((a) => [String(a._id), a]));
+  const items: WishlistItem[] = ids
+    .map((id) => byId.get(id))
+    .filter((a): a is LeanWishlistArtwork => Boolean(a))
+    .reverse()
+    .map((a) => ({
+      artworkId: String(a._id),
+      slug: locale === "ne" && a.slugNe ? a.slugNe : a.slugEn,
+      titleEn: a.titleEn,
+      titleNe: a.titleNe ?? null,
+      priceNpr: a.priceNpr !== null && a.priceNpr !== undefined ? String(a.priceNpr) : null,
+      imageUrl: a.images?.[0]?.url ?? null,
+    }));
+
+  return NextResponse.json({ signedIn: true, ids, items });
 }
 
 export async function POST(request: Request) {

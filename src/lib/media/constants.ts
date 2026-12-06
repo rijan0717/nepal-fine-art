@@ -15,10 +15,10 @@
  * cannot be printed at any useful size. Raising it weakens the protection
  * — it is a business decision, not a tuning knob.
  */
-export const MAX_EDGE = 1600;
+export const MAX_EDGE = 1400;
 
 /** Thumbnail edge, for cards and the cart. */
-export const THUMB_EDGE = 600;
+export const THUMB_EDGE = 520;
 
 /** Anything larger is refused before it is decoded. */
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;

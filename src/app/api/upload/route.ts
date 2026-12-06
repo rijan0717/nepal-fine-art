@@ -34,7 +34,7 @@ const PUBLIC_PREFIX = "/uploads";
 
 /** Editorial images are shown at content width; 2000px is generous for
  *  that and still well under anything worth reprinting. */
-const MAX_EDGE = 2000;
+const MAX_EDGE = 1400;
 const MAX_BYTES = 15 * 1024 * 1024;
 
 const ACCEPTED = new Set([
@@ -122,7 +122,7 @@ export async function POST(request: NextRequest) {
 
     const encoded = animated
       ? await resized.gif().toBuffer({ resolveWithObject: true })
-      : await resized.webp({ quality: 82 }).toBuffer({ resolveWithObject: true });
+      : await resized.webp({ quality: 76, effort: 5 }).toBuffer({ resolveWithObject: true });
 
     output = encoded.data;
     width = encoded.info.width;

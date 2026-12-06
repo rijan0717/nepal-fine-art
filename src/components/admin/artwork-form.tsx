@@ -29,6 +29,7 @@ type Props = {
     storyNe: string | null;
     type: string;
     status: string;
+    orientation: string;
     physicalLocation: string;
     categoryId: string | null;
     placeId: string | null;
@@ -224,6 +225,24 @@ export function ArtworkForm({
               defaultValue={defaults.mediumNe ?? ""}
               className={inputClass}
             />
+          </Field>
+
+          <Field
+            label="Display orientation"
+            htmlFor="orientation"
+            hint="Crops all photographs of this piece consistently."
+          >
+            <select
+              id="orientation"
+              name="orientation"
+              defaultValue={defaults.orientation ?? "AUTO"}
+              className={inputClass}
+            >
+              <option value="AUTO">Auto (match first image)</option>
+              <option value="PORTRAIT">Portrait (4:5)</option>
+              <option value="LANDSCAPE">Landscape (4:3)</option>
+              <option value="SQUARE">Square (1:1)</option>
+            </select>
           </Field>
         </div>
 

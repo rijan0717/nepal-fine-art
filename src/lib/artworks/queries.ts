@@ -26,7 +26,7 @@ const PUBLIC_WHERE = {
 } as const;
 
 const LIST_FIELDS =
-  "slugEn slugNe titleEn titleNe status physicalLocation type priceNpr mediumEn mediumNe widthCm heightCm year sizeBand images themes";
+  "slugEn slugNe titleEn titleNe status physicalLocation type orientation priceNpr mediumEn mediumNe widthCm heightCm year sizeBand images themes";
 
 export type ArtworkListItem = {
   id: string;
@@ -44,6 +44,7 @@ export type ArtworkListItem = {
   heightCm: number | null;
   year: number | null;
   sizeBand: string | null;
+  orientation?: string | null;
   images: {
     url: string;
     altEn: string | null;
@@ -93,6 +94,7 @@ function toListItem(doc: any): ArtworkListItem {
     heightCm: doc.heightCm ?? null,
     year: doc.year ?? null,
     sizeBand: doc.sizeBand ?? null,
+    orientation: doc.orientation ?? "AUTO",
     // Four, not one: the card cycles through a piece's other photographs
     // on hover, and a second request per card to find them would be
     // twenty requests for a grid. Four is what the hover shows before a
@@ -404,6 +406,7 @@ export async function getArtworkBySlug(slug: string) {
     seoDescNe: (doc.seoDescNe ?? null) as string | null,
     status: doc.status as string,
     type: doc.type as string,
+    orientation: (doc.orientation ?? "AUTO") as string,
     physicalLocation: doc.physicalLocation as string,
     priceNpr: (doc.priceNpr ?? null) as number | null,
     widthCm: (doc.widthCm ?? null) as number | null,
@@ -430,11 +433,14 @@ export async function getArtworkBySlug(slug: string) {
     images: (doc.images ?? []).map((i: any) => ({
       id: String(i._id),
       url: i.url as string,
+      thumbUrl: (i.thumbUrl ?? null) as string | null,
       altEn: (i.altEn ?? null) as string | null,
       altNe: (i.altNe ?? null) as string | null,
       blurDataUrl: (i.blurDataUrl ?? null) as string | null,
       width: (i.width ?? null) as number | null,
       height: (i.height ?? null) as number | null,
+      focalX: typeof i.focalX === "number" ? i.focalX : 0.5,
+      focalY: typeof i.focalY === "number" ? i.focalY : 0.5,
     })),
   };
 }

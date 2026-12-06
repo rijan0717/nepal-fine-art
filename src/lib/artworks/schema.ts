@@ -48,6 +48,9 @@ export const artworkSchema = z
 
     type: z.enum(["ORIGINAL", "PRINT"]),
     status: z.enum(["DRAFT", "AVAILABLE", "RESERVED", "SOLD", "ARCHIVED"]),
+    orientation: z
+      .enum(["AUTO", "PORTRAIT", "LANDSCAPE", "SQUARE"])
+      .default("AUTO"),
     physicalLocation: z.enum([
       "STUDIO",
       "GALLERY",

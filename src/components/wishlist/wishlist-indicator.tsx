@@ -5,17 +5,20 @@ import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import {
   WISHLIST_FLY_EVENT,
+  WISHLIST_OPEN_EVENT,
   useWishlist,
   type WishlistFlyDetail,
 } from "@/lib/wishlist/store";
+import { WishlistDrawer } from "./wishlist-drawer";
 
 /**
- * Header wishlist heart icon with live saved count badge and flying-heart
- * arrival animation when an artwork is saved from any card or product page.
+ * Header wishlist heart icon with live saved count badge, flying-heart
+ * arrival animation, and slide-over drawer matching `CartIndicator`.
  */
 export function WishlistIndicator() {
   const wishlist = useWishlist();
   const locale = useLocale();
+  const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLAnchorElement>(null);
   const [landing, setLanding] = useState(false);
 
@@ -30,9 +33,15 @@ export function WishlistIndicator() {
       timers.push(setTimeout(() => setLanding(false), 1000));
     }
 
+    function onOpen() {
+      setOpen(true);
+    }
+
     window.addEventListener(WISHLIST_FLY_EVENT, onFly);
+    window.addEventListener(WISHLIST_OPEN_EVENT, onOpen);
     return () => {
       window.removeEventListener(WISHLIST_FLY_EVENT, onFly);
+      window.removeEventListener(WISHLIST_OPEN_EVENT, onOpen);
       for (const timer of timers) clearTimeout(timer);
     };
   }, []);
@@ -42,6 +51,15 @@ export function WishlistIndicator() {
       <Link
         ref={trigger}
         href="/wishlist"
+        onClick={(event) => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+            return;
+          }
+          event.preventDefault();
+          setOpen(true);
+        }}
+        aria-haspopup="dialog"
+        aria-expanded={open}
         title={label}
         className="relative inline-flex items-center text-ink-muted hover:text-ink transition-colors"
       >
@@ -77,6 +95,12 @@ export function WishlistIndicator() {
       </Link>
 
       <FlyToWishlist target={trigger} />
+
+      <WishlistDrawer
+        open={open}
+        onClose={() => setOpen(false)}
+        returnFocusTo={trigger}
+      />
     </>
   );
 }

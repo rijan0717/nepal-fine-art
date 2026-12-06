@@ -65,7 +65,13 @@ export async function ArtworkCard({
       */}
       <div
         data-artwork-figure
-        className="relative aspect-[4/5] bg-paper-deep overflow-hidden"
+        className={`relative bg-paper-deep overflow-hidden ${
+          artwork.orientation === "LANDSCAPE"
+            ? "aspect-[4/3]"
+            : artwork.orientation === "SQUARE"
+              ? "aspect-square"
+              : "aspect-[4/5]"
+        }`}
       >
         {image ? (
           <CardSlideshow

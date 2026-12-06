@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ProtectedImage } from "./protected-image";
+import { resolveArtworkAspectRatio } from "@/lib/media/crop";
 
 export type ViewerImage = {
   id: string;
@@ -22,10 +23,14 @@ export type ViewerImage = {
 export function ArtworkViewer({
   images,
   title,
+  orientation,
+  dimensions,
   labels,
 }: {
   images: ViewerImage[];
   title: string;
+  orientation?: string | null;
+  dimensions?: { widthCm?: number | null; heightCm?: number | null } | null;
   labels: {
     gallery: string;
     view: string;
@@ -38,20 +43,36 @@ export function ArtworkViewer({
   const [index, setIndex] = useState(0);
   const [framed, setFramed] = useState(false);
 
+  const aspectRatio = resolveArtworkAspectRatio(
+    orientation,
+    images[0],
+    dimensions,
+  );
+  const aspectCss =
+    aspectRatio === "4 / 5"
+      ? "aspect-[4/5]"
+      : aspectRatio === "4 / 3"
+        ? "aspect-[4/3]"
+        : aspectRatio === "1 / 1"
+          ? "aspect-square"
+          : "aspect-[4/5]";
+
   if (images.length === 0) {
     return (
       <div
-        className="mx-auto w-full max-w-[28rem] aspect-[4/5] bg-paper-deep"
+        className={`mx-auto w-full max-w-[28rem] ${aspectCss} bg-paper-deep`}
         aria-hidden="true"
       />
     );
   }
 
   const active = images[index] ?? images[0];
-  const ratio =
-    active.width && active.height ? active.width / active.height : 4 / 5;
+  const [rw, rh] = aspectRatio
+    .split("/")
+    .map((part) => Number(part.trim()));
+  const ratio = rw > 0 && rh > 0 ? rw / rh : 4 / 5;
   // Cap portrait widths proportionally so tall works stay comfortable beside
-  // the details column while keeping the image container's exact ratio.
+  // the details column while locking all gallery images to one fixed ratio.
   const boxMaxWidth =
     ratio < 1 ? `${Math.min(30, Math.max(18, 31 * ratio)).toFixed(2)}rem` : "32rem";
 
@@ -128,10 +149,7 @@ export function ArtworkViewer({
                     framed ? "ring-1 ring-black/10" : ""
                   }`}
                   style={{
-                    aspectRatio:
-                      active.width && active.height
-                        ? `${active.width} / ${active.height}`
-                        : "4 / 5",
+                    aspectRatio,
                   }}
                 >
                   <ProtectedImage
@@ -142,9 +160,11 @@ export function ArtworkViewer({
                     sizes="(min-width: 1024px) 55vw, 100vw"
                     placeholder={active.blurDataUrl ? "blur" : "empty"}
                     blurDataURL={active.blurDataUrl ?? undefined}
+                    focalX={active.focalX}
+                    focalY={active.focalY}
                     priority
                     dimWhenUnfocused
-                    className="object-contain"
+                    className="object-cover"
                   />
 
                   {images.length > 1 && (

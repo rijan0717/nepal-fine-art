@@ -2,7 +2,9 @@
 
 import { useActionState, useRef, useState, useTransition } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import {
+  attachMediaToArtworkAction,
   moveArtworkImageAction,
   removeArtworkImageAction,
   setArtworkImageAltAction,
@@ -10,6 +12,7 @@ import {
   uploadArtworkImageAction,
   type MediaState,
 } from "@/lib/media/actions";
+import type { MediaLibraryItem } from "@/lib/media/queries";
 import { Field, FormError, inputClass, labelClass } from "@/components/ui/field";
 import { MAX_EDGE, MAX_UPLOAD_BYTES } from "@/lib/media/constants";
 
@@ -38,10 +41,12 @@ export function ImageManager({
   artworkId,
   images,
   storage,
+  libraryItems = [],
 }: {
   artworkId: string;
   images: AdminImage[];
   storage: { name: string; durable: boolean };
+  libraryItems?: MediaLibraryItem[];
 }) {
   const upload = uploadArtworkImageAction.bind(null, artworkId);
   const [state, action, uploading] = useActionState<MediaState, FormData>(
@@ -49,6 +54,21 @@ export function ImageManager({
     {},
   );
   const fileInput = useRef<HTMLInputElement>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickPending, startPick] = useTransition();
+  const [pickError, setPickError] = useState<string | null>(null);
+
+  function handleAttachFromLibrary(mediaId: string) {
+    setPickError(null);
+    startPick(async () => {
+      const res = await attachMediaToArtworkAction(artworkId, mediaId, false);
+      if (res.error) {
+        setPickError(res.error);
+      } else {
+        setPickerOpen(false);
+      }
+    });
+  }
 
   return (
     <section className="border border-line p-6 space-y-6">
@@ -102,22 +122,96 @@ export function ImageManager({
           />
         </Field>
 
-        <Field
-          label="Alt text (English)"
-          htmlFor="media-alt"
-          hint="Describe the work for someone who cannot see it. Required for accessibility."
-        >
-          <input id="media-alt" name="altEn" className={inputClass} />
-        </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field
+            label="Crop orientation on upload"
+            htmlFor="media-crop-orientation"
+          >
+            <select
+              id="media-crop-orientation"
+              name="cropOrientation"
+              defaultValue="AUTO"
+              className={inputClass}
+            >
+              <option value="AUTO">Keep original ratio</option>
+              <option value="PORTRAIT">Portrait (4:5)</option>
+              <option value="LANDSCAPE">Landscape (4:3)</option>
+              <option value="SQUARE">Square (1:1)</option>
+            </select>
+          </Field>
 
-        <button
-          type="submit"
-          disabled={uploading}
-          className="bg-ink text-paper px-6 py-2.5 text-sm hover:bg-deep transition-colors disabled:opacity-50"
-        >
-          {uploading ? "Processing…" : "Upload"}
-        </button>
+          <Field
+            label="Alt text (English)"
+            htmlFor="media-alt"
+            hint="Describe the work for accessibility."
+          >
+            <input id="media-alt" name="altEn" className={inputClass} />
+          </Field>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="submit"
+            disabled={uploading}
+            className="rounded-lg bg-ink text-paper px-6 py-2.5 text-sm hover:bg-deep transition-colors disabled:opacity-50"
+          >
+            {uploading ? "Compressing…" : "Upload"}
+          </button>
+
+          {libraryItems.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setPickerOpen((prev) => !prev)}
+              className="rounded-lg border border-[#1E2557] px-4 py-2.5 text-sm font-medium text-[#1E2557] hover:bg-[#1E2557] hover:text-white transition-colors"
+            >
+              {pickerOpen ? "Close Media Library" : "Choose from Media Library"}
+            </button>
+          )}
+
+          <Link
+            href="/admin/media"
+            className="text-xs text-ink-muted hover:text-ink underline underline-offset-4"
+          >
+            Crop in Media Library →
+          </Link>
+        </div>
       </form>
+
+      {pickerOpen && libraryItems.length > 0 && (
+        <div className="border border-[#1E2557]/30 bg-paper-sunk p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-ink">
+              Select from Media Library
+            </h3>
+            {pickError && (
+              <span className="text-xs text-danger">{pickError}</span>
+            )}
+          </div>
+          <div className="grid gap-2.5 grid-cols-3 sm:grid-cols-5 md:grid-cols-6 max-h-64 overflow-y-auto">
+            {libraryItems.map((libItem) => (
+              <button
+                key={libItem.mediaId}
+                type="button"
+                disabled={pickPending}
+                onClick={() => handleAttachFromLibrary(libItem.mediaId)}
+                className="group relative aspect-square overflow-hidden border border-line bg-paper hover:border-[#1E2557] transition-colors disabled:opacity-50"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={libItem.thumbUrl ?? libItem.url}
+                  alt={libItem.altEn ?? ""}
+                  className="h-full w-full object-cover"
+                />
+                <span className="absolute inset-x-0 bottom-0 bg-black/65 px-1 py-0.5 text-[10px] text-white opacity-0 group-hover:opacity-100 transition-opacity truncate">
+                  {libItem.width && libItem.height
+                    ? `${libItem.width}×${libItem.height}`
+                    : "Use"}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {images.length === 0 ? (
         <p className="text-sm text-ink-faint border-t border-line pt-5">

@@ -189,6 +189,13 @@ export const PHYSICAL_LOCATIONS = [
   "SHIPPED",
 ] as const;
 
+export const ARTWORK_ORIENTATIONS = [
+  "AUTO",
+  "PORTRAIT",
+  "LANDSCAPE",
+  "SQUARE",
+] as const;
+
 const artworkSchema = new Schema(
   {
     slugEn: { type: String, required: true, unique: true, trim: true },
@@ -207,6 +214,11 @@ const artworkSchema = new Schema(
 
     type: { type: String, enum: ["ORIGINAL", "PRINT"], default: "ORIGINAL" },
     status: { type: String, enum: ARTWORK_STATUSES, default: "DRAFT" },
+    orientation: {
+      type: String,
+      enum: ARTWORK_ORIENTATIONS,
+      default: "AUTO",
+    },
     physicalLocation: {
       type: String,
       enum: PHYSICAL_LOCATIONS,
@@ -275,6 +287,29 @@ export type ThemeDoc = InferSchemaType<typeof themeSchema>;
 export type PlaceDoc = InferSchemaType<typeof placeSchema>;
 export type ArtworkDoc = InferSchemaType<typeof artworkSchema>;
 
+const mediaAssetSchema = new Schema(
+  {
+    mediaId: { type: String, required: true, unique: true, trim: true },
+    url: { type: String, required: true, trim: true },
+    thumbUrl: { type: String, default: null },
+    blurDataUrl: { type: String, default: null },
+    width: Number,
+    height: Number,
+    bytes: { type: Number, default: 0 },
+    altEn: translatable(),
+    altNe: translatable(),
+    focalX: { type: Number, default: 0.5, min: 0, max: 1 },
+    focalY: { type: Number, default: 0.5, min: 0, max: 1 },
+    sourceMediaId: { type: String, default: null },
+    createdBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
+  },
+  { timestamps: true },
+);
+
+mediaAssetSchema.index({ createdAt: -1 });
+
+export type MediaAssetDoc = InferSchemaType<typeof mediaAssetSchema>;
+
 // `models.X ?? model(...)` because Next.js hot reload re-evaluates this
 // module, and registering a model twice throws OverwriteModelError.
 export const Artist: Model<ArtistDoc> =
@@ -289,3 +324,6 @@ export const Place: Model<PlaceDoc> =
 export const Artwork: Model<ArtworkDoc> =
   (models.Artwork as Model<ArtworkDoc>) ??
   model<ArtworkDoc>("Artwork", artworkSchema);
+export const MediaAsset: Model<MediaAssetDoc> =
+  (models.MediaAsset as Model<MediaAssetDoc>) ??
+  model<MediaAssetDoc>("MediaAsset", mediaAssetSchema);

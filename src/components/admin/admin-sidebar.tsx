@@ -67,6 +67,7 @@ type IconName =
   | "enquiries"
   | "artworks"
   | "taxonomy"
+  | "media"
   | "commissions"
   | "certificates"
   | "blog"
@@ -123,6 +124,12 @@ const GROUPS: { heading: string; items: Item[] }[] = [
         label: "Categories, places & themes",
         minimum: "EDITOR",
         icon: "taxonomy",
+      },
+      {
+        href: "/admin/media",
+        label: "Media library",
+        minimum: "EDITOR",
+        icon: "media",
       },
       {
         href: "/admin/commissions",
@@ -418,6 +425,14 @@ function SidebarIcon({ name }: { name: IconName }) {
           <path d="M4 7V4h6l8 8-6 6-8-8V7Z" />
           <circle cx="7.5" cy="7.5" r="1" />
           <path d="m14 4 6 6-5 5" />
+        </svg>
+      );
+    case "media":
+      return (
+        <svg {...props}>
+          <rect x="3" y="4" width="18" height="16" rx="2" />
+          <path d="M7 15l3.5-3.5 3 3 2.5-2.5L19 15" />
+          <circle cx="8.5" cy="8.5" r="1.3" />
         </svg>
       );
     case "commissions":
