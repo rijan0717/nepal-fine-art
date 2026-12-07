@@ -93,6 +93,22 @@ const nextConfig: NextConfig = {
   images: {
     deviceSizes: [640, 828, 1080, 1440, 1920],
     imageSizes: [32, 64, 96, 160, 256, 384],
+
+    /**
+     * AVIF first, WebP second.
+     *
+     * The default is WebP only. AVIF is typically 20–30% smaller again
+     * at the same quality, which matters most on exactly the connection
+     * this gallery's buyers are on — a phone in Nepal — and the whole
+     * page is photographs.
+     *
+     * The cost is encode time on a cache miss: AVIF is slower to encode
+     * than WebP, so the first request for a given size pays for it.
+     * Every later request is served from the image cache, and the
+     * browser falls back to WebP where AVIF is unsupported, so there is
+     * no device this makes worse.
+     */
+    formats: ["image/avif", "image/webp"],
   },
 
   // Error detail belongs in the server log, not in a response header that
