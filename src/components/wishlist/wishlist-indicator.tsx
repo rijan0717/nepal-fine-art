@@ -68,9 +68,9 @@ export function WishlistIndicator() {
           className={`h-5 w-5 transition-transform duration-200 ${
             landing ? "scale-125 text-[#0a0a0a]" : "scale-100"
           }`}
-          fill={count > 0 ? "#0a0a0a" : "none"}
+          fill="none"
           stroke="currentColor"
-          strokeWidth="1.6"
+          strokeWidth="1.5"
           strokeLinecap="round"
           strokeLinejoin="round"
           aria-hidden="true"

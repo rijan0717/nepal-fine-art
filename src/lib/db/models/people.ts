@@ -80,6 +80,7 @@ const sessionSchema = new Schema(
     userAgent: String,
     ipAddress: String,
     expiresAt: { type: Date, required: true },
+    persistent: { type: Boolean, default: true },
     revokedAt: { type: Date, default: null },
     replacedBy: { type: Schema.Types.ObjectId, ref: "Session", default: null },
   },

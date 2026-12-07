@@ -1,7 +1,7 @@
 "use server";
 
 import { readFile } from "node:fs/promises";
-import { join, resolve, sep } from "node:path";
+import { resolve, sep } from "node:path";
 import { revalidatePath, updateTag } from "next/cache";
 import { Types } from "mongoose";
 import sharp from "sharp";
@@ -234,7 +234,7 @@ async function loadSourceImageBuffer(
   sourceUrl: string,
 ): Promise<{ buffer: Buffer; mime: string } | null> {
   const masterDir = resolve(
-    process.cwd(),
+    /*turbopackIgnore: true*/ process.cwd(),
     process.env.MEDIA_MASTER_DIR ?? ".media-masters",
   );
   if (/^[a-zA-Z0-9_-]+$/.test(sourceMediaId)) {
@@ -250,9 +250,9 @@ async function loadSourceImageBuffer(
     }
   }
 
-  const publicRoot = resolve(process.cwd(), "public");
+  const publicRoot = resolve(/*turbopackIgnore: true*/ process.cwd(), "public");
   const rel = sourceUrl.replace(/^\/+/, "");
-  const fullPath = resolve(publicRoot, rel);
+  const fullPath = resolve(/*turbopackIgnore: true*/ publicRoot, rel);
   if (!fullPath.startsWith(publicRoot + sep)) return null;
 
   try {
@@ -631,8 +631,4 @@ export async function setArtworkImageAltAction(
   updateTag(ARTWORKS_TAG);
   revalidatePath(`/admin/artworks/${artworkId}`);
   return { ok: true };
-}
-
-export function describeJoinSafeHint() {
-  return join("public", "media");
 }

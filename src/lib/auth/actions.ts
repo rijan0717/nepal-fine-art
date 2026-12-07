@@ -8,6 +8,7 @@ import { localePath } from "@/lib/seo/urls";
 import { connectDb, User } from "@/lib/db";
 import { hashPassword, verifyPassword, wasteTimeLikeAVerify } from "./password";
 import { createSession, destroySession, readSessionUser } from "./session";
+import { parseRememberMeFlag } from "./session-policy";
 import { isNextKey, resolveNext } from "./redirects";
 
 /**
@@ -99,6 +100,9 @@ export async function registerAction(
   // exists (proposal section 10.5, rule 7). Until then the account is usable
   // but unverified, and emailVerifiedAt stays null.
 
+  const rememberMe = parseRememberMeFlag(formData.get("rememberMe"));
+  const meta = await requestMeta();
+
   await createSession(
     {
       id: String(user._id),
@@ -106,7 +110,7 @@ export async function registerAction(
       name: user.name,
       role: user.role,
     },
-    await requestMeta(),
+    { ...meta, rememberMe },
   );
 
   // Straight to wherever they were headed when they were asked to sign in.
@@ -149,6 +153,9 @@ export async function loginAction(
     return { error: NO_MATCH };
   }
 
+  const rememberMe = parseRememberMeFlag(formData.get("rememberMe"));
+  const meta = await requestMeta();
+
   await createSession(
     {
       id: String(user._id),
@@ -156,7 +163,7 @@ export async function loginAction(
       name: user.name,
       role: user.role,
     },
-    await requestMeta(),
+    { ...meta, rememberMe },
   );
 
   const locale = await currentLocale();

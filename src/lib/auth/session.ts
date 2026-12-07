@@ -4,6 +4,10 @@ import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { SignJWT, jwtVerify, type JWTPayload } from "jose";
 import { connectDb, Session, User } from "@/lib/db";
+import {
+  ACCESS_TTL_SECONDS,
+  computeSessionPolicy,
+} from "./session-policy";
 
 /**
  * Session handling per proposal section 5.3: a short-lived access token plus
@@ -17,9 +21,6 @@ import { connectDb, Session, User } from "@/lib/db";
 
 const ACCESS_COOKIE = "nfa_access";
 const REFRESH_COOKIE = "nfa_refresh";
-
-const ACCESS_TTL_SECONDS = 15 * 60;
-const REFRESH_TTL_DAYS = 30;
 
 export type Role = "CUSTOMER" | "TRANSLATOR" | "EDITOR" | "ADMIN";
 
@@ -74,7 +75,11 @@ export async function verifyAccessToken(
   }
 }
 
-async function setCookies(user: SessionUser, rawRefresh: string, expiresAt: Date) {
+async function setCookies(
+  user: SessionUser,
+  rawRefresh: string,
+  policy: ReturnType<typeof computeSessionPolicy>,
+) {
   const jar = await cookies();
   const secure = process.env.NODE_ENV === "production";
 
@@ -83,7 +88,9 @@ async function setCookies(user: SessionUser, rawRefresh: string, expiresAt: Date
     secure,
     sameSite: "lax",
     path: "/",
-    maxAge: ACCESS_TTL_SECONDS,
+    ...(policy.accessCookieMaxAge !== undefined
+      ? { maxAge: policy.accessCookieMaxAge }
+      : {}),
   });
 
   jar.set(REFRESH_COOKIE, rawRefresh, {
@@ -91,28 +98,32 @@ async function setCookies(user: SessionUser, rawRefresh: string, expiresAt: Date
     secure,
     sameSite: "lax",
     path: "/",
-    expires: expiresAt,
+    ...(policy.refreshCookieExpires
+      ? { expires: policy.refreshCookieExpires }
+      : {}),
   });
 }
 
 export async function createSession(
   user: SessionUser,
-  meta: { userAgent?: string; ipAddress?: string } = {},
+  meta: { userAgent?: string; ipAddress?: string; rememberMe?: boolean } = {},
 ): Promise<void> {
   await connectDb();
 
   const rawRefresh = randomBytes(32).toString("base64url");
-  const expiresAt = new Date(Date.now() + REFRESH_TTL_DAYS * 86_400_000);
+  const rememberMe = meta.rememberMe !== false;
+  const policy = computeSessionPolicy(rememberMe);
 
   await Session.create({
     user: user.id,
     refreshTokenHash: hashToken(rawRefresh),
-    expiresAt,
+    expiresAt: policy.expiresAt,
+    persistent: policy.persistent,
     userAgent: meta.userAgent,
     ipAddress: meta.ipAddress,
   });
 
-  await setCookies(user, rawRefresh, expiresAt);
+  await setCookies(user, rawRefresh, policy);
 }
 
 /**
@@ -164,12 +175,14 @@ export async function refreshSession(): Promise<SessionUser | null> {
   };
 
   const newRaw = randomBytes(32).toString("base64url");
-  const expiresAt = new Date(Date.now() + REFRESH_TTL_DAYS * 86_400_000);
+  const rememberMe = session.persistent !== false;
+  const policy = computeSessionPolicy(rememberMe);
 
   const replacement = await Session.create({
     user: user.id,
     refreshTokenHash: hashToken(newRaw),
-    expiresAt,
+    expiresAt: policy.expiresAt,
+    persistent: policy.persistent,
     userAgent: session.userAgent,
     ipAddress: session.ipAddress,
   });
@@ -179,7 +192,7 @@ export async function refreshSession(): Promise<SessionUser | null> {
     { $set: { replacedBy: replacement._id, revokedAt: new Date() } },
   );
 
-  await setCookies(user, newRaw, expiresAt);
+  await setCookies(user, newRaw, policy);
   return user;
 }
 

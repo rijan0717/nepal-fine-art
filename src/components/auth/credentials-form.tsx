@@ -93,20 +93,33 @@ export function CredentialsForm({
         </Field>
 
         {!isRegister && (
-          <p className="-mt-3 text-right">
+          <div className="-mt-2 flex items-center justify-between gap-4">
+            <label
+              htmlFor="rememberMe"
+              className="inline-flex cursor-pointer items-center gap-2 text-xs text-ink-muted select-none hover:text-ink"
+            >
+              <input
+                id="rememberMe"
+                name="rememberMe"
+                type="checkbox"
+                className="h-4 w-4 rounded border-line-strong accent-[#0a0a0a]"
+              />
+              <span>{t("rememberMe")}</span>
+            </label>
+
             <Link
               href="/forgot-password"
               className="text-xs text-ink-muted hover:text-ink underline underline-offset-4"
             >
               {t("forgotPassword")}
             </Link>
-          </p>
+          </div>
         )}
 
         <button
           type="submit"
           disabled={pending}
-          className="w-full bg-ink text-paper px-6 py-3 text-sm hover:bg-deep transition-colors disabled:opacity-50"
+          className="w-full rounded-lg bg-ink text-paper px-6 py-3 text-sm hover:bg-deep transition-colors disabled:opacity-50"
         >
           {pending
             ? isRegister
