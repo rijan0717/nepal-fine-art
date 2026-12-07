@@ -101,10 +101,10 @@ export default async function AdminDashboard({
   return (
     <div className="space-y-10 max-w-6xl">
       {/* --- Studio Header ------------------------------------------------ */}
-      <header className="flex flex-col gap-5 border-b border-stone-200 pb-6 md:flex-row md:items-end md:justify-between">
+      <header className="flex flex-col gap-5 border-b border-line pb-6 md:flex-row md:items-end md:justify-between">
         <div>
-          <p className="text-xs text-stone-400">Studio desk · {window}-day view</p>
-          <h1 className="mt-1 font-display text-3xl text-stone-900">
+          <p className="text-xs text-ink-faint">Studio desk · {window}-day view</p>
+          <h1 className="mt-1 font-display text-3xl text-ink">
             Good to see you, {user.name.split(" ")[0]}.
           </h1>
         </div>
@@ -120,7 +120,7 @@ export default async function AdminDashboard({
               </Link>
               <Link
                 href="/admin/catalogue"
-                className="border border-stone-300 bg-white px-3.5 py-2 text-stone-700 hover:border-stone-900 hover:text-stone-900 transition-colors"
+                className="border border-line-strong bg-paper px-3.5 py-2 text-ink-muted hover:border-ink hover:text-ink transition-colors"
               >
                 Categories, places &amp; themes
               </Link>
@@ -129,7 +129,7 @@ export default async function AdminDashboard({
           {isAdmin && (
             <Link
               href="/admin/users/new"
-              className="border border-stone-300 bg-white px-3.5 py-2 text-stone-700 hover:border-stone-900 hover:text-stone-900 transition-colors"
+              className="border border-line-strong bg-paper px-3.5 py-2 text-ink-muted hover:border-ink hover:text-ink transition-colors"
             >
               + New user
             </Link>
@@ -140,15 +140,15 @@ export default async function AdminDashboard({
       {/* --- Key Figures -------------------------------------------------- */}
       {isAdmin ? (
         <section aria-label="Studio numbers">
-          <div className="grid border border-stone-200 bg-white sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-stone-200">
+          <div className="grid border border-line bg-paper sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-line">
             <div className="p-5">
-              <div className="text-xs uppercase tracking-[0.1em] text-stone-500">
+              <div className="text-xs uppercase tracking-[0.1em] text-ink-muted">
                 Confirmed · {window} days
               </div>
-              <div className="mt-2 font-display text-2xl text-stone-900 tabular-nums">
+              <div className="mt-2 font-display text-2xl text-ink tabular-nums">
                 {npr(current)}
               </div>
-              <p className="mt-1.5 text-xs text-stone-500">
+              <p className="mt-1.5 text-xs text-ink-muted">
                 {change === null ? (
                   <span>Nothing confirmed in prior {window}d</span>
                 ) : (
@@ -168,13 +168,13 @@ export default async function AdminDashboard({
             </div>
 
             <div className="p-5">
-              <div className="text-xs uppercase tracking-[0.1em] text-stone-500">
+              <div className="text-xs uppercase tracking-[0.1em] text-ink-muted">
                 Received all time
               </div>
-              <div className="mt-2 font-display text-2xl text-stone-900 tabular-nums">
+              <div className="mt-2 font-display text-2xl text-ink tabular-nums">
                 {npr(data.revenue.confirmedNpr)}
               </div>
-              <p className="mt-1.5 text-xs text-stone-500 tabular-nums">
+              <p className="mt-1.5 text-xs text-ink-muted tabular-nums">
                 {data.revenue.averageOrderNpr > 0
                   ? `${npr(data.revenue.averageOrderNpr)} per order on average`
                   : "No confirmed payments yet"}
@@ -183,33 +183,33 @@ export default async function AdminDashboard({
 
             <Link
               href="/admin/orders"
-              className="block p-5 hover:bg-stone-50/70 transition-colors"
+              className="block p-5 hover:bg-paper-sunk/70 transition-colors"
             >
-              <div className="text-xs uppercase tracking-[0.1em] text-stone-500">
+              <div className="text-xs uppercase tracking-[0.1em] text-ink-muted">
                 Orders · {window} days
               </div>
-              <div className="mt-2 font-display text-2xl text-stone-900 tabular-nums">
+              <div className="mt-2 font-display text-2xl text-ink tabular-nums">
                 {data.orders.last30}
               </div>
-              <p className="mt-1.5 text-xs text-stone-500 tabular-nums">
+              <p className="mt-1.5 text-xs text-ink-muted tabular-nums">
                 {data.orders.total} orders recorded
               </p>
             </Link>
 
             <Link
               href="/admin/artworks?status=AVAILABLE"
-              className="block p-5 hover:bg-stone-50/70 transition-colors"
+              className="block p-5 hover:bg-paper-sunk/70 transition-colors"
             >
-              <div className="text-xs uppercase tracking-[0.1em] text-stone-500">
+              <div className="text-xs uppercase tracking-[0.1em] text-ink-muted">
                 Available to collect
               </div>
-              <div className="mt-2 font-display text-2xl text-stone-900 tabular-nums">
+              <div className="mt-2 font-display text-2xl text-ink tabular-nums">
                 {data.catalogue.available}{" "}
-                <span className="font-body text-sm text-stone-400">
+                <span className="font-body text-sm text-ink-faint">
                   of {data.catalogue.total}
                 </span>
               </div>
-              <p className="mt-1.5 text-xs text-stone-500 tabular-nums">
+              <p className="mt-1.5 text-xs text-ink-muted tabular-nums">
                 {data.catalogue.sold} sold · {data.catalogue.draft} in draft
               </p>
             </Link>
@@ -217,7 +217,7 @@ export default async function AdminDashboard({
         </section>
       ) : (
         <section aria-label="Catalogue snapshot">
-          <div className="grid border border-stone-200 bg-white sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-stone-200">
+          <div className="grid border border-line bg-paper sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-line">
             <LedgerCell
               label="Total works"
               value={data.catalogue.total}
@@ -245,18 +245,18 @@ export default async function AdminDashboard({
       {/* --- Waiting on the Desk ------------------------------------------ */}
       <section aria-label="Waiting on the desk">
         <div className="flex items-baseline justify-between mb-3">
-          <h2 className="text-xs uppercase tracking-[0.12em] text-stone-500">
+          <h2 className="text-xs uppercase tracking-[0.12em] text-ink-muted">
             Waiting on the desk
           </h2>
           {waiting.length > 0 && (
-            <span className="text-xs text-stone-400 tabular-nums">
+            <span className="text-xs text-ink-faint tabular-nums">
               {waiting.length} {waiting.length === 1 ? "task" : "tasks"}
             </span>
           )}
         </div>
 
         {waiting.length === 0 ? (
-          <p className="border border-stone-200 bg-white px-5 py-4 text-sm text-stone-600">
+          <p className="border border-line bg-paper px-5 py-4 text-sm text-ink-muted">
             The desk is clear — orders, enquiries, photos, and translations are
             all current.
           </p>
@@ -266,12 +266,12 @@ export default async function AdminDashboard({
               <Link
                 key={item.label}
                 href={item.href}
-                className="group flex items-baseline justify-between gap-4 border border-stone-200 border-l-2 border-l-[#E2A23B] bg-white px-4 py-3.5 hover:border-stone-400 transition-colors"
+                className="group flex items-baseline justify-between gap-4 border border-line border-l-2 border-l-[#E2A23B] bg-paper px-4 py-3.5 hover:border-ink-faint transition-colors"
               >
-                <span className="text-sm text-stone-700 group-hover:text-stone-900">
+                <span className="text-sm text-ink-muted group-hover:text-ink">
                   {item.label}
                 </span>
-                <span className="font-display text-xl text-stone-900 tabular-nums shrink-0">
+                <span className="font-display text-xl text-ink tabular-nums shrink-0">
                   {item.value}
                 </span>
               </Link>
@@ -291,18 +291,18 @@ export default async function AdminDashboard({
             />
 
             <div className="space-y-6">
-              <div className="border border-stone-200 bg-white p-5">
+              <div className="border border-line bg-paper p-5">
                 <div className="flex items-baseline justify-between mb-4">
-                  <h3 className="text-xs uppercase tracking-[0.12em] text-stone-500">
+                  <h3 className="text-xs uppercase tracking-[0.12em] text-ink-muted">
                     Orders by stage
                   </h3>
-                  <span className="text-xs text-stone-400 tabular-nums">
+                  <span className="text-xs text-ink-faint tabular-nums">
                     {data.orders.total} total
                   </span>
                 </div>
 
                 {data.orders.byStatus.length === 0 ? (
-                  <p className="text-sm text-stone-500">No orders yet.</p>
+                  <p className="text-sm text-ink-muted">No orders yet.</p>
                 ) : (
                   <ul className="space-y-3">
                     {data.orders.byStatus.map((row) => {
@@ -315,17 +315,17 @@ export default async function AdminDashboard({
                           <div className="flex justify-between gap-3 mb-1">
                             <Link
                               href={`/admin/orders?status=${row.status}`}
-                              className="text-stone-700 hover:text-[#1E2557] transition-colors"
+                              className="text-ink-muted hover:text-[#1E2557] transition-colors"
                             >
                               {STATUS_LABEL[row.status as OrderStatus] ??
                                 row.status}
                             </Link>
-                            <span className="text-stone-900 tabular-nums">
+                            <span className="text-ink tabular-nums">
                               {row.count}
                             </span>
                           </div>
                           <div
-                            className="h-1 bg-stone-100"
+                            className="h-1 bg-paper-deep"
                             role="presentation"
                           >
                             <div
@@ -341,23 +341,23 @@ export default async function AdminDashboard({
               </div>
 
               {data.topArtworks.length > 0 && (
-                <div className="border border-stone-200 bg-white p-5">
-                  <h3 className="text-xs uppercase tracking-[0.12em] text-stone-500 mb-3">
+                <div className="border border-line bg-paper p-5">
+                  <h3 className="text-xs uppercase tracking-[0.12em] text-ink-muted mb-3">
                     Most collected
                   </h3>
-                  <ul className="divide-y divide-stone-100">
+                  <ul className="divide-y divide-line">
                     {data.topArtworks.map((row, idx) => (
                       <li
                         key={row.title}
                         className="py-2 first:pt-0 last:pb-0 flex items-baseline justify-between gap-3 text-sm"
                       >
-                        <span className="truncate text-stone-700">
-                          <span className="mr-2 text-xs text-stone-400 tabular-nums">
+                        <span className="truncate text-ink-muted">
+                          <span className="mr-2 text-xs text-ink-faint tabular-nums">
                             0{idx + 1}.
                           </span>
                           {row.title}
                         </span>
-                        <span className="shrink-0 text-xs text-stone-900 tabular-nums">
+                        <span className="shrink-0 text-xs text-ink tabular-nums">
                           {row.count} · {npr(row.totalNpr)}
                         </span>
                       </li>
@@ -373,22 +373,22 @@ export default async function AdminDashboard({
       {/* --- The Wall & Writing Desk -------------------------------------- */}
       <section aria-label="Catalogue and writing">
         <div className="grid gap-6 lg:grid-cols-2">
-          <div className="border border-stone-200 bg-white p-6 flex flex-col justify-between">
+          <div className="border border-line bg-paper p-6 flex flex-col justify-between">
             <div>
               <div className="flex items-baseline justify-between gap-3 mb-4">
-                <h2 className="text-xs uppercase tracking-[0.12em] text-stone-500">
+                <h2 className="text-xs uppercase tracking-[0.12em] text-ink-muted">
                   The collection
                 </h2>
                 <Link
                   href="/admin/artworks"
-                  className="text-xs text-stone-600 underline underline-offset-4 hover:text-stone-900"
+                  className="text-xs text-ink-muted underline underline-offset-4 hover:text-ink"
                 >
                   All works
                 </Link>
               </div>
 
               <div
-                className="flex h-1.5 w-full overflow-hidden bg-stone-100"
+                className="flex h-1.5 w-full overflow-hidden bg-paper-deep"
                 role="img"
                 aria-label={`Available ${availablePct}%, Reserved ${reservedPct}%, Sold ${soldPct}%, Drafts ${draftPct}%`}
               >
@@ -412,7 +412,7 @@ export default async function AdminDashboard({
                 )}
                 {draftPct > 0 && (
                   <div
-                    className="bg-stone-300"
+                    className="bg-line-strong"
                     style={{ width: `${draftPct}%` }}
                   />
                 )}
@@ -440,31 +440,31 @@ export default async function AdminDashboard({
                 <CollectionStat
                   label="Drafts"
                   value={data.catalogue.draft}
-                  dotClass="bg-stone-400"
+                  dotClass="bg-ink-faint"
                   href="/admin/artworks?status=DRAFT"
                 />
               </div>
             </div>
 
             {isEditor && (
-              <div className="mt-6 pt-4 border-t border-stone-100 flex flex-wrap items-center justify-between gap-3 text-xs">
-                <span className="text-stone-400">Catalogue taxonomy</span>
+              <div className="mt-6 pt-4 border-t border-line flex flex-wrap items-center justify-between gap-3 text-xs">
+                <span className="text-ink-faint">Catalogue taxonomy</span>
                 <div className="flex flex-wrap gap-4">
                   <Link
                     href="/admin/catalogue?tab=category"
-                    className="text-stone-700 hover:text-[#1E2557] underline underline-offset-4"
+                    className="text-ink-muted hover:text-[#1E2557] underline underline-offset-4"
                   >
                     Categories ({data.catalogue.categories})
                   </Link>
                   <Link
                     href="/admin/catalogue?tab=place"
-                    className="text-stone-700 hover:text-[#1E2557] underline underline-offset-4"
+                    className="text-ink-muted hover:text-[#1E2557] underline underline-offset-4"
                   >
                     Places ({data.catalogue.places})
                   </Link>
                   <Link
                     href="/admin/catalogue?tab=theme"
-                    className="text-stone-700 hover:text-[#1E2557] underline underline-offset-4"
+                    className="text-ink-muted hover:text-[#1E2557] underline underline-offset-4"
                   >
                     Themes ({data.catalogue.themes})
                   </Link>
@@ -474,25 +474,25 @@ export default async function AdminDashboard({
           </div>
 
           {isEditor && (
-            <div className="border border-stone-200 bg-white p-6 flex flex-col justify-between">
+            <div className="border border-line bg-paper p-6 flex flex-col justify-between">
               <div>
-                <h2 className="text-xs uppercase tracking-[0.12em] text-stone-500 mb-4">
+                <h2 className="text-xs uppercase tracking-[0.12em] text-ink-muted mb-4">
                   Writing, certificates &amp; accounts
                 </h2>
 
-                <dl className="divide-y divide-stone-100 text-sm">
+                <dl className="divide-y divide-line text-sm">
                   <div className="py-2.5 flex items-baseline justify-between gap-4">
                     <dt>
                       <Link
                         href="/admin/posts"
-                        className="text-stone-700 hover:text-stone-900"
+                        className="text-ink-muted hover:text-ink"
                       >
                         Journal essays
                       </Link>
                     </dt>
-                    <dd className="tabular-nums text-stone-900">
+                    <dd className="tabular-nums text-ink">
                       {data.content.publishedPosts} published{" "}
-                      <span className="text-stone-400">
+                      <span className="text-ink-faint">
                         / {data.content.posts}
                       </span>
                     </dd>
@@ -502,14 +502,14 @@ export default async function AdminDashboard({
                     <dt>
                       <Link
                         href="/admin/pages"
-                        className="text-stone-700 hover:text-stone-900"
+                        className="text-ink-muted hover:text-ink"
                       >
                         Gallery pages
                       </Link>
                     </dt>
-                    <dd className="tabular-nums text-stone-900">
+                    <dd className="tabular-nums text-ink">
                       {data.content.publishedPages} published{" "}
-                      <span className="text-stone-400">
+                      <span className="text-ink-faint">
                         / {data.content.pages}
                       </span>
                     </dd>
@@ -519,15 +519,15 @@ export default async function AdminDashboard({
                     <dt>
                       <Link
                         href="/admin/certificates"
-                        className="text-stone-700 hover:text-stone-900"
+                        className="text-ink-muted hover:text-ink"
                       >
                         Authenticity certificates
                       </Link>
                     </dt>
-                    <dd className="tabular-nums text-stone-900">
+                    <dd className="tabular-nums text-ink">
                       {data.certificates.issued} issued
                       {data.certificates.withdrawn > 0 && (
-                        <span className="text-stone-400">
+                        <span className="text-ink-faint">
                           {" "}
                           · {data.certificates.withdrawn} withdrawn
                         </span>
@@ -540,12 +540,12 @@ export default async function AdminDashboard({
                       <dt>
                         <Link
                           href="/admin/users"
-                          className="text-stone-700 hover:text-stone-900"
+                          className="text-ink-muted hover:text-ink"
                         >
                           Registered accounts
                         </Link>
                       </dt>
-                      <dd className="tabular-nums text-stone-900">
+                      <dd className="tabular-nums text-ink">
                         {data.usersTotal}
                       </dd>
                     </div>
@@ -553,7 +553,7 @@ export default async function AdminDashboard({
                 </dl>
               </div>
 
-              <div className="mt-5 pt-4 border-t border-stone-100 flex items-center justify-between text-xs text-stone-500">
+              <div className="mt-5 pt-4 border-t border-line flex items-center justify-between text-xs text-ink-muted">
                 <span>
                   Email queue: {data.email.pending} pending
                   {data.email.abandoned > 0
@@ -563,7 +563,7 @@ export default async function AdminDashboard({
                 {isAdmin && (
                   <Link
                     href="/admin/settings"
-                    className="text-stone-700 underline underline-offset-4 hover:text-stone-900"
+                    className="text-ink-muted underline underline-offset-4 hover:text-ink"
                   >
                     System status
                   </Link>
@@ -578,21 +578,21 @@ export default async function AdminDashboard({
       {isAdmin && data.recentOrders.length > 0 && (
         <section aria-label="Latest orders">
           <div className="flex items-baseline justify-between mb-3">
-            <h2 className="text-xs uppercase tracking-[0.12em] text-stone-500">
+            <h2 className="text-xs uppercase tracking-[0.12em] text-ink-muted">
               Latest orders
             </h2>
             <Link
               href="/admin/orders"
-              className="text-xs text-stone-600 underline underline-offset-4 hover:text-stone-900"
+              className="text-xs text-ink-muted underline underline-offset-4 hover:text-ink"
             >
               All orders
             </Link>
           </div>
 
-          <div className="border border-stone-200 bg-white overflow-x-auto">
+          <div className="border border-line bg-paper overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-stone-200 text-left text-xs text-stone-400">
+                <tr className="border-b border-line text-left text-xs text-ink-faint">
                   <th scope="col" className="py-2.5 px-4 font-normal">
                     Order
                   </th>
@@ -616,11 +616,11 @@ export default async function AdminDashboard({
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-stone-100">
+              <tbody className="divide-y divide-line">
                 {data.recentOrders.map((order) => (
                   <tr
                     key={order.id}
-                    className="hover:bg-stone-50/70 transition-colors"
+                    className="hover:bg-paper-sunk/70 transition-colors"
                   >
                     <td className="py-2.5 px-4">
                       <Link
@@ -630,17 +630,17 @@ export default async function AdminDashboard({
                         {order.orderNo}
                       </Link>
                     </td>
-                    <td className="py-2.5 px-4 text-stone-700">
+                    <td className="py-2.5 px-4 text-ink-muted">
                       {order.customer}
                     </td>
-                    <td className="py-2.5 px-4 text-stone-600">
+                    <td className="py-2.5 px-4 text-ink-muted">
                       {STATUS_LABEL[order.status as OrderStatus] ??
                         order.status}
                     </td>
-                    <td className="py-2.5 px-4 text-stone-900 text-right tabular-nums">
+                    <td className="py-2.5 px-4 text-ink text-right tabular-nums">
                       {npr(order.totalNpr)}
                     </td>
-                    <td className="py-2.5 px-4 text-stone-500 text-right tabular-nums">
+                    <td className="py-2.5 px-4 text-ink-muted text-right tabular-nums">
                       {dates.format(order.placedAt)}
                     </td>
                   </tr>
@@ -668,13 +668,13 @@ function CollectionStat({
   return (
     <Link
       href={href}
-      className="group block border-t border-stone-100 pt-3 hover:border-stone-400 transition-colors"
+      className="group block border-t border-line pt-3 hover:border-ink-faint transition-colors"
     >
-      <div className="flex items-center gap-1.5 text-xs text-stone-500">
+      <div className="flex items-center gap-1.5 text-xs text-ink-muted">
         <span className={`inline-block h-1.5 w-1.5 rounded-full ${dotClass}`} />
         <span>{label}</span>
       </div>
-      <div className="mt-1 font-display text-xl text-stone-900 tabular-nums">
+      <div className="mt-1 font-display text-xl text-ink tabular-nums">
         {value}
       </div>
     </Link>
@@ -693,12 +693,12 @@ function LedgerCell({
   return (
     <Link
       href={href}
-      className="block p-5 hover:bg-stone-50/70 transition-colors"
+      className="block p-5 hover:bg-paper-sunk/70 transition-colors"
     >
-      <div className="text-xs uppercase tracking-[0.1em] text-stone-500">
+      <div className="text-xs uppercase tracking-[0.1em] text-ink-muted">
         {label}
       </div>
-      <div className="mt-2 font-display text-2xl text-stone-900 tabular-nums">
+      <div className="mt-2 font-display text-2xl text-ink tabular-nums">
         {value}
       </div>
     </Link>

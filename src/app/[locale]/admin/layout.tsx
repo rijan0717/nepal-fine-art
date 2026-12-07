@@ -5,6 +5,7 @@ import {
   countNewSuggestions,
 } from "@/lib/translations/queries";
 import { pendingReviewCount } from "@/lib/reviews/queries";
+import { waitingCount } from "@/lib/admin/waitlist";
 import { systemWarnings } from "@/lib/admin/system-status";
 import { requireRole } from "@/lib/auth/guards";
 import { SignOutButton } from "@/components/auth/sign-out-button";
@@ -40,6 +41,7 @@ export default async function AdminLayout({
     needingTranslation,
     newSuggestions,
     pendingReviews,
+    stillWaiting,
   ] = await Promise.all([
     Order.countDocuments({ status: "PLACED" }),
     Payment.countDocuments({ status: "AWAITING_VERIFICATION" }),
@@ -47,6 +49,7 @@ export default async function AdminLayout({
     countNeedingTranslation(),
     countNewSuggestions(),
     pendingReviewCount(),
+    waitingCount(),
   ]);
 
   // Only an administrator can act on any of these, and only an
@@ -64,6 +67,7 @@ export default async function AdminLayout({
           "/admin/translations": needingTranslation,
           "/admin/suggestions": newSuggestions,
           "/admin/reviews": pendingReviews,
+          "/admin/waitlist": stillWaiting,
         }}
       />
 
