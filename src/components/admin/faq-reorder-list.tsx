@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { reorderFaqsAction } from "@/lib/faq/actions";
+import { deleteFaqAction, reorderFaqsAction } from "@/lib/faq/actions";
 import type { AdminFaq } from "@/lib/faq/queries";
 import { FaqRowEditor } from "./faq-row-editor";
 
@@ -29,6 +29,19 @@ export function FaqReorderList({ rows }: { rows: AdminFaq[] }) {
   const [order, setOrder] = useState(rows);
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
+
+  /**
+   * One row open at a time, not a set.
+   *
+   * Editing two questions at once is not a thing anyone does, and
+   * allowing it brings back the wall of forms this collapse was meant
+   * to remove. Opening a second row closes the first — anything typed
+   * and not saved is lost, which is why Save sits at the bottom of the
+   * open editor rather than being implied.
+   */
+  const [editing, setEditing] = useState<string | null>(null);
+  /** The row whose delete is awaiting confirmation. */
+  const [confirming, setConfirming] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [pending, startTransition] = useTransition();
 
@@ -123,13 +136,16 @@ export function FaqReorderList({ rows }: { rows: AdminFaq[] }) {
               setDragging(null);
               setOver(null);
             }}
-            className={`border bg-paper p-5 transition-colors ${
+            className={`border bg-paper transition-colors ${
               over === row.id && dragging !== row.id
                 ? "border-accent"
                 : "border-line"
             } ${dragging === row.id ? "opacity-50" : ""}`}
           >
-            <div className="mb-3 flex items-center gap-3 border-b border-line pb-3">
+            {/* One line per question. The editor used to be open on
+                every row at once, which made ten questions a page you
+                had to scroll past rather than a list you could read. */}
+            <div className="flex items-center gap-3 px-4 py-3">
               {/*
                 Only the handle is draggable, not the whole row. A row
                 that drags from anywhere cannot have text selected in
@@ -170,7 +186,7 @@ export function FaqReorderList({ rows }: { rows: AdminFaq[] }) {
                 </span>
               )}
 
-              <span className="ml-auto flex shrink-0 gap-1">
+              <span className="ml-auto flex shrink-0 items-center gap-1">
                 <NudgeButton
                   label={`Move "${row.questionEn}" up`}
                   disabled={i === 0}
@@ -183,8 +199,79 @@ export function FaqReorderList({ rows }: { rows: AdminFaq[] }) {
                   onClick={() => nudge(row.id, 1)}
                   direction="down"
                 />
+
+                <IconButton
+                  label={
+                    editing === row.id
+                      ? `Close the editor for "${row.questionEn}"`
+                      : `Edit "${row.questionEn}"`
+                  }
+                  expanded={editing === row.id}
+                  controls={`faq-editor-${row.id}`}
+                  onClick={() =>
+                    setEditing((current) =>
+                      current === row.id ? null : row.id,
+                    )
+                  }
+                >
+                  <path d="M4 12.5V15h2.5l7-7L11 5.5l-7 7Z" />
+                  <path d="m12 4.5 1.5-1.5 2.5 2.5L14.5 7" />
+                </IconButton>
+
+                <IconButton
+                  label={
+                    confirming === row.id
+                      ? `Cancel deleting "${row.questionEn}"`
+                      : `Delete "${row.questionEn}"`
+                  }
+                  danger
+                  onClick={() =>
+                    setConfirming((current) =>
+                      current === row.id ? null : row.id,
+                    )
+                  }
+                >
+                  <path d="M3.5 5h11M7 5V3.5h4V5M5 5l.7 9.5h6.6L13 5" />
+                </IconButton>
               </span>
             </div>
+
+            {/*
+              Deleting asks first, inline rather than in a dialog.
+
+              It is permanent and it is one icon away from Edit, so the
+              two are easy to confuse — but a modal for a single row in
+              a list is heavier than the decision deserves, and it
+              hides the row you are deciding about.
+            */}
+            {confirming === row.id && (
+              <div className="flex flex-wrap items-center gap-3 border-t border-line bg-paper-sunk px-4 py-3">
+                <p className="text-sm text-ink">
+                  Delete this question permanently?
+                </p>
+                <p className="text-xs text-ink-faint">
+                  Unpublish it instead if you may want it back.
+                </p>
+                <span className="ml-auto flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setConfirming(null)}
+                    className="border border-line px-3 py-1.5 text-xs text-ink hover:border-ink transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <form action={deleteFaqAction}>
+                    <input type="hidden" name="id" value={row.id} />
+                    <button
+                      type="submit"
+                      className="border border-danger bg-danger/5 px-3 py-1.5 text-xs text-danger hover:bg-danger/10 transition-colors"
+                    >
+                      Delete
+                    </button>
+                  </form>
+                </span>
+              </div>
+            )}
 
             {/* The editor is imported, not passed in. It used to come
                 from the admin page as a `children` render prop — and
@@ -192,11 +279,69 @@ export function FaqReorderList({ rows }: { rows: AdminFaq[] }) {
                 function at runtime with "Functions are not valid as a
                 child of Client Components". Neither tsc nor the build
                 catches that; only opening the page does. */}
-            <FaqRowEditor row={row} />
+            {editing === row.id && (
+              <div id={`faq-editor-${row.id}`}>
+                <FaqRowEditor row={row} />
+              </div>
+            )}
           </li>
         ))}
       </ul>
     </div>
+  );
+}
+
+/**
+ * A square icon button.
+ *
+ * The icon is `aria-hidden` and the name is on the button, because an
+ * `<a>` or `<button>` whose entire content is a decorative SVG is an
+ * unlabelled control — the commonest way an icon row fails an audit.
+ * Each label names the question it acts on, so a screen-reader user
+ * hearing twenty buttons knows which row each belongs to.
+ */
+function IconButton({
+  label,
+  onClick,
+  children,
+  danger = false,
+  expanded,
+  controls,
+}: {
+  label: string;
+  onClick: () => void;
+  children: React.ReactNode;
+  danger?: boolean;
+  expanded?: boolean;
+  controls?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      aria-expanded={expanded}
+      aria-controls={controls}
+      className={`border border-line p-1.5 transition-colors ${
+        danger
+          ? "text-ink-muted hover:border-danger hover:text-danger"
+          : "text-ink-muted hover:border-ink hover:text-ink"
+      } ${expanded ? "border-ink text-ink" : ""}`}
+    >
+      <svg
+        viewBox="0 0 18 18"
+        className="h-4 w-4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        {children}
+      </svg>
+    </button>
   );
 }
 
