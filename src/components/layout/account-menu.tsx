@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { currentLocale } from "@/i18n/server";
-import { logoutAction } from "@/lib/auth/actions";
+import { SignOutButton } from "@/components/auth/sign-out-button";
 import { peekSessionUser } from "@/lib/auth/session";
 import { listMyOrders } from "@/lib/account/queries";
 import { formatNpr } from "@/lib/content/localise";
@@ -106,16 +106,17 @@ export async function AccountMenu() {
         )}
       </div>
 
-      {/* A form, not a link: signing out changes state and must not
-          be reachable by a prefetch or a crawler following a GET. */}
-      <form action={logoutAction} className="border-t border-line">
-        <button
-          type="submit"
+      {/* Asks first. Still a form posting to the server action
+          underneath — see components/auth/sign-out-button.tsx — because
+          signing out changes state and must not be reachable by a
+          prefetch or a crawler following a GET. */}
+      <div className="border-t border-line">
+        <SignOutButton
+          label={t("signOut")}
+          locale={locale}
           className="block w-full text-left px-4 py-2.5 text-sm font-bold text-ink-muted hover:bg-paper-deep hover:text-ink transition-colors"
-        >
-          {t("signOut")}
-        </button>
-      </form>
+        />
+      </div>
     </AccountDisclosure>
   );
 }

@@ -137,3 +137,39 @@ export async function seedFaqsAction(): Promise<void> {
 
   done();
 }
+
+/**
+ * Saving a new order.
+ *
+ * Takes the ids in the order they should appear and writes each one's
+ * position as its index, in a single bulk write rather than one update
+ * per row — ten round trips to reorder ten questions would make the
+ * drag feel like a form submission.
+ *
+ * IDS NOT IN THE COLLECTION ARE IGNORED rather than rejected. The list
+ * the browser is holding can be one question behind the database if
+ * someone else has just deleted one, and failing the whole reorder
+ * because of a row that no longer exists would lose the editor's work
+ * for no benefit.
+ */
+export async function reorderFaqsAction(ids: string[]): Promise<FaqState> {
+  await requireRole("EDITOR");
+
+  if (!Array.isArray(ids) || ids.length === 0) return { ok: true };
+  if (ids.length > 500) return { error: "Too many questions to reorder." };
+
+  const clean = ids.filter(
+    (id) => typeof id === "string" && /^[a-f0-9]{24}$/i.test(id),
+  );
+  if (clean.length === 0) return { error: "Nothing to reorder." };
+
+  await connectDb();
+  await Faq.bulkWrite(
+    clean.map((id, index) => ({
+      updateOne: { filter: { _id: id }, update: { $set: { position: index } } },
+    })),
+  );
+
+  done();
+  return { ok: true };
+}

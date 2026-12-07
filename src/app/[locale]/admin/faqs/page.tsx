@@ -6,6 +6,7 @@ import {
   updateFaqAction,
 } from "@/lib/faq/actions";
 import { NewFaqForm } from "@/components/admin/new-faq-form";
+import { FaqReorderList } from "@/components/admin/faq-reorder-list";
 
 export const metadata = { title: "FAQ" };
 
@@ -68,9 +69,10 @@ export default async function AdminFaqsPage() {
       <NewFaqForm />
 
       {rows.length > 0 && (
-        <ul className="mt-10 space-y-4">
-          {rows.map((row) => (
-            <li key={row.id} className="border border-line bg-paper p-5">
+        <div className="mt-10">
+          <FaqReorderList rows={rows}>
+            {(row) => (
+              <>
               <form action={updateFaqAction} className="space-y-4">
                 <input type="hidden" name="id" value={row.id} />
 
@@ -135,20 +137,11 @@ export default async function AdminFaqsPage() {
                 </div>
 
                 <div className="flex flex-wrap items-end gap-4 border-t border-line pt-4">
-                  <div className="w-24">
-                    <label className={labelClass} htmlFor={`pos-${row.id}`}>
-                      Position
-                    </label>
-                    <input
-                      id={`pos-${row.id}`}
-                      name="position"
-                      type="number"
-                      min={0}
-                      max={999}
-                      defaultValue={row.position}
-                      className={fieldClass}
-                    />
-                  </div>
+                  {/* The position is set by dragging now, and sent
+                      back unchanged so saving an edit cannot reshuffle
+                      the list. Two controls for one value is how they
+                      come to disagree. */}
+                  <input type="hidden" name="position" value={row.position} />
 
                   <label className="flex items-center gap-2 text-sm text-ink pb-2">
                     <input
@@ -184,9 +177,10 @@ export default async function AdminFaqsPage() {
                   Permanent. Unpublish instead if you may want it back.
                 </span>
               </form>
-            </li>
-          ))}
-        </ul>
+              </>
+            )}
+          </FaqReorderList>
+        </div>
       )}
     </div>
   );

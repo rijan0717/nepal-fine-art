@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { logoutAction } from "@/lib/auth/actions";
+import { SignOutButton } from "@/components/auth/sign-out-button";
 import { hasRole } from "@/lib/auth/guards";
 import type { SessionUser } from "@/lib/auth/session";
 
@@ -52,16 +52,11 @@ export async function SignedInPanel({ user }: { user: SessionUser }) {
           {t("goToAccount")}
         </Link>
 
-        {/* A form, not a link: signing out changes state and must not be
-            reachable by a prefetch or a crawler following a GET. */}
-        <form action={logoutAction}>
-          <button
-            type="submit"
-            className="w-full border border-line px-6 py-3 text-sm text-ink-muted hover:text-ink hover:border-ink transition-colors"
-          >
-            {t("signOutAndSwitch")}
-          </button>
-        </form>
+        {/* Asks first, like the other two. */}
+        <SignOutButton
+          label={t("signOutAndSwitch")}
+          className="w-full border border-line px-6 py-3 text-sm text-ink-muted hover:text-ink hover:border-ink transition-colors"
+        />
       </div>
 
       <p className="text-xs text-ink-faint">{t("switchHint")}</p>

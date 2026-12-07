@@ -51,6 +51,14 @@ export const FALLBACK_FAQS: Record<Locale, QA[]> = {
       q: "Can I see the work in person?",
       a: "Yes, viewings are by arrangement at the gallery in Kathmandu. Write to us with a few dates that suit you and we will confirm a time.",
     },
+    {
+      q: "How long does a commission take?",
+      a: "Between six and twelve weeks for most pieces, counted from the day the brief and the deposit are agreed rather than from first contact. Large canvases and work that needs the artist to travel to a location take longer, and we give a date in writing with the quote. We would rather quote twelve weeks and deliver in eight than the reverse.",
+    },
+    {
+      q: "I am reselling a piece. Can the buyer verify it?",
+      a: "Yes, and they do not need to contact us to do it. Every certificate of authenticity carries a code that can be checked on this website by anyone holding it, and the check reports the title, the year and whether the certificate has been revoked. The record stays valid however many times the work changes hands.",
+    },
   ],
   ne: [
     {
@@ -84,6 +92,14 @@ export const FALLBACK_FAQS: Record<Locale, QA[]> = {
     {
       q: "के कलाकृति प्रत्यक्ष हेर्न सकिन्छ?",
       a: "सकिन्छ, काठमाडौँस्थित ग्यालरीमा पूर्वनिर्धारित समयमा अवलोकन गर्न सकिन्छ। तपाईंलाई मिल्ने केही मिति लेखेर पठाउनुहोस्, हामी समय निश्चित गर्नेछौँ।",
+    },
+    {
+      q: "अर्डर गरिएको चित्र बन्न कति समय लाग्छ?",
+      a: "अधिकांश कलाकृतिका लागि छ देखि बाह्र हप्ता, जुन पहिलो सम्पर्कबाट होइन, विवरण र बैना रकम स्वीकृत भएको दिनबाट गनिन्छ। ठूला क्यानभास र कलाकार स्वयं स्थलमा पुग्नुपर्ने कामलाई बढी समय लाग्छ, र हामी कोटेशनसँगै मिति लिखित रूपमा दिन्छौँ।",
+    },
+    {
+      q: "म कलाकृति पुनः बिक्री गर्दैछु। खरिदकर्ताले प्रमाणित गर्न सक्छन्?",
+      a: "सक्छन्, र त्यसका लागि हामीलाई सम्पर्क गर्नुपर्दैन। हरेक मौलिकता प्रमाणपत्रमा रहेको कोड यही वेबसाइटमा जाँच्न सकिन्छ, र जाँचले कलाकृतिको नाम, वर्ष र प्रमाणपत्र रद्द भएको छ कि छैन देखाउँछ। कलाकृति जति पटक हस्तान्तरण भए पनि अभिलेख मान्य रहन्छ।",
     },
   ],
 };
