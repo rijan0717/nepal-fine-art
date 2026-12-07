@@ -12,5 +12,6 @@ export * from "./commissions";
 export * from "./people";
 export * from "./content";
 export * from "./reviews";
+export * from "./faq";
 export * from "./security";
 export * from "./email";
