@@ -30,14 +30,14 @@ export function SalesChart({
   const barWidth = width / filled.length;
 
   return (
-    <div className="border border-stone-200 bg-white p-6 flex flex-col justify-between">
+    <div className="border border-line bg-white p-6 flex flex-col justify-between">
       <div>
         <div className="flex flex-wrap items-start justify-between gap-4 mb-5">
           <div>
-            <h3 className="text-xs uppercase tracking-[0.12em] text-stone-500">
+            <h3 className="text-xs uppercase tracking-[0.12em] text-ink-muted">
               Confirmed payments · {days} days
             </h3>
-            <p className="mt-1 font-display text-2xl text-stone-900 tabular-nums">
+            <p className="mt-1 font-display text-2xl text-ink tabular-nums">
               NPR {total.toLocaleString("en-IN")}
             </p>
           </div>
@@ -53,7 +53,7 @@ export function SalesChart({
                   className={`px-2.5 py-1 transition-colors ${
                     active
                       ? "border-b-2 border-[#1E2557] font-semibold text-[#1E2557]"
-                      : "text-stone-500 hover:text-stone-900"
+                      : "text-ink-muted hover:text-ink"
                   }`}
                 >
                   {option}d
@@ -64,18 +64,18 @@ export function SalesChart({
         </div>
 
         {total === 0 ? (
-          <div className="border-y border-stone-100 py-10 text-center">
-            <p className="text-sm text-stone-600">
+          <div className="border-y border-line py-10 text-center">
+            <p className="text-sm text-ink-muted">
               No payments confirmed in the last {days} days.
             </p>
-            <p className="mt-1 text-xs text-stone-400">
+            <p className="mt-1 text-xs text-ink-faint">
               Try a 90-day view or review pending receipts under Orders.
             </p>
           </div>
         ) : (
           <>
             <div className="pt-1">
-              <div className="mb-1.5 flex justify-between text-[11px] text-stone-400 tabular-nums">
+              <div className="mb-1.5 flex justify-between text-[11px] text-ink-faint tabular-nums">
                 <span>Best day · NPR {max.toLocaleString("en-IN")}</span>
                 <span>Daily breakdown</span>
               </div>
@@ -149,7 +149,7 @@ export function SalesChart({
               </tbody>
             </table>
 
-            <div className="mt-2 flex justify-between text-[11px] text-stone-400 tabular-nums">
+            <div className="mt-2 flex justify-between text-[11px] text-ink-faint tabular-nums">
               <span>{filled[0]?.date}</span>
               <span>{filled[filled.length - 1]?.date}</span>
             </div>
@@ -157,14 +157,14 @@ export function SalesChart({
         )}
       </div>
 
-      <div className="mt-5 pt-3 border-t border-stone-100 flex flex-wrap items-center justify-between gap-4 text-xs text-stone-500">
+      <div className="mt-5 pt-3 border-t border-line flex flex-wrap items-center justify-between gap-4 text-xs text-ink-muted">
         <span className="tabular-nums">
           {activeDays.length} active {activeDays.length === 1 ? "day" : "days"}{" "}
           of {days}
         </span>
         {peak.totalNpr > 0 && (
           <span className="tabular-nums">
-            Peak on <strong className="font-medium text-stone-800">{peak.date}</strong>{" "}
+            Peak on <strong className="font-medium text-ink">{peak.date}</strong>{" "}
             (NPR {peak.totalNpr.toLocaleString("en-IN")})
           </span>
         )}
