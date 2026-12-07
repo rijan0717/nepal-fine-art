@@ -2,6 +2,10 @@
 
 import { useActionState, useRef, useState, useTransition } from "react";
 import {
+  TaxonomyEditForm,
+  type TaxonomyEditValues,
+} from "./taxonomy-edit-form";
+import {
   createCategoryAction,
   createPlaceAction,
   createThemeAction,
@@ -18,7 +22,12 @@ export type CategoryRow = {
   nameEn: string;
   nameNe: string | null;
   slugEn: string;
+  // Carried so the edit form can show and preserve them. Without the
+  // Nepali slug and description here, opening the editor and saving
+  // would write back empty strings over whatever a translator wrote.
+  slugNe: string;
   descriptionEn: string | null;
+  descriptionNe: string | null;
   coverImageUrl: string | null;
   position: number;
   artworkCount: number;
@@ -29,9 +38,11 @@ export type PlaceRow = {
   nameEn: string;
   nameNe: string | null;
   slugEn: string;
+  slugNe: string;
   province: string | null;
   district: string | null;
   descriptionEn: string | null;
+  descriptionNe: string | null;
   artworkCount: number;
 };
 
@@ -40,7 +51,9 @@ export type ThemeRow = {
   nameEn: string;
   nameNe: string | null;
   slugEn: string;
+  slugNe: string;
   descriptionEn: string | null;
+  descriptionNe: string | null;
   position: number;
   artworkCount: number;
 };
@@ -546,9 +559,23 @@ function SimpleTaxonomyTable({
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr
+            <TaxonomyRow
               key={row.id}
-              className="border-b border-line last:border-0 align-top"
+              kind={kind}
+              artworkCount={row.artworkCount}
+              columns={kind === "category" ? 6 : 5}
+              values={{
+                id: row.id,
+                nameEn: row.nameEn,
+                nameNe: row.nameNe,
+                slugEn: row.slugEn,
+                slugNe: row.slugNe,
+                descriptionEn: row.descriptionEn,
+                descriptionNe: row.descriptionNe,
+                position: row.position,
+                coverImageUrl:
+                  "coverImageUrl" in row ? row.coverImageUrl : null,
+              }}
             >
               {kind === "category" && "coverImageUrl" in row && (
                 <td className="px-4 py-3">
@@ -580,14 +607,7 @@ function SimpleTaxonomyTable({
               <td className="px-4 py-3 text-ink-muted tabular-nums">
                 {row.artworkCount}
               </td>
-              <td className="px-4 py-3 text-right">
-                <DeleteTaxonomyButton
-                  kind={kind}
-                  id={row.id}
-                  artworkCount={row.artworkCount}
-                />
-              </td>
-            </tr>
+            </TaxonomyRow>
           ))}
         </tbody>
       </table>
@@ -723,9 +743,22 @@ function PlacesTable({ rows }: { rows: PlaceRow[] }) {
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr
+            <TaxonomyRow
               key={row.id}
-              className="border-b border-line last:border-0 align-top"
+              kind="place"
+              artworkCount={row.artworkCount}
+              columns={5}
+              values={{
+                id: row.id,
+                nameEn: row.nameEn,
+                nameNe: row.nameNe,
+                slugEn: row.slugEn,
+                slugNe: row.slugNe,
+                descriptionEn: row.descriptionEn,
+                descriptionNe: row.descriptionNe,
+                province: row.province,
+                district: row.district,
+              }}
             >
               <td className="px-4 py-3">
                 <span className="font-medium text-ink">{row.nameEn}</span>
@@ -749,18 +782,77 @@ function PlacesTable({ rows }: { rows: PlaceRow[] }) {
               <td className="px-4 py-3 text-ink-muted tabular-nums">
                 {row.artworkCount}
               </td>
-              <td className="px-4 py-3 text-right">
-                <DeleteTaxonomyButton
-                  kind="place"
-                  id={row.id}
-                  artworkCount={row.artworkCount}
-                />
-              </td>
-            </tr>
+            </TaxonomyRow>
           ))}
         </tbody>
       </table>
     </div>
+  );
+}
+
+/**
+ * One taxonomy row, with its editor folded underneath.
+ *
+ * The panel is a second `<tr>` rather than an overlay so it can be as
+ * tall as it needs without covering the rest of the table, and so the
+ * row it belongs to stays visible above it while you type.
+ *
+ * Its own component because the open state is per row, and lifting a
+ * map of open ids into the table would mean the table re-renders every
+ * row each time one of them opens.
+ */
+function TaxonomyRow({
+  kind,
+  values,
+  columns,
+  artworkCount,
+  children,
+}: {
+  kind: TaxonomyKind;
+  values: TaxonomyEditValues;
+  /** How many columns the editor must span. */
+  columns: number;
+  artworkCount: number;
+  /** The cells of the visible row, Action cell excluded. */
+  children: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <tr className="border-b border-line last:border-0 align-top">
+        {children}
+        <td className="px-4 py-3">
+          <div className="flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setOpen((v) => !v)}
+              aria-expanded={open}
+              className="border border-line px-2.5 py-1 text-xs text-ink hover:border-ink transition-colors"
+            >
+              {open ? "Cancel" : "Edit"}
+            </button>
+            <DeleteTaxonomyButton
+              kind={kind}
+              id={values.id}
+              artworkCount={artworkCount}
+            />
+          </div>
+        </td>
+      </tr>
+
+      {open && (
+        <tr className="border-b border-line">
+          <td colSpan={columns}>
+            <TaxonomyEditForm
+              kind={kind}
+              values={values}
+              onDone={() => setOpen(false)}
+            />
+          </td>
+        </tr>
+      )}
+    </>
   );
 }
 
