@@ -26,18 +26,20 @@ export default async function ContactPage({
 
   return (
     <SplitPanel locale={locale as Locale} measure="max-w-md">
-      {/* 36px, with the display face's wide capitals; the lead beneath it
-          at 18px, which is where a sans stops being small print. */}
-      <h1 className="text-4xl text-ink mb-3">
-        {t("title")}
-      </h1>
-      <p className="text-lg text-ink-muted mb-8">{t("lead")}</p>
+      <div className="text-center mb-8">
+        {/* 36px, with the display face's wide capitals; the lead beneath it
+            at 18px, which is where a sans stops being small print. */}
+        <h1 className="text-4xl text-ink mb-3">
+          {t("title")}
+        </h1>
+        <p className="text-lg text-ink-muted">{t("lead")}</p>
+      </div>
       <ContactForm variant="GENERAL" />
 
       {/* Under the form, not above it: the form is the channel that
           produces a record the gallery can work from, and the icons are
           for people who would rather not fill one in. */}
-      <SocialLinks locale={locale as Locale} className="mt-8 pt-6 border-t border-line" />
+      <SocialLinks locale={locale as Locale} className="mt-8 pt-6 border-t border-line justify-center" />
     </SplitPanel>
   );
 }

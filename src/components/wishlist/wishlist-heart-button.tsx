@@ -55,7 +55,7 @@ export function WishlistHeartButton({
       aria-label={saved ? labelSaved : labelAdd}
       aria-pressed={saved}
       title={saved ? labelSaved : labelAdd}
-      className="absolute top-2.5 right-2.5 z-20 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-stone-200/90 bg-white/95 text-[#0a0a0a] shadow-sm transition-all hover:border-[#0a0a0a] hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      className="absolute top-2 right-2 sm:top-2.5 sm:right-2.5 z-20 inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-lg border border-stone-200/90 bg-white/95 text-[#0a0a0a] shadow-sm transition-all hover:border-[#0a0a0a] hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
     >
       <HeartIcon filled={saved} popping={popping} />
     </button>

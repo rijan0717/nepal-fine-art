@@ -1,9 +1,9 @@
 import { cacheLife } from "next/cache";
 import { getTranslations } from "next-intl/server";
-import { Link } from "@/i18n/navigation";
 import { currentLocale } from "@/i18n/server";
 import { BrandMark } from "./brand-mark";
 import { SocialLinks } from "./social-links";
+import { FooterAccordionColumn } from "./footer-accordion";
 
 /**
  * The copyright year, cached.
@@ -78,8 +78,8 @@ export async function SiteFooter() {
   return (
     <footer className="border-t border-line mt-24">
       <div className="mx-auto w-full max-w-[100rem] px-6 lg:px-12 py-14">
-        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
-          <div>
+        <div className="grid gap-4 sm:gap-10 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="flex flex-col items-center text-center pb-4 sm:items-start sm:text-left sm:pb-0">
             {/* Larger here than in the header on purpose: the footer is
                 the one place the emblem is looked AT rather than past,
                 and at 64px the temple and the script under it were a
@@ -90,52 +90,31 @@ export async function SiteFooter() {
             <p lang="en" className="text-xs font-bold uppercase tracking-wider text-ink-muted mt-1">
               {site("tagline")}
             </p>
-
           </div>
 
           {columns.map((column) => (
-            <nav key={column.heading} aria-label={column.heading}>
-              <h2 className="text-sm font-bold uppercase tracking-wider text-ink mb-3">
-                {column.heading}
-              </h2>
-              <ul className="space-y-2">
-                {column.links.map((link) => (
-                  <li key={link.href}>
-                    <Link
-                      href={link.href}
-                      className="text-sm font-bold text-ink hover:text-deep transition-colors"
-                    >
-                      {link.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
+            <FooterAccordionColumn
+              key={column.heading}
+              heading={column.heading}
+              links={column.links}
+            />
           ))}
         </div>
 
-        {/* The closing bar, in three: where to find the gallery on the
-            left, the copyright in the middle, the build credit on the
-            right. A three-column grid rather than `justify-between`,
-            because with three items of different widths that centres
-            nothing — the middle one just lands wherever the other two
-            leave room. Stacks on a narrow screen. */}
-        <div className="mt-12 pt-6 border-t border-line grid gap-6 sm:grid-cols-3 sm:items-center">
+        {/* The closing bar: centred stack on mobile, three aligned columns on sm+ screens. */}
+        <div className="mt-10 sm:mt-12 pt-6 border-t border-line grid gap-6 sm:grid-cols-3 sm:items-center text-center sm:text-left">
           <div>
-            {/* Headed, because an unlabelled row of glyphs asks the
-                visitor to recognise three logos before they know what
-                the row is for. */}
             <h2 className="text-sm font-bold uppercase tracking-wider text-ink mb-3">
               {footer("connect")}
             </h2>
-            <SocialLinks locale={locale} />
+            <SocialLinks locale={locale} className="justify-center sm:justify-start" />
           </div>
 
-          <p className="text-xs font-bold text-ink sm:text-center">
+          <p className="text-xs font-bold text-ink text-center">
             © {year} <span lang="en">Nepal Fine Art Gallery</span>
           </p>
 
-          <div className="text-xs font-bold text-ink sm:text-right">
+          <div className="text-xs font-bold text-ink text-center sm:text-right">
             {/* The build credit. `t.rich` rather than three concatenated
                 strings: the name sits in the middle of the sentence in
                 English and at the front of it in Nepali, and splitting a

@@ -37,7 +37,7 @@ export function Disclosure({
         </span>
       </summary>
 
-      <div className="pb-6 text-sm text-ink-muted leading-relaxed">
+      <div className="pb-6 text-sm text-ink-muted leading-relaxed group-open:animate-[fade-slide-down_260ms_cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none">
         {children}
       </div>
     </details>

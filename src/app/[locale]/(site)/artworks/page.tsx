@@ -34,8 +34,8 @@ export default async function GalleryPage({
   const l = locale as Locale;
 
   return (
-    <div className="container-page py-16">
-      <h1 className="text-4xl text-ink mb-10">{nav("artworks")}</h1>
+    <div className="container-page py-10 sm:py-16">
+      <h1 className="text-3xl sm:text-4xl text-ink mb-6 sm:mb-10">{nav("artworks")}</h1>
 
       {/* Two filters, both plain links rather than JS controls, so each
           filtered view is crawlable and shareable. A category says what a
@@ -64,8 +64,10 @@ export default async function GalleryPage({
 
 /** Shared pill styling, so the two filter rows cannot drift apart. */
 function pillClass(active: boolean): string {
-  return `inline-block border px-3 py-1.5 text-sm transition-colors ${
-    active ? "border-ink text-ink" : "border-line text-ink-muted hover:border-ink-faint"
+  return `inline-block rounded-lg border px-3 py-1.5 text-xs sm:text-sm whitespace-nowrap transition-colors ${
+    active
+      ? "border-[#0a0a0a] bg-[#0a0a0a] text-white"
+      : "border-stone-300 bg-white text-ink-muted hover:border-[#0a0a0a] hover:text-ink"
   }`;
 }
 
@@ -88,10 +90,10 @@ async function CategoryFilter({
   return (
     <nav
       aria-label={locale === "ne" ? "वर्गअनुसार छान्नुहोस्" : "Filter by category"}
-      className="mb-4"
+      className="mb-3 sm:mb-4"
     >
-      <ul className="flex flex-wrap gap-2">
-        <li>
+      <ul className="flex overflow-x-auto gap-2 pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
+        <li className="shrink-0">
           <Link
             href={{ pathname: "/artworks", query: theme ? { theme } : {} }}
             aria-current={!active ? "true" : undefined}
@@ -105,7 +107,7 @@ async function CategoryFilter({
           const name = localise(category, "name", locale);
           const isActive = active === slug;
           return (
-            <li key={category.id}>
+            <li key={category.id} className="shrink-0">
               <Link
                 href={{
                   pathname: "/artworks",
@@ -144,10 +146,10 @@ async function ThemeFilter({
   return (
     <nav
       aria-label={locale === "ne" ? "विषयअनुसार छान्नुहोस्" : "Filter by theme"}
-      className="mb-10"
+      className="mb-8 sm:mb-10"
     >
-      <ul className="flex flex-wrap gap-2">
-        <li>
+      <ul className="flex overflow-x-auto gap-2 pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
+        <li className="shrink-0">
           <Link
             href={{ pathname: "/artworks", query: category ? { category } : {} }}
             aria-current={!active ? "true" : undefined}
@@ -161,7 +163,7 @@ async function ThemeFilter({
           const name = localise(theme, "name", locale);
           const isActive = active === slug;
           return (
-            <li key={theme.id}>
+            <li key={theme.id} className="shrink-0">
               <Link
                 href={{
                   pathname: "/artworks",

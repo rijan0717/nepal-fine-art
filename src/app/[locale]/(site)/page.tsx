@@ -30,6 +30,7 @@ import { BrandMark } from "@/components/layout/brand-mark";
 import { HeaderSearch } from "@/components/layout/header-search";
 import { ArtworkCard } from "@/components/gallery/artwork-card";
 import { ContactForm } from "@/components/forms/contact-form";
+import { ScrollReveal } from "@/components/ui/scroll-reveal";
 
 export default async function HomePage({
   params,
@@ -177,29 +178,33 @@ export default async function HomePage({
       </section>
 
       {featured.length > 0 && (
-        <section className="container-page section rise">
-          <div className="flex items-end justify-between gap-4 mb-10">
-            <h2 className="text-3xl text-ink">{nav("artworks")}</h2>
-            <Link
-              href="/artworks"
-              className="text-sm text-ink-muted hover:text-ink underline underline-offset-4"
-            >
-              {common("viewAll")}
-            </Link>
-          </div>
+        <section className="container-page section">
+          <ScrollReveal>
+            <div className="flex items-end justify-between gap-4 mb-6 sm:mb-10">
+              <h2 className="text-3xl text-ink">{nav("artworks")}</h2>
+              <Link
+                href="/artworks"
+                className="text-sm text-ink-muted hover:text-ink underline underline-offset-4"
+              >
+                {common("viewAll")}
+              </Link>
+            </div>
+          </ScrollReveal>
 
-          <div className="grid gap-x-6 gap-y-12 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {featured.map((artwork, i) => (
-              <ArtworkCard
-                key={artwork.id}
-                artwork={artwork}
-                locale={locale as Locale}
-                // Only the first image is a plausible LCP element, so only it
-                // gets a priority hint. Marking several defeats the purpose.
-                priority={i === 0}
-              />
-            ))}
-          </div>
+          <ScrollReveal delay={80}>
+            <div className="grid gap-x-4 gap-y-8 sm:gap-x-6 sm:gap-y-12 grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {featured.map((artwork, i) => (
+                <ArtworkCard
+                  key={artwork.id}
+                  artwork={artwork}
+                  locale={locale as Locale}
+                  // Only the first image is a plausible LCP element, so only it
+                  // gets a priority hint. Marking several defeats the purpose.
+                  priority={i === 0}
+                />
+              ))}
+            </div>
+          </ScrollReveal>
         </section>
       )}
 
@@ -208,8 +213,8 @@ export default async function HomePage({
       <CategoryRailSection locale={l} items={railItems} />
 
       {themes.length > 0 && (
-        <section className="container-page section rise">
-          <div className="max-w-2xl mb-10">
+        <section className="container-page section">
+          <ScrollReveal className="max-w-2xl mb-10">
             <h2 className="text-3xl text-ink" id="themes">
               {nav("themes")}
             </h2>
@@ -218,17 +223,19 @@ export default async function HomePage({
                 ? "विषयअनुसार हेर्नुहोस् — हिमाल, चाडपर्व, सम्पदा र दैनिक जीवन।"
                 : "Browse by subject — mountains, festivals, heritage and everyday life."}
             </p>
-          </div>
+          </ScrollReveal>
 
-          <ul className="grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-            {themes.map((theme) => (
-              <ThemeCard
-                key={theme.id}
-                theme={theme}
-                locale={locale as Locale}
-              />
-            ))}
-          </ul>
+          <ScrollReveal delay={80}>
+            <ul className="grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+              {themes.map((theme) => (
+                <ThemeCard
+                  key={theme.id}
+                  theme={theme}
+                  locale={locale as Locale}
+                />
+              ))}
+            </ul>
+          </ScrollReveal>
         </section>
       )}
 
@@ -251,10 +258,10 @@ export default async function HomePage({
           intent, and asking them to navigate away to ask a question loses
           most of them. The form writes to the same inbox as /contact. */}
       <section id="contact" className="container-page section border-t border-line">
-        <div className="grid gap-12 lg:grid-cols-2">
-          <div>
+        <div className="grid gap-12 lg:grid-cols-2 items-start">
+          <ScrollReveal className="text-center lg:text-left">
             <h2 className="text-3xl text-ink mb-4">{contact("title")}</h2>
-            <p className="text-lg text-ink-muted mb-8 max-w-md">
+            <p className="text-lg text-ink-muted mb-8 max-w-md mx-auto lg:mx-0">
               {contact("lead")}
             </p>
 
@@ -262,7 +269,7 @@ export default async function HomePage({
                 the site. Someone deciding whether to spend a month's
                 salary on a painting wants to know a real person is at a
                 real address. */}
-            <dl className="space-y-4 max-w-md mb-8">
+            <dl className="space-y-4 max-w-md mx-auto lg:mx-0 mb-8 text-left">
               <ContactDetail label={contact("emailLabel")}>
                 <a
                   href={`mailto:${contact("emailValue")}`}
@@ -287,14 +294,14 @@ export default async function HomePage({
               </ContactDetail>
             </dl>
 
-            <p className="text-sm text-ink-faint max-w-md">
+            <p className="text-sm text-ink-faint max-w-md mx-auto lg:mx-0">
               {contact("detailsNote")}
             </p>
-          </div>
+          </ScrollReveal>
 
-          <div>
+          <ScrollReveal delay={90}>
             <ContactForm variant="GENERAL" />
-          </div>
+          </ScrollReveal>
         </div>
       </section>
     </>

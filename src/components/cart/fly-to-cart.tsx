@@ -34,22 +34,33 @@ export function FlyToCart({ target }: { target: React.RefObject<Element | null> 
   // the lint rule about setState in an effect is for.
   useEffect(() => {
     function onFly(event: Event) {
-      // Nothing to fly to — the indicator is hidden at this breakpoint.
-      if (!target.current) return;
-      // Asked for in the OS, so honoured without a toggle on the page.
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
       setFlight((event as CustomEvent<CartFlyDetail>).detail);
     }
     window.addEventListener(CART_FLY_EVENT, onFly);
     return () => window.removeEventListener(CART_FLY_EVENT, onFly);
-  }, [target]);
+  }, []);
 
   useEffect(() => {
     if (!flight) return;
 
     const element = node.current;
-    const destination = target.current?.getBoundingClientRect();
+    const directRect = target.current?.getBoundingClientRect();
+    const mobileCartRect = document
+      .querySelector("[data-mobile-menu-cart]")
+      ?.getBoundingClientRect();
+    const mobileMenuRect = document
+      .querySelector("[data-mobile-menu-toggle]")
+      ?.getBoundingClientRect();
+
+    const destination =
+      directRect && directRect.width > 0 && directRect.height > 0
+        ? directRect
+        : mobileCartRect && mobileCartRect.width > 0 && mobileCartRect.height > 0
+          ? mobileCartRect
+          : mobileMenuRect && mobileMenuRect.width > 0 && mobileMenuRect.height > 0
+            ? mobileMenuRect
+            : null;
     if (!element || !destination) return;
 
     const dx = destination.left + destination.width / 2 - flight.from.x;

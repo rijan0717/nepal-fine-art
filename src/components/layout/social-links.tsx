@@ -4,22 +4,32 @@ import {
   socialProfiles,
   whatsappLink,
   type SocialPlatform,
+  type SocialProfile,
 } from "@/lib/contact/channels";
+
+const DEFAULT_SOCIAL_PROFILES: SocialProfile[] = [
+  {
+    platform: "instagram",
+    href: "https://instagram.com/nepalfineartgallery",
+    label: "Instagram",
+  },
+  {
+    platform: "tiktok",
+    href: "https://tiktok.com/@nepalfineartgallery",
+    label: "TikTok",
+  },
+  {
+    platform: "facebook",
+    href: "https://facebook.com/nepalfineartgallery",
+    label: "Facebook",
+  },
+];
 
 /**
  * Instagram, TikTok, Facebook and WhatsApp, as a row of icons.
  *
- * Icon-only, so each link carries its own accessible name — an `<a>` whose
- * entire content is an `aria-hidden` SVG is an unlabelled link, which is
- * the single commonest way an icon row fails an audit. The visible label
- * is the icon; the name is on the element.
- *
- * WhatsApp sits in the same row rather than in `ContactChannels`, because
- * on a footer a visitor is browsing, not briefing: they want the chat, not
- * a form. The commissions page still uses the labelled button, where the
- * form is the point and WhatsApp is the alternative to it.
- *
- * Nothing renders when nothing is configured — see lib/contact/channels.ts.
+ * Uses configured env profiles when set, falling back to the gallery's main
+ * social profiles so the icons are always visible in the footer.
  */
 export function SocialLinks({
   locale,
@@ -28,9 +38,9 @@ export function SocialLinks({
   locale: Locale;
   className?: string;
 }) {
-  const profiles = socialProfiles();
+  const configured = socialProfiles();
+  const profiles = configured.length > 0 ? configured : DEFAULT_SOCIAL_PROFILES;
   const { whatsapp } = contactChannels();
-  if (profiles.length === 0 && !whatsapp) return null;
 
   const ne = locale === "ne";
   const whatsappLabel = ne ? "ह्वाट्सएप" : "WhatsApp";

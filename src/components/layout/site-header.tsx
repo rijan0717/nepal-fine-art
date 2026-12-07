@@ -12,6 +12,10 @@ import { WishlistIndicator } from "@/components/wishlist/wishlist-indicator";
 import { AccountMenu, AccountMenuFallback } from "./account-menu";
 import { HeaderShell } from "./header-shell";
 import { MegaMenu, type MegaColumn, type MegaLink } from "./mega-menu";
+import {
+  MobileNavAccordion,
+  type MobileNavEntry,
+} from "./mobile-nav-accordion";
 import { BrandMark } from "./brand-mark";
 import {
   CurrencySwitcherSlot,
@@ -357,68 +361,51 @@ export async function SiteHeader() {
     </Link>
   );
 
+  const mobileEntries: MobileNavEntry[] = NAV.map(({ href, key, menu }) => {
+    const columns = menu ? menuByKey[menu].columns : [];
+    const browseHeading = locale === "ne" ? "हेर्नुहोस्" : "Browse";
+    const filteredGroups = columns
+      .filter((col) => !(menu === "gallery" && col.heading === browseHeading))
+      .map((col) => ({
+        heading: col.heading,
+        links: col.links.map((item) => ({
+          label: item.label,
+          href: item.href,
+          lang: item.lang,
+        })),
+      }));
+
+    return {
+      key,
+      label: t(key),
+      href,
+      groups: filteredGroups,
+    };
+  });
+
   return (
     <HeaderShell
       menu={
-        <nav aria-label="Main, mobile" className="container-page py-4">
-          <ul className="flex flex-col">
-            {NAV.map(({ href, key, menu }) => (
-              <li key={key}>
-                <a
-                  href={menu ? menuByKey[menu].href : localePath(locale, href)}
-                  className="block py-3 text-base font-bold text-ink border-b border-line"
-                >
-                  {t(key)}
-                </a>
-              </li>
-            ))}
+        <nav aria-label="Main, mobile" className="container-page py-4 space-y-5">
+          <MobileNavAccordion entries={mobileEntries} />
 
-            {/*
-              The gallery panel's links, flat. A hover menu has nothing to
-              offer a phone, so the same destinations are listed here
-              rather than being unreachable on the device most of this
-              audience uses.
-            */}
-            {galleryColumns.map((column) => (
-              <li key={column.heading} className="pt-5">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-ink mb-1">
-                  {column.heading}
-                </h2>
-                <ul>
-                  {column.links.map((link) => (
-                    <li key={link.href}>
-                      <a
-                        href={link.href}
-                        lang={link.lang}
-                        className="block py-2 text-sm font-bold text-ink-muted hover:text-ink border-b border-line"
-                      >
-                        {link.label}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </li>
-            ))}
-          </ul>
+          {/* Centered Wishlist + Cart + Account icons on mobile */}
+          <div className="flex items-center justify-center gap-8 border-b border-line pb-4">
+            <WishlistIndicator variant="mobile" showFlyOverlay={false} />
+            <CartIndicator variant="mobile" showFlyOverlay={false} />
+            <Suspense fallback={<AccountMenuFallback />}>
+              <AccountMenu />
+            </Suspense>
+          </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-4 pt-4">
-            <Suspense fallback={<span className="h-5 w-24" aria-hidden="true" />}>
+          {/* Currency exchange + Language switcher remain accessible on mobile */}
+          <div className="flex flex-wrap items-center justify-center gap-5 pb-10">
+            <Suspense fallback={<CurrencySwitcherFallback />}>
+              <CurrencySwitcherSlot locale={locale} />
+            </Suspense>
+            <Suspense fallback={<span className="h-5 w-20" aria-hidden="true" />}>
               <SiteLanguageSwitcher />
             </Suspense>
-            <div className="flex items-center gap-3">
-              <Link
-                href="/wishlist"
-                className="rounded-lg border border-stone-300 px-4 py-2.5 text-sm font-bold text-ink hover:border-ink transition-colors"
-              >
-                {locale === "ne" ? "इच्छासूची" : "Wishlist"}
-              </Link>
-              <Link
-                href="/artworks"
-                className="rounded-lg bg-[#0a0a0a] text-white px-5 py-2.5 text-sm font-bold hover:bg-[#262626] transition-colors"
-              >
-                {t("artworks")}
-              </Link>
-            </div>
           </div>
         </nav>
       }

@@ -8,6 +8,8 @@ import {
   useSyncExternalStore,
 } from "react";
 import { usePathname } from "next/navigation";
+import { CART_FLY_EVENT } from "@/lib/cart/fly";
+import { WISHLIST_FLY_EVENT } from "@/lib/wishlist/store";
 
 /**
  * The sticky behaviour and the mobile menu.
@@ -55,6 +57,23 @@ export function HeaderShell({
   const pathname = usePathname();
   const panel = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
+  const [flyLanding, setFlyLanding] = useState(false);
+
+  // Bounce the mobile 3-line menu icon when an artwork/heart flies to it.
+  useEffect(() => {
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    function onFly() {
+      timers.push(setTimeout(() => setFlyLanding(true), 580));
+      timers.push(setTimeout(() => setFlyLanding(false), 960));
+    }
+    window.addEventListener(CART_FLY_EVENT, onFly);
+    window.addEventListener(WISHLIST_FLY_EVENT, onFly);
+    return () => {
+      window.removeEventListener(CART_FLY_EVENT, onFly);
+      window.removeEventListener(WISHLIST_FLY_EVENT, onFly);
+      for (const timer of timers) clearTimeout(timer);
+    };
+  }, []);
 
   /**
    * The menu's open state, tagged with the page it was opened on.
@@ -93,9 +112,11 @@ export function HeaderShell({
   return (
     <header
       className={`sticky top-0 z-40 transition-colors duration-300 ${
-        scrolled || open
-          ? "bg-paper/85 backdrop-blur-md border-b border-line"
-          : "bg-transparent border-b border-transparent"
+        open
+          ? "bg-paper border-b border-line shadow-sm"
+          : scrolled
+            ? "bg-paper/90 backdrop-blur-md border-b border-line"
+            : "bg-transparent border-b border-transparent"
       }`}
     >
       {children}
@@ -104,23 +125,30 @@ export function HeaderShell({
         <button
           ref={toggle}
           type="button"
+          data-mobile-menu-toggle="true"
           onClick={() => setOpen(!open)}
           aria-expanded={open}
           aria-controls="mobile-menu"
-          className="absolute top-4 right-4 w-11 h-11 grid place-items-center text-ink"
+          className={`absolute top-4 right-4 w-11 h-11 grid place-items-center text-ink transition-transform duration-200 ${
+            flyLanding ? "scale-125" : "scale-100"
+          }`}
         >
-          {/* Two bars that become a cross. Drawn rather than an icon font,
-              so it inherits colour and needs no extra request. */}
+          {/* Three bars on mobile that morph into a cross when expanded. */}
           <span className="sr-only">{open ? "Close menu" : "Open menu"}</span>
           <span aria-hidden="true" className="relative block w-5 h-4">
             <span
-              className={`absolute left-0 w-5 h-px bg-current transition-transform duration-300 ${
-                open ? "top-1/2 rotate-45" : "top-0.5"
+              className={`absolute left-0 w-5 h-[1.5px] bg-current transition-all duration-300 ${
+                open ? "top-1/2 -translate-y-1/2 rotate-45" : "top-0"
               }`}
             />
             <span
-              className={`absolute left-0 w-5 h-px bg-current transition-transform duration-300 ${
-                open ? "top-1/2 -rotate-45" : "bottom-0.5"
+              className={`absolute left-0 top-1/2 -translate-y-1/2 w-5 h-[1.5px] bg-current transition-all duration-200 ${
+                open ? "opacity-0 scale-x-0" : "opacity-100 scale-x-100"
+              }`}
+            />
+            <span
+              className={`absolute left-0 w-5 h-[1.5px] bg-current transition-all duration-300 ${
+                open ? "top-1/2 -translate-y-1/2 -rotate-45" : "bottom-0"
               }`}
             />
           </span>
@@ -128,17 +156,17 @@ export function HeaderShell({
 
         {/*
           Kept mounted and animated with CSS grid-template-rows + opacity/transform
-          so clicking the mobile menu smoothly expands and collapses both ways.
+          so clicking the mobile menu smoothly expands over page content with no jump.
         */}
         <div
           id="mobile-menu"
           ref={panel}
           aria-hidden={!open}
           inert={!open || undefined}
-          className={`grid overflow-hidden border-t bg-paper transition-[grid-template-rows,opacity,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+          className={`absolute inset-x-0 top-full z-40 grid overflow-hidden border-t bg-paper shadow-[0_20px_44px_rgba(28,25,23,0.14)] transition-[grid-template-rows,opacity,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
             open
               ? "grid-rows-[1fr] opacity-100 border-line pointer-events-auto"
-              : "grid-rows-[0fr] opacity-0 border-transparent pointer-events-none"
+              : "grid-rows-[0fr] opacity-0 border-transparent pointer-events-none shadow-none"
           }`}
         >
           <div className="min-h-0 overflow-hidden">

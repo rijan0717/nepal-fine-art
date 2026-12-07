@@ -1,5 +1,6 @@
 import type { Locale } from "@/i18n/routing";
 import { listHomeReviews } from "@/lib/reviews/queries";
+import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import { ReviewSlider } from "./review-slider";
 
 /**
@@ -25,7 +26,8 @@ export async function HomeReviews({ locale }: { locale: Locale }) {
         {ne ? "ग्राहकहरूले भनेका कुरा" : "What collectors say"}
       </h2>
 
-      <ReviewSlider
+      <ScrollReveal>
+        <ReviewSlider
         locale={locale}
         reviews={reviews.map((review) => ({
           id: review.id,
@@ -38,7 +40,8 @@ export async function HomeReviews({ locale }: { locale: Locale }) {
           // quote on a wall.
           subtitle: review.artwork?.title || undefined,
         }))}
-      />
+        />
+      </ScrollReveal>
     </section>
   );
 }

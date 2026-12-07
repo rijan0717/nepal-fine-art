@@ -72,10 +72,10 @@ export async function ArtworkGrid({
     items.length === 1
       ? "grid-cols-1 max-w-sm"
       : items.length === 2
-        ? "grid-cols-1 sm:grid-cols-2 max-w-3xl"
+        ? "grid-cols-2 max-w-3xl"
         : items.length === 3
-          ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
-          : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
+          ? "grid-cols-2 lg:grid-cols-3"
+          : "grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
 
   return (
     <>
@@ -83,7 +83,9 @@ export async function ArtworkGrid({
         {total} {total === 1 ? "work" : "works"}
       </p>
 
-      <div className={`grid gap-x-6 gap-y-12 ${columns} ${items.length < 3 ? "mx-auto" : ""}`}>
+      <div
+        className={`grid gap-x-4 gap-y-8 sm:gap-x-6 sm:gap-y-12 ${columns} ${items.length < 3 ? "mx-auto" : ""}`}
+      >
         {items.map((artwork, i) => (
           <ArtworkCard
             key={artwork.id}

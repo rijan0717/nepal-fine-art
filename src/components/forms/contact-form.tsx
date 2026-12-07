@@ -64,7 +64,7 @@ export function ContactForm({ variant }: { variant: "GENERAL" | "COMMISSION" }) 
   const fieldErrorCount = Object.keys(f ?? {}).length;
 
   return (
-    <form action={action} className="space-y-5 max-w-lg" noValidate>
+    <form action={action} className="space-y-5 max-w-lg mx-auto" noValidate>
       <input type="hidden" name="type" value={variant} />
 
       {/*
@@ -249,20 +249,22 @@ export function ContactForm({ variant }: { variant: "GENERAL" | "COMMISSION" }) 
       {/* aria-busy, not just a changed label: it tells assistive
           technology the region is working, which a label change alone
           does not. */}
-      <button
-        type="submit"
-        disabled={pending}
-        aria-busy={pending}
-        className="inline-flex items-center gap-2.5 rounded-lg bg-[#0a0a0a] text-white px-7 py-3 text-sm font-medium hover:bg-[#262626] transition-colors disabled:opacity-60 disabled:cursor-wait"
-      >
-        {pending && (
-          <span
-            aria-hidden="true"
-            className="w-3.5 h-3.5 border border-paper/40 border-t-paper rounded-full animate-spin motion-reduce:animate-none"
-          />
-        )}
-        {pending ? c("sending") : isCommission ? t("send") : c("send")}
-      </button>
+      <div className="flex justify-center pt-1">
+        <button
+          type="submit"
+          disabled={pending}
+          aria-busy={pending}
+          className="inline-flex items-center gap-2.5 rounded-lg bg-[#0a0a0a] text-white px-8 py-3 text-sm font-medium hover:bg-[#262626] active:scale-[0.98] transition-all disabled:opacity-60 disabled:cursor-wait"
+        >
+          {pending && (
+            <span
+              aria-hidden="true"
+              className="w-3.5 h-3.5 border border-paper/40 border-t-paper rounded-full animate-spin motion-reduce:animate-none"
+            />
+          )}
+          {pending ? c("sending") : isCommission ? t("send") : c("send")}
+        </button>
+      </div>
     </form>
   );
 }

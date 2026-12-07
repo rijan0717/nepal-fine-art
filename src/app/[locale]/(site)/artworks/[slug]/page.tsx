@@ -356,8 +356,8 @@ export default async function ArtworkPage({ params }: Props) {
 
         {related.length > 0 && (
           <section className="mt-20 pt-12 border-t border-line">
-            <h2 className="text-2xl text-ink mb-10">{t("relatedWorks")}</h2>
-            <div className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
+            <h2 className="text-2xl text-ink mb-6 sm:mb-10">{t("relatedWorks")}</h2>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 sm:gap-y-12 lg:grid-cols-4">
               {related.map((item) => (
                 <ArtworkCard key={item.id} artwork={item} locale={l} />
               ))}

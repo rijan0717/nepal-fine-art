@@ -99,7 +99,7 @@ export function CurrencySwitcher({
         aria-expanded={open}
         // Dimmed, not disabled, while the page re-renders: disabling it
         // moves focus out of the control someone is still using.
-        className={`flex items-center gap-1.5 border border-line px-2.5 py-1.5 text-xs font-bold tracking-wider text-ink transition-colors hover:border-ink ${
+        className={`flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-xs font-bold tracking-wider text-ink transition-colors hover:border-ink ${
           pending ? "opacity-60" : ""
         }`}
       >
@@ -122,7 +122,7 @@ export function CurrencySwitcher({
       {open && (
         // Twenty-three currencies is more than fits a header, so the
         // list scrolls rather than running off the bottom of the screen.
-        <div className="absolute right-0 top-full mt-2 w-44 max-h-80 overflow-y-auto border border-line bg-paper shadow-[0_12px_32px_rgba(28,25,23,0.1)] py-1 z-50">
+        <div className="absolute left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:right-0 top-full mt-2 w-44 max-h-64 sm:max-h-80 overflow-y-auto rounded-lg border border-line bg-paper shadow-[0_12px_32px_rgba(28,25,23,0.1)] py-1 z-50">
           <p className="px-3 py-2 text-xs uppercase tracking-wider text-ink-faint border-b border-line">
             {label}
           </p>

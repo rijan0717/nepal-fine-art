@@ -130,27 +130,27 @@ export async function ArtworkCard({
         href={{ pathname: "/artworks/[slug]", params: { slug } }}
         className="block"
       >
-        <div className="pt-3">
+        <div className="pt-2.5 sm:pt-3">
           {artwork.themes[0] && (
-            <p className="text-xs uppercase tracking-wider text-ink-faint mb-1">
+            <p className="text-[11px] sm:text-xs uppercase tracking-wider text-ink-faint mb-1 truncate">
               {localise(artwork.themes[0], "name", locale).value}
             </p>
           )}
 
           <h3
             lang={title.lang}
-            className="text-xl text-ink group-hover:text-deep transition-colors"
+            className="text-base sm:text-xl leading-snug text-ink group-hover:text-deep transition-colors line-clamp-2"
           >
             {title.value}
           </h3>
 
-          <p className="mt-1 text-sm text-ink-muted">
+          <p className="mt-1 text-xs sm:text-sm text-ink-muted line-clamp-1">
             {[medium, dimensions, artwork.year]
               .filter(Boolean)
               .join(" · ")}
           </p>
 
-          <p className="mt-1.5 text-sm text-ink tabular-nums">
+          <p className="mt-1 sm:mt-1.5 text-xs sm:text-sm text-ink tabular-nums">
             {isSold ? (
               <span className="text-ink-faint">{t("sold")}</span>
             ) : price ? (

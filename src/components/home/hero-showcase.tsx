@@ -239,16 +239,16 @@ export function HeroShowcase({
       )}
 
       <div className="relative z-10">
-        <h1 className="text-4xl md:text-5xl lg:text-6xl leading-tight text-ink max-w-3xl mx-auto">
+        <h1 className="text-4xl md:text-5xl lg:text-6xl leading-tight text-ink max-w-3xl mx-auto animate-[hero-enter_650ms_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none">
           {t("headline")}
         </h1>
-        <p className="mt-5 text-sm md:text-base text-ink-muted max-w-xl mx-auto">
+        <p className="mt-5 text-sm md:text-base text-ink-muted max-w-xl mx-auto animate-[hero-enter_650ms_100ms_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none">
           {t("subhead")}
         </p>
 
         <Link
           href="/artworks"
-          className="mt-8 inline-block rounded-lg bg-[#0a0a0a] text-white px-7 py-3 text-sm font-bold hover:bg-[#262626] transition-colors"
+          className="mt-8 inline-block rounded-lg bg-[#0a0a0a] text-white px-7 py-3 text-sm font-bold hover:bg-[#262626] active:scale-[0.98] transition-all animate-[hero-enter_650ms_180ms_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none"
         >
           {t("explore")}
         </Link>

@@ -15,7 +15,13 @@ import { WishlistDrawer } from "./wishlist-drawer";
  * Header wishlist heart icon with live saved count badge, flying-heart
  * arrival animation, and slide-over drawer matching `CartIndicator`.
  */
-export function WishlistIndicator() {
+export function WishlistIndicator({
+  showFlyOverlay = true,
+  variant = "desktop",
+}: {
+  showFlyOverlay?: boolean;
+  variant?: "desktop" | "mobile";
+} = {}) {
   const wishlist = useWishlist();
   const locale = useLocale();
   const [open, setOpen] = useState(false);
@@ -51,6 +57,7 @@ export function WishlistIndicator() {
       <Link
         ref={trigger}
         href="/wishlist"
+        data-mobile-menu-wishlist={variant === "mobile" ? "true" : undefined}
         onClick={(event) => {
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
             return;
@@ -94,7 +101,7 @@ export function WishlistIndicator() {
         )}
       </Link>
 
-      <FlyToWishlist target={trigger} />
+      {showFlyOverlay && <FlyToWishlist target={trigger} />}
 
       <WishlistDrawer
         open={open}
@@ -115,20 +122,36 @@ function FlyToWishlist({
 
   useEffect(() => {
     function onFly(event: Event) {
-      if (!target.current) return;
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       setFlight((event as CustomEvent<WishlistFlyDetail>).detail);
     }
 
     window.addEventListener(WISHLIST_FLY_EVENT, onFly);
     return () => window.removeEventListener(WISHLIST_FLY_EVENT, onFly);
-  }, [target]);
+  }, []);
 
   useEffect(() => {
     if (!flight) return;
 
     const element = node.current;
-    const destination = target.current?.getBoundingClientRect();
+    const directRect = target.current?.getBoundingClientRect();
+    const mobileWishlistRect = document
+      .querySelector("[data-mobile-menu-wishlist]")
+      ?.getBoundingClientRect();
+    const mobileMenuRect = document
+      .querySelector("[data-mobile-menu-toggle]")
+      ?.getBoundingClientRect();
+
+    const destination =
+      directRect && directRect.width > 0 && directRect.height > 0
+        ? directRect
+        : mobileWishlistRect &&
+            mobileWishlistRect.width > 0 &&
+            mobileWishlistRect.height > 0
+          ? mobileWishlistRect
+          : mobileMenuRect && mobileMenuRect.width > 0 && mobileMenuRect.height > 0
+            ? mobileMenuRect
+            : null;
     if (!element || !destination) return;
 
     const dx = destination.left + destination.width / 2 - flight.from.x;

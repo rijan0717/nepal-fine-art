@@ -57,6 +57,7 @@ export function CardSlideshow({
    * point the visitor has asked to see them.
    */
   const [ready, setReady] = useState(false);
+  const touchStartX = useRef<number | null>(null);
   const frames = ready ? images : images.slice(0, 1);
 
   useEffect(() => {
@@ -110,6 +111,20 @@ export function CardSlideshow({
         setActive(true);
       }}
       onPointerLeave={stop}
+      onTouchStart={(event) => {
+        setReady(true);
+        touchStartX.current = event.touches[0]?.clientX ?? null;
+      }}
+      onTouchEnd={(event) => {
+        if (touchStartX.current === null || images.length < 2) return;
+        const endX = event.changedTouches[0]?.clientX;
+        if (typeof endX !== "number") return;
+        const delta = endX - touchStartX.current;
+        touchStartX.current = null;
+        if (Math.abs(delta) > 36) {
+          step(delta < 0 ? 1 : -1);
+        }
+      }}
       // A keyboard user never hovers. Focus landing anywhere inside the
       // card — including on an arrow — mounts the rest, so the arrows
       // are not a control that does nothing the first time it is used.
@@ -154,7 +169,7 @@ export function CardSlideshow({
             onClick={() => step(1)}
           />
 
-          <div className="absolute bottom-2.5 left-1/2 z-20 -translate-x-1/2 flex gap-1.5 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+          <div className="absolute bottom-2.5 left-1/2 z-20 -translate-x-1/2 flex gap-1.5 opacity-100 sm:opacity-0 transition-opacity duration-300 sm:group-hover:opacity-100">
             {images.map((image, i) => (
               <button
                 key={`${image.url}-${i}`}
@@ -188,7 +203,7 @@ function Arrow({
     <button
       type="button"
       onClick={onClick}
-      className={`absolute top-1/2 z-20 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full bg-paper/90 text-ink shadow-sm opacity-0 transition-opacity duration-200 hover:bg-paper group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+      className={`absolute top-1/2 z-20 -translate-y-1/2 flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-paper/90 text-ink shadow-sm opacity-95 sm:opacity-0 transition-opacity duration-200 hover:bg-paper sm:group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
         previous ? "left-2" : "right-2"
       }`}
     >

@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import type { PublicPost } from "@/lib/cms/queries";
+import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import { CategoryRail, type RailItem } from "./category-rail";
 
 /**
@@ -28,12 +29,12 @@ function SectionHead({
   id?: string;
 }) {
   return (
-    <div className="max-w-2xl mb-10">
+    <ScrollReveal className="max-w-2xl mb-10">
       <h2 id={id} className="text-3xl text-ink">
         {title}
       </h2>
       {lead && <p className="mt-3 text-ink-muted">{lead}</p>}
-    </div>
+    </ScrollReveal>
   );
 }
 
@@ -58,7 +59,7 @@ export async function ArtistIntro({ locale }: { locale: Locale }) {
           </span>
         </div>
 
-        <div>
+        <ScrollReveal>
           <p className="text-xs uppercase tracking-[0.14em] text-ink-faint mb-4">
             {t("artistEyebrow")}
           </p>
@@ -72,7 +73,7 @@ export async function ArtistIntro({ locale }: { locale: Locale }) {
             {t("artistLink")}
             <span aria-hidden="true" className="text-ink-faint">→</span>
           </Link>
-        </div>
+        </ScrollReveal>
       </div>
     </section>
   );
@@ -132,7 +133,7 @@ export async function MapPreview({ locale }: { locale: Locale }) {
   return (
     <section className="container-page section rise">
       <div className="grid gap-10 lg:grid-cols-2 lg:gap-16 items-center">
-        <div>
+        <ScrollReveal>
           <h2 className="text-3xl text-ink mb-4">{t("mapTitle")}</h2>
           <p className="text-ink-muted mb-7">{t("mapLead")}</p>
           <Link
@@ -142,7 +143,7 @@ export async function MapPreview({ locale }: { locale: Locale }) {
             {t("mapLink")}
             <span aria-hidden="true" className="text-ink-faint">→</span>
           </Link>
-        </div>
+        </ScrollReveal>
 
         {/* The interactive map is not built yet, so this is honest about
             being a placeholder rather than a broken control. */}
@@ -247,11 +248,11 @@ export async function ShippingAndFraming() {
         <SectionHead title={t("shipTitle")} lead={t("shipLead")} />
 
         <dl className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-          {facts.map((fact) => (
-            <div key={fact.title}>
+          {facts.map((fact, idx) => (
+            <ScrollReveal key={fact.title} delay={idx * 70}>
               <dt className="text-lg text-ink mb-2">{fact.title}</dt>
               <dd className="text-sm text-ink-muted">{fact.body}</dd>
-            </div>
+            </ScrollReveal>
           ))}
         </dl>
       </div>

@@ -84,7 +84,13 @@ export function AddToCartButton({
  * script failed. A modified click — new tab, new window — is left alone,
  * because somebody asking for a new tab wants the page, not a panel.
  */
-export function CartIndicator() {
+export function CartIndicator({
+  showFlyOverlay = true,
+  variant = "desktop",
+}: {
+  showFlyOverlay?: boolean;
+  variant?: "desktop" | "mobile";
+} = {}) {
   const cart = useCart();
   const locale = useLocale();
   const [open, setOpen] = useState(false);
@@ -120,6 +126,7 @@ export function CartIndicator() {
       <Link
         ref={trigger}
         href="/cart"
+        data-mobile-menu-cart={variant === "mobile" ? "true" : undefined}
         onClick={(event) => {
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
             return;
@@ -152,7 +159,7 @@ export function CartIndicator() {
       </Link>
 
       {/* Rendered here so it can measure the icon it is flying to. */}
-      <FlyToCart target={trigger} />
+      {showFlyOverlay && <FlyToCart target={trigger} />}
 
       <CartDrawer
         open={open}
