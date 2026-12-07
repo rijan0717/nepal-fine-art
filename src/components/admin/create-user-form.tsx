@@ -6,7 +6,11 @@ import {
   createUserAction,
   type CreateUserState,
 } from "@/lib/admin/user-actions";
-import { ROLES } from "@/lib/db/models/people";
+// From lib/auth/roles.ts, NOT from the model file. The model imports
+// mongoose, and a client component importing it drags the MongoDB
+// driver into the browser bundle — which is a build failure, not a
+// slow page.
+import { ROLES } from "@/lib/auth/roles";
 import { Field, FormError, fieldAria, inputClass } from "@/components/ui/field";
 
 const ROLE_LABELS: Record<(typeof ROLES)[number], string> = {
