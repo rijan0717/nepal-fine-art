@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { reorderFaqsAction } from "@/lib/faq/actions";
 import type { AdminFaq } from "@/lib/faq/queries";
+import { FaqRowEditor } from "./faq-row-editor";
 
 /**
  * Reordering the FAQ by dragging, or by keyboard.
@@ -24,14 +25,7 @@ import type { AdminFaq } from "@/lib/faq/queries";
  * screen — not worth 40KB of dependency for the visitor who never sees
  * it, and the project's own convention is to inline things this size.
  */
-export function FaqReorderList({
-  rows,
-  children,
-}: {
-  rows: AdminFaq[];
-  /** The editor for one question, rendered inside its row. */
-  children: (row: AdminFaq) => React.ReactNode;
-}) {
+export function FaqReorderList({ rows }: { rows: AdminFaq[] }) {
   const [order, setOrder] = useState(rows);
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
@@ -192,7 +186,13 @@ export function FaqReorderList({
               </span>
             </div>
 
-            {children(row)}
+            {/* The editor is imported, not passed in. It used to come
+                from the admin page as a `children` render prop — and
+                that page is a Server Component, so React refused the
+                function at runtime with "Functions are not valid as a
+                child of Client Components". Neither tsc nor the build
+                catches that; only opening the page does. */}
+            <FaqRowEditor row={row} />
           </li>
         ))}
       </ul>
