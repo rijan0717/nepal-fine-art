@@ -73,6 +73,44 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
 
+  /**
+   * Fewer candidate widths per image.
+   *
+   * `next/image` writes a `srcset` listing every configured width, and
+   * the defaults are eight device widths plus eight thumbnail widths —
+   * generous for a site that might show a full-bleed 4K photograph.
+   * This one does not: the widest image container is the artwork
+   * viewer at roughly 55vw, and a gallery page is a grid of cards at
+   * 30vw. The 2048 and 3840 entries were never fetched and only ever
+   * written, 52 times over on the home page, in the HTML and again in
+   * the RSC payload beside it.
+   *
+   * These are the widths the layout actually asks for, rounded up to
+   * leave headroom for a 2× display. Removing a width does not degrade
+   * anything — the browser picks the next one up — but ADDING pages
+   * that need a genuinely larger image means revisiting this list.
+   */
+  images: {
+    deviceSizes: [640, 828, 1080, 1440, 1920],
+    imageSizes: [32, 64, 96, 160, 256, 384],
+
+    /**
+     * AVIF first, WebP second.
+     *
+     * The default is WebP only. AVIF is typically 20–30% smaller again
+     * at the same quality, which matters most on exactly the connection
+     * this gallery's buyers are on — a phone in Nepal — and the whole
+     * page is photographs.
+     *
+     * The cost is encode time on a cache miss: AVIF is slower to encode
+     * than WebP, so the first request for a given size pays for it.
+     * Every later request is served from the image cache, and the
+     * browser falls back to WebP where AVIF is unsupported, so there is
+     * no device this makes worse.
+     */
+    formats: ["image/avif", "image/webp"],
+  },
+
   // Error detail belongs in the server log, not in a response header that
   // tells an attacker exactly which framework version to look up.
   poweredByHeader: false,

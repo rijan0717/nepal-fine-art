@@ -72,6 +72,9 @@ type IconName =
   | "certificates"
   | "blog"
   | "pages"
+  | "faq"
+  | "waitlist"
+  | "audit"
   | "reviews"
   | "translations"
   | "suggestions"
@@ -107,6 +110,14 @@ const GROUPS: { heading: string; items: Item[] }[] = [
         label: "Enquiries",
         minimum: "EDITOR",
         icon: "enquiries",
+      },
+      // Beside Enquiries, because both are people waiting to hear back
+      // — and because nothing was reading this list until now.
+      {
+        href: "/admin/waitlist",
+        label: "Waitlist",
+        minimum: "EDITOR",
+        icon: "waitlist",
       },
     ],
   },
@@ -150,6 +161,8 @@ const GROUPS: { heading: string; items: Item[] }[] = [
     items: [
       { href: "/admin/posts", label: "Blog", minimum: "EDITOR", icon: "blog" },
       { href: "/admin/pages", label: "Pages", minimum: "EDITOR", icon: "pages" },
+      // Beside Pages: the FAQ is a page of copy, edited the same way.
+      { href: "/admin/faqs", label: "FAQ", minimum: "EDITOR", icon: "faq" },
       {
         href: "/admin/reviews",
         label: "Reviews",
@@ -184,6 +197,12 @@ const GROUPS: { heading: string; items: Item[] }[] = [
         label: "System status",
         minimum: "ADMIN",
         icon: "settings",
+      },
+      {
+        href: "/admin/audit",
+        label: "Activity log",
+        minimum: "ADMIN",
+        icon: "audit",
       },
     ],
   },
@@ -379,6 +398,29 @@ function SidebarIcon({ name }: { name: IconName }) {
   };
 
   switch (name) {
+    case "waitlist":
+      return (
+        <svg {...props}>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
+        </svg>
+      );
+    case "audit":
+      return (
+        <svg {...props}>
+          <path d="M5 4h9l5 5v11H5z" />
+          <path d="M14 4v5h5" />
+          <path d="M8 13h7M8 16.5h5" />
+        </svg>
+      );
+    case "faq":
+      return (
+        <svg {...props}>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M9.5 9.5a2.5 2.5 0 1 1 3.2 2.4c-.5.2-.7.6-.7 1.1v.5" />
+          <path d="M12 16.5h.01" />
+        </svg>
+      );
     case "dashboard":
       return (
         <svg {...props}>

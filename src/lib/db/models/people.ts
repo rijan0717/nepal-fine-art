@@ -9,7 +9,13 @@ import { Schema, model, models, type InferSchemaType, type Model } from "mongoos
  * (proposal section 5.3).
  */
 
-export const ROLES = ["CUSTOMER", "TRANSLATOR", "EDITOR", "ADMIN"] as const;
+// Defined in lib/auth/roles.ts, which imports nothing, and re-exported
+// here so the schema below and every existing import keep working. A
+// client component that needs the list must import it from there: this
+// file pulls in mongoose, and with it the MongoDB driver, which does
+// not belong in a browser bundle.
+export { ROLES } from "@/lib/auth/roles";
+import { ROLES } from "@/lib/auth/roles";
 
 const addressSchema = new Schema(
   {

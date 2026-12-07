@@ -5,9 +5,10 @@ import {
   countNewSuggestions,
 } from "@/lib/translations/queries";
 import { pendingReviewCount } from "@/lib/reviews/queries";
+import { waitingCount } from "@/lib/admin/waitlist";
 import { systemWarnings } from "@/lib/admin/system-status";
 import { requireRole } from "@/lib/auth/guards";
-import { logoutAction } from "@/lib/auth/actions";
+import { SignOutButton } from "@/components/auth/sign-out-button";
 import { AdminSidebar } from "@/components/admin/admin-sidebar";
 
 /**
@@ -40,6 +41,7 @@ export default async function AdminLayout({
     needingTranslation,
     newSuggestions,
     pendingReviews,
+    stillWaiting,
   ] = await Promise.all([
     Order.countDocuments({ status: "PLACED" }),
     Payment.countDocuments({ status: "AWAITING_VERIFICATION" }),
@@ -47,6 +49,7 @@ export default async function AdminLayout({
     countNeedingTranslation(),
     countNewSuggestions(),
     pendingReviewCount(),
+    waitingCount(),
   ]);
 
   // Only an administrator can act on any of these, and only an
@@ -64,6 +67,7 @@ export default async function AdminLayout({
           "/admin/translations": needingTranslation,
           "/admin/suggestions": newSuggestions,
           "/admin/reviews": pendingReviews,
+          "/admin/waitlist": stillWaiting,
         }}
       />
 
@@ -114,14 +118,13 @@ export default async function AdminLayout({
                     Admin · ADMIN" said the same thing twice. */}
                 {user.role !== "ADMIN" && ` · ${user.role}`}
               </span>
-              <form action={logoutAction}>
-                <button
-                  type="submit"
-                  className="text-xs text-ink-muted hover:text-ink underline underline-offset-4"
-                >
-                  Sign out
-                </button>
-              </form>
+              {/* The same dialog the storefront uses. An editor
+                  mis-clicking here loses whatever is in an unsaved
+                  admin form, which is the more expensive of the two. */}
+              <SignOutButton
+                label="Sign out"
+                className="text-xs text-ink-muted hover:text-ink underline underline-offset-4"
+              />
             </div>
           </div>
         </header>

@@ -293,9 +293,9 @@ export function HeaderSearch({
       {showQuickPrompts && (
         <div
           id={listId}
-          className="absolute inset-x-0 top-[calc(100%+0.5rem)] z-50 border border-stone-200 bg-white p-4 shadow-lg"
+          className="absolute inset-x-0 top-[calc(100%+0.5rem)] z-50 border border-line bg-white p-4 shadow-lg"
         >
-          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-stone-400 mb-2.5">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-faint mb-2.5">
             {ne ? "लोकप्रिय खोजहरू" : "Try typing a letter or pick a topic"}
           </p>
           <div className="flex flex-wrap gap-2">
@@ -307,7 +307,7 @@ export function HeaderSearch({
                   handleTermChange(sample);
                   input.current?.focus();
                 }}
-                className="rounded-full border border-stone-200 bg-stone-50 px-3 py-1 text-xs font-medium text-stone-700 hover:border-[#1E2557] hover:text-[#1E2557] transition-colors"
+                className="rounded-full border border-line bg-paper-sunk px-3 py-1 text-xs font-medium text-ink-muted hover:border-[#1E2557] hover:text-[#1E2557] transition-colors"
               >
                 {sample}
               </button>
@@ -321,7 +321,7 @@ export function HeaderSearch({
         <div
           id={listId}
           role="listbox"
-          className={`z-50 border border-stone-200 bg-white shadow-[0_18px_48px_rgba(17,24,39,0.14)] overflow-hidden ${
+          className={`z-50 border border-line bg-white shadow-[0_18px_48px_rgba(17,24,39,0.14)] overflow-hidden ${
             variant === "inline"
               ? "mt-2 w-full"
               : isHeader
@@ -330,7 +330,7 @@ export function HeaderSearch({
           }`}
         >
           {!results && loading ? (
-            <div className="p-5 text-sm text-stone-500">
+            <div className="p-5 text-sm text-ink-muted">
               {ne ? "खोजिँदै छ…" : `Searching for “${trimmed}”…`}
             </div>
           ) : results &&
@@ -338,7 +338,7 @@ export function HeaderSearch({
             results.categories.length === 0 &&
             results.themes.length === 0 &&
             results.places.length === 0 ? (
-            <div className="p-5 text-sm text-stone-600">
+            <div className="p-5 text-sm text-ink-muted">
               <p>
                 {ne
                   ? `“${trimmed}” सँग मिल्ने नतिजा भेटिएन।`
@@ -353,12 +353,12 @@ export function HeaderSearch({
             </div>
           ) : (
             results && (
-              <div className="max-h-[70vh] overflow-y-auto divide-y divide-stone-100">
+              <div className="max-h-[70vh] overflow-y-auto divide-y divide-line">
                 {(results.categories.length > 0 ||
                   results.themes.length > 0 ||
                   results.places.length > 0) && (
-                  <div className="bg-stone-50/70 px-4 py-3">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-stone-400 mb-2">
+                  <div className="bg-paper-sunk/70 px-4 py-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-faint mb-2">
                       {ne ? "वर्ग, विषय र स्थान" : "Categories, collections & places"}
                     </p>
                     <div className="flex flex-wrap gap-1.5">
@@ -381,7 +381,7 @@ export function HeaderSearch({
                             className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs transition-colors ${
                               active
                                 ? "border-[#1E2557] bg-[#1E2557] text-white"
-                                : "border-stone-200 bg-white text-stone-700 hover:border-[#1E2557] hover:text-[#1E2557]"
+                                : "border-line bg-white text-ink-muted hover:border-[#1E2557] hover:text-[#1E2557]"
                             }`}
                           >
                             <span className="font-medium">
@@ -392,7 +392,7 @@ export function HeaderSearch({
                                 className={
                                   active
                                     ? "text-white/75 text-[10px]"
-                                    : "text-stone-400 text-[10px]"
+                                    : "text-ink-faint text-[10px]"
                                 }
                               >
                                 · {hit.hint}
@@ -407,7 +407,7 @@ export function HeaderSearch({
 
                 {results.artworks.length > 0 && (
                   <div className="py-1.5">
-                    <p className="px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-stone-400">
+                    <p className="px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-faint">
                       {ne ? "कलाकृतिहरू" : "Artworks"}
                     </p>
                     <ul>
@@ -426,10 +426,10 @@ export function HeaderSearch({
                               className={`w-full px-4 py-2.5 flex items-center gap-3.5 text-left transition-colors ${
                                 active
                                   ? "bg-[#1E2557]/8"
-                                  : "hover:bg-stone-50"
+                                  : "hover:bg-paper-sunk"
                               }`}
                             >
-                              <div className="h-12 w-12 shrink-0 overflow-hidden border border-stone-200 bg-stone-100">
+                              <div className="h-12 w-12 shrink-0 overflow-hidden border border-line bg-paper-deep">
                                 {art.imageUrl ? (
                                   /* Native img keeps popover instant without Next/Image loader overhead */
                                   // eslint-disable-next-line @next/next/no-img-element
@@ -439,17 +439,17 @@ export function HeaderSearch({
                                     className="h-full w-full object-cover"
                                   />
                                 ) : (
-                                  <div className="h-full w-full grid place-items-center text-[10px] text-stone-400">
+                                  <div className="h-full w-full grid place-items-center text-[10px] text-ink-faint">
                                     Art
                                   </div>
                                 )}
                               </div>
 
                               <div className="min-w-0 flex-1">
-                                <p className="truncate text-sm font-semibold text-stone-900">
+                                <p className="truncate text-sm font-semibold text-ink">
                                   <HighlightMatch text={art.title} query={trimmed} />
                                 </p>
-                                <p className="truncate text-xs text-stone-500 mt-0.5">
+                                <p className="truncate text-xs text-ink-muted mt-0.5">
                                   {[
                                     art.categoryName,
                                     art.placeName,
@@ -469,7 +469,7 @@ export function HeaderSearch({
                                       ? "अनुरोधमा मूल्य"
                                       : "On request"}
                                 </p>
-                                <p className="text-[11px] text-stone-400 mt-0.5">
+                                <p className="text-[11px] text-ink-faint mt-0.5">
                                   {art.status === "AVAILABLE"
                                     ? ne
                                       ? "उपलब्ध"
@@ -487,8 +487,8 @@ export function HeaderSearch({
                   </div>
                 )}
 
-                <div className="bg-stone-50 px-4 py-2.5 flex items-center justify-between gap-3">
-                  <span className="text-xs text-stone-500 tabular-nums">
+                <div className="bg-paper-sunk px-4 py-2.5 flex items-center justify-between gap-3">
+                  <span className="text-xs text-ink-muted tabular-nums">
                     {results.totalMatches}{" "}
                     {ne ? "नतिजा" : results.totalMatches === 1 ? "match" : "matches"}
                   </span>

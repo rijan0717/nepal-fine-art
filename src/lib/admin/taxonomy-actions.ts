@@ -69,15 +69,35 @@ async function uniqueTaxonomySlug(
   model: Model<any>,
   base: string,
   field: "slugEn" | "slugNe",
+  // The row being edited, excluded from the clash check. Without this an
+  // update that does not touch the name still "clashes" with itself and
+  // walks the slug to -2, -3, -4 on every save — quietly breaking every
+  // link to that page.
+  ignoreId?: string,
 ): Promise<string> {
   let candidate = base;
   let n = 1;
   for (;;) {
     const clash = await model.findOne({ [field]: candidate }).select("_id").lean();
-    if (!clash) return candidate;
+    if (!clash || (ignoreId && String((clash as any)._id) === ignoreId)) {
+      return candidate;
+    }
     n += 1;
     candidate = `${base}-${n}`;
   }
+}
+
+/**
+ * Field errors from either taxonomy schema.
+ *
+ * `updateTaxonomyAction` validates with the place schema or the
+ * category one depending on the kind, and `z.flattenError` is generic
+ * over the parsed shape — so the union of the two error types does not
+ * satisfy either overload. The shape is irrelevant here: all that is
+ * wanted is field name to messages.
+ */
+function fieldErrorsOf(error: z.ZodError<any>): Record<string, string[]> {
+  return z.flattenError(error).fieldErrors as Record<string, string[]>;
 }
 
 function revalidateCatalogue() {
@@ -387,4 +407,120 @@ export async function updateCategoryImageAction(
 
   revalidateCatalogue();
   return { ok: true, coverImageUrl: trimmed };
+}
+
+
+/**
+ * Editing a category, theme or place.
+ *
+ * One action for all three kinds rather than three near-identical ones:
+ * the only thing that differs is which schema validates the payload and
+ * which collection it lands in, and `modelFor` already answers both.
+ * The create actions are separate because each has its own
+ * `useActionState` form; this one is driven by a single edit form that
+ * carries its kind.
+ *
+ * SLUGS ARE PRESERVED UNLESS DELIBERATELY CHANGED. A slug is a public
+ * URL — changing it breaks every link and every search result pointing
+ * at that page. So an empty slug field means "keep what is there", not
+ * "regenerate from the name", and renaming a category does NOT silently
+ * move its page.
+ */
+export async function updateTaxonomyAction(
+  _prev: TaxonomyActionState,
+  formData: FormData,
+): Promise<TaxonomyActionState> {
+  const actor = await requireRole("EDITOR");
+
+  const kind = String(formData.get("kind") ?? "") as TaxonomyKind;
+  const id = String(formData.get("id") ?? "");
+  if (!id || !["category", "place", "theme"].includes(kind)) {
+    return { error: "That record could not be identified." };
+  }
+
+  const schema =
+    kind === "place" ? placeSchema : kind === "theme" ? themeSchema : categorySchema;
+
+  const parsed = schema.safeParse({
+    nameEn: formData.get("nameEn") ?? "",
+    nameNe: formData.get("nameNe") ?? "",
+    slugEn: formData.get("slugEn") ?? "",
+    slugNe: formData.get("slugNe") ?? "",
+    descriptionEn: formData.get("descriptionEn") ?? "",
+    descriptionNe: formData.get("descriptionNe") ?? "",
+    ...(kind === "place"
+      ? {
+          province: formData.get("province") ?? "",
+          district: formData.get("district") ?? "",
+        }
+      : {
+          coverImageUrl: formData.get("coverImageUrl") ?? "",
+          position: formData.get("position") ?? "",
+        }),
+  });
+
+  if (!parsed.success) {
+    return { fieldErrors: fieldErrorsOf(parsed.error) };
+  }
+
+  const v = parsed.data as any;
+  const { model, entityType, label } = modelFor(kind);
+
+  await connectDb();
+  const existing = await model.findById(id).lean();
+  if (!existing) return { error: "That record no longer exists." };
+
+  // Only when the editor typed a slug. Empty means keep the current one.
+  const slugEn = v.slugEn
+    ? await uniqueTaxonomySlug(
+        model,
+        resolveBaseSlug(v.slugEn, v.nameEn, kind),
+        "slugEn",
+        id,
+      )
+    : (existing as any).slugEn;
+  const slugNe = v.slugNe
+    ? await uniqueTaxonomySlug(
+        model,
+        resolveBaseSlug(v.slugNe, v.nameEn, kind),
+        "slugNe",
+        id,
+      )
+    : (existing as any).slugNe;
+
+  const payload: Record<string, unknown> = {
+    nameEn: v.nameEn,
+    nameNe: v.nameNe ?? null,
+    descriptionEn: v.descriptionEn ?? null,
+    descriptionNe: v.descriptionNe ?? null,
+    slugEn,
+    slugNe,
+  };
+
+  if (kind === "place") {
+    payload.province = v.province ?? null;
+    payload.district = v.district ?? null;
+  } else {
+    payload.coverImageUrl = v.coverImageUrl ?? null;
+    payload.position = v.position ?? 0;
+  }
+
+  await model.findByIdAndUpdate(id, { $set: payload });
+
+  // Before AND after, because a rename is the change most often queried
+  // later — "what was this called?" is not answerable from the after.
+  await AuditLog.create({
+    actor: actor.id,
+    action: `${kind}.update`,
+    entityType,
+    entityId: id,
+    before: {
+      nameEn: (existing as any).nameEn,
+      slugEn: (existing as any).slugEn,
+    },
+    after: { nameEn: v.nameEn, slugEn },
+  });
+
+  revalidateCatalogue();
+  return { ok: `${label} "${v.nameEn}" saved.` };
 }

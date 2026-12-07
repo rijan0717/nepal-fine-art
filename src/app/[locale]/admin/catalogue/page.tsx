@@ -60,7 +60,9 @@ export default async function AdminCataloguePage({
     nameEn: c.nameEn,
     nameNe: c.nameNe ?? null,
     slugEn: c.slugEn,
+    slugNe: c.slugNe,
     descriptionEn: c.descriptionEn ?? null,
+    descriptionNe: c.descriptionNe ?? null,
     coverImageUrl: c.coverImageUrl ?? null,
     position: c.position ?? 0,
     artworkCount: catCountMap.get(String(c._id)) ?? 0,
@@ -71,9 +73,11 @@ export default async function AdminCataloguePage({
     nameEn: p.nameEn,
     nameNe: p.nameNe ?? null,
     slugEn: p.slugEn,
+    slugNe: p.slugNe,
     province: p.province ?? null,
     district: p.district ?? null,
     descriptionEn: p.descriptionEn ?? null,
+    descriptionNe: p.descriptionNe ?? null,
     artworkCount: placeCountMap.get(String(p._id)) ?? 0,
   }));
 
@@ -82,7 +86,9 @@ export default async function AdminCataloguePage({
     nameEn: t.nameEn,
     nameNe: t.nameNe ?? null,
     slugEn: t.slugEn,
+    slugNe: t.slugNe,
     descriptionEn: t.descriptionEn ?? null,
+    descriptionNe: t.descriptionNe ?? null,
     position: t.position ?? 0,
     artworkCount: themeCountMap.get(String(t._id)) ?? 0,
   }));

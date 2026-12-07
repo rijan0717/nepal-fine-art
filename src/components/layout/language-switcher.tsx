@@ -62,10 +62,22 @@ export function SiteLanguageSwitcher() {
                     ? t("current", { language: localeNames[locale] })
                     : t("switchTo", { language: localeNames[locale] })
                 }
+                /*
+                  Weight IS the indicator. There used to be a gold rule
+                  under the current locale as well, but both buttons
+                  were `font-bold`, so the underline was carrying the
+                  whole signal on its own and reading as a stray mark
+                  next to "EN". Bold against regular says the same thing
+                  with nothing extra drawn.
+
+                  `aria-current` above is untouched — the state still
+                  has to be announced, and colour and weight are not
+                  announced to anybody.
+                */
                 className={
                   isCurrent
-                    ? "text-sm font-bold text-ink border-b border-accent pb-0.5"
-                    : "text-sm font-bold text-ink-muted hover:text-ink transition-colors pb-0.5 border-b border-transparent"
+                    ? "text-sm font-bold text-ink"
+                    : "text-sm font-normal text-ink-muted hover:text-ink transition-colors"
                 }
               >
                 {/*
