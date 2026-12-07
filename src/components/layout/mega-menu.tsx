@@ -57,6 +57,9 @@ export function MegaMenu({
   defaultPreview: MegaLink["preview"];
 }) {
   const [open, setOpen] = useState(false);
+  // Latches on the first open and stays true, so the preview images
+  // below are built once rather than on every open and close.
+  const [hasOpened, setHasOpened] = useState(false);
   const [preview, setPreview] = useState(defaultPreview);
   const panelId = useId();
   const wrapper = useRef<HTMLDivElement>(null);
@@ -109,6 +112,7 @@ export function MegaMenu({
         // panel stuck open over the page it is meant to lead to.
         if (event.pointerType === "touch") return;
         cancelClose();
+        setHasOpened(true);
         setOpen(true);
       }}
       onPointerLeave={(event) => {
@@ -117,6 +121,7 @@ export function MegaMenu({
       }}
       onFocus={() => {
         cancelClose();
+        setHasOpened(true);
         setOpen(true);
       }}
       onBlur={(event) => {
@@ -194,7 +199,21 @@ export function MegaMenu({
           {/* The preview. Decorative — every piece it shows is reachable
               through the links beside it — so it is hidden from assistive
               technology rather than narrated twice. */}
-          {(preview?.length ?? 0) > 0 && (
+          {/*
+            NOT RENDERED UNTIL THE PANEL HAS BEEN OPENED.
+
+            These are decorative and `aria-hidden`, and the panel they
+            sit in is invisible until someone reaches for the menu — but
+            they were being written into the HTML of every page on the
+            site regardless, with a `srcset` apiece, and described again
+            in the RSC payload beside it. Nothing is lost by waiting:
+            they cannot be seen, clicked or crawled before the panel
+            opens.
+
+            `hasOpened` rather than `open` so they are not torn down and
+            rebuilt every time the menu closes.
+          */}
+          {hasOpened && (preview?.length ?? 0) > 0 && (
             <div aria-hidden="true" className="hidden lg:grid grid-cols-2 gap-4">
               {(preview ?? []).slice(0, 2).map((image) => (
                 <div

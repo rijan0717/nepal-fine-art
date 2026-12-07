@@ -49,8 +49,29 @@ export function CardSlideshow({
   const [active, setActive] = useState(false);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  /**
+   * THE OTHER FRAMES ARE NOT IN THE PAGE UNTIL THEY ARE WANTED.
+   *
+   * This component used to render all four photographs of every card on
+   * first paint. A gallery page with twelve cards therefore shipped 48
+   * `<img>` elements where 12 were visible — and `next/image` writes a
+   * `srcset` of eight candidate URLs per image, so the three hidden
+   * frames per card cost more in markup than the visible one did,
+   * twice over: once in the HTML and again in the RSC payload beside
+   * it. On the home page that was 52 images for 4 distinct photographs.
+   *
+   * `lazy` loading stops the BYTES being fetched; it does not stop the
+   * markup being written, and the markup was the problem. So the extra
+   * frames mount on the first hover, focus or arrow press — by which
+   * point the visitor has asked to see them.
+   */
+  const [ready, setReady] = useState(false);
+  const frames = ready ? images : images.slice(0, 1);
+
   useEffect(() => {
-    if (!active || images.length < 2) return;
+    // `ready` as well as `active`: the track cannot advance to a frame
+    // that has not been rendered yet.
+    if (!active || !ready || images.length < 2) return;
 
     // Asked for in the OS, so honoured without a toggle on the page.
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -64,7 +85,7 @@ export function CardSlideshow({
       if (timer.current) clearInterval(timer.current);
       timer.current = null;
     };
-  }, [active, images.length]);
+  }, [active, ready, images.length]);
 
   // Back to the first photograph when the pointer leaves, so a grid does
   // not end up a patchwork of whichever frame each card stopped on.
@@ -82,6 +103,9 @@ export function CardSlideshow({
    * leaves and returns.
    */
   function step(by: number) {
+    // Mounts the rest on the way past, so the first arrow press works
+    // rather than sliding to an empty frame.
+    setReady(true);
     setActive(false);
     setIndex((current) => (current + by + images.length) % images.length);
   }
@@ -92,9 +116,15 @@ export function CardSlideshow({
       // `pointer-` rather than `mouse-`: a pen hovers, and a finger does
       // not fire these at all, which is the behaviour wanted here.
       onPointerEnter={(event) => {
-        if (event.pointerType !== "touch") setActive(true);
+        if (event.pointerType === "touch") return;
+        setReady(true);
+        setActive(true);
       }}
       onPointerLeave={stop}
+      // A keyboard user never hovers. Focus landing anywhere inside the
+      // card — including on an arrow — mounts the rest, so the arrows
+      // are not a control that does nothing the first time it is used.
+      onFocusCapture={() => setReady(true)}
     >
       {/* One track, translated by whole widths. Each frame keeps its own
           box, so nothing is ever drawn over anything else. */}
@@ -102,7 +132,7 @@ export function CardSlideshow({
         className="flex h-full w-full transition-transform duration-700 ease-out motion-reduce:transition-none"
         style={{ transform: `translate3d(-${index * 100}%, 0, 0)` }}
       >
-        {images.map((image, i) => (
+        {frames.map((image, i) => (
           <div key={image.url} className="relative h-full w-full shrink-0">
             <ProtectedImage
               src={image.url}

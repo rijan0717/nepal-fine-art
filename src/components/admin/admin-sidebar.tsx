@@ -71,6 +71,7 @@ type IconName =
   | "certificates"
   | "blog"
   | "pages"
+  | "faq"
   | "reviews"
   | "translations"
   | "suggestions"
@@ -143,6 +144,8 @@ const GROUPS: { heading: string; items: Item[] }[] = [
     items: [
       { href: "/admin/posts", label: "Blog", minimum: "EDITOR", icon: "blog" },
       { href: "/admin/pages", label: "Pages", minimum: "EDITOR", icon: "pages" },
+      // Beside Pages: the FAQ is a page of copy, edited the same way.
+      { href: "/admin/faqs", label: "FAQ", minimum: "EDITOR", icon: "faq" },
       {
         href: "/admin/reviews",
         label: "Reviews",
@@ -372,6 +375,14 @@ function SidebarIcon({ name }: { name: IconName }) {
   };
 
   switch (name) {
+    case "faq":
+      return (
+        <svg {...props}>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M9.5 9.5a2.5 2.5 0 1 1 3.2 2.4c-.5.2-.7.6-.7 1.1v.5" />
+          <path d="M12 16.5h.01" />
+        </svg>
+      );
     case "dashboard":
       return (
         <svg {...props}>
