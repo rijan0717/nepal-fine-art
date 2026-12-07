@@ -120,9 +120,9 @@ export function CurrencySwitcher({
       </button>
 
       {open && (
-        // Twenty-three currencies is more than fits a header, so the
-        // list scrolls rather than running off the bottom of the screen.
-        <div className="absolute left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:right-0 top-full mt-2 w-44 max-h-64 sm:max-h-80 overflow-y-auto rounded-lg border border-line bg-paper shadow-[0_12px_32px_rgba(28,25,23,0.1)] py-1 z-50">
+        // Opens upwards inside the mobile bottom bar and downwards in the desktop header
+        // so the list never overflows or clips off-screen.
+        <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 md:bottom-auto md:top-full md:mt-2 md:mb-0 md:left-auto md:translate-x-0 md:right-0 w-44 max-h-56 md:max-h-80 overflow-y-auto rounded-lg border border-line bg-paper shadow-[0_12px_32px_rgba(28,25,23,0.14)] py-1 z-50">
           <p className="px-3 py-2 text-xs uppercase tracking-wider text-ink-faint border-b border-line">
             {label}
           </p>

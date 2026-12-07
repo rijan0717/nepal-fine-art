@@ -50,7 +50,7 @@ export async function ArtistIntro({ locale }: { locale: Locale }) {
         {/* A portrait slot, ready for a real photograph. Until one exists
             it is a tone rather than a stock image — an invented face on an
             artist's page would be worse than none. */}
-        <div className="relative aspect-[4/5] max-w-xs bg-paper-deep">
+        <div className="relative aspect-[4/5] w-full max-w-xs mx-auto lg:mx-0 bg-paper-deep">
           <span
             aria-hidden="true"
             className="absolute inset-0 grid place-items-center text-xs uppercase tracking-wider text-ink-faint"

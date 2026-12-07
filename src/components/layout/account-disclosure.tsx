@@ -106,9 +106,9 @@ export function AccountDisclosure({
 
       {open && (
         <div
-          className={`absolute right-0 top-full mt-2 ${
+          className={`absolute left-1/2 -translate-x-1/2 md:left-auto md:translate-x-0 md:right-0 top-full mt-2 ${
             signedIn ? "w-72" : "w-52"
-          } border border-line bg-paper shadow-[0_12px_32px_rgba(28,25,23,0.1)] py-1 z-50`}
+          } max-w-[calc(100vw-3rem)] max-h-[60dvh] overflow-y-auto rounded-lg border border-line bg-paper shadow-[0_12px_32px_rgba(28,25,23,0.12)] py-1 z-50`}
         >
           {/* The name the button no longer shows. Worth a line here,
               where there is room for it and where it confirms whose
