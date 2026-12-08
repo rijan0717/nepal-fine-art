@@ -1,0 +1,200 @@
+"use client";
+
+import { useActionState, useEffect, useId, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import type { Locale } from "@/i18n/routing";
+import { ModalShell } from "@/components/ui/modal";
+import { PasswordInput } from "@/components/ui/password-input";
+import { loginAction, registerAction, type AuthState } from "@/lib/auth/actions";
+
+export type AuthMode = "register" | "login";
+
+/**
+ * Creating an account, or signing in, without leaving the page.
+ *
+ * The review dialog used to offer two links to `/register` and `/login`. A
+ * visitor who had just chosen a rating and written a paragraph followed one
+ * and lost the lot — the page they came back to, if they found their way
+ * back at all, was a fresh one with an empty form. Asking somebody to make
+ * an account is already friction; making them pay for it with their work is
+ * what turns friction into abandonment.
+ *
+ * So the same forms run here instead. `inPlace` tells the action not to
+ * redirect, and on success the router refreshes: the server re-renders the
+ * page with the new session, the review form sees `signedIn`, and the
+ * rating and text the visitor typed are still sitting there.
+ *
+ * It uses the real `registerAction` and `loginAction`, not a copy. A second
+ * implementation of sign-in is a second place for a password rule, a rate
+ * limit or a session flag to be wrong.
+ */
+export function AuthModal({
+  locale,
+  initialMode = "register",
+  onClose,
+  onSignedIn,
+}: {
+  locale: Locale;
+  initialMode?: AuthMode;
+  onClose: () => void;
+  /** Called after the session exists and the page has been refreshed. */
+  onSignedIn?: () => void;
+}) {
+  const ne = locale === "ne";
+  const t = useTranslations("auth");
+  const router = useRouter();
+  const titleId = useId();
+
+  const [mode, setMode] = useState<AuthMode>(initialMode);
+  const isRegister = mode === "register";
+
+  const action = isRegister ? registerAction : loginAction;
+  const [state, formAction, pending] = useActionState<AuthState, FormData>(
+    action,
+    {},
+  );
+
+  /**
+   * Signed in: refresh, then stand down.
+   *
+   * `router.refresh()` rather than a reload — a reload would throw away
+   * exactly what this component exists to protect. The refresh re-runs the
+   * server components with the new session cookie, so everything that was
+   * typed into a plain client-side field survives it.
+   */
+  useEffect(() => {
+    if (!state.ok) return;
+    router.refresh();
+    onSignedIn?.();
+    onClose();
+  }, [state.ok, router, onSignedIn, onClose]);
+
+  const err = (field: string) => state.fieldErrors?.[field]?.[0];
+
+  return (
+    <ModalShell
+      titleId={titleId}
+      onClose={onClose}
+      closeLabel={ne ? "बन्द गर्नुहोस्" : "Close"}
+      width="md"
+      autoFocus="first-field"
+    >
+      <h2 id={titleId} className="font-display text-2xl text-ink pr-8">
+        {isRegister ? t("createAccount") : t("signIn")}
+      </h2>
+      <p className="mt-2 text-sm text-ink-muted">
+        {isRegister ? t("registerLead") : t("loginLead")}
+      </p>
+
+      {/* `key` on the form, so switching between the two modes clears the
+          fields rather than carrying a half-typed registration into the
+          sign-in form. */}
+      <form key={mode} action={formAction} className="mt-5 space-y-4">
+        {/* The flag that stops the action redirecting. See AuthState.ok. */}
+        <input type="hidden" name="inPlace" value="1" />
+
+        {isRegister && (
+          <Field label={t("name")} error={err("name")} htmlFor="auth-modal-name">
+            <input
+              id="auth-modal-name"
+              name="name"
+              autoComplete="name"
+              required
+              maxLength={120}
+              className={FIELD}
+            />
+          </Field>
+        )}
+
+        <Field label={t("email")} error={err("email")} htmlFor="auth-modal-email">
+          <input
+            id="auth-modal-email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            required
+            className={FIELD}
+          />
+        </Field>
+
+        <Field
+          label={t("password")}
+          error={err("password")}
+          htmlFor="auth-modal-password"
+          hint={isRegister ? t("passwordHint") : undefined}
+        >
+          <PasswordInput
+            id="auth-modal-password"
+            name="password"
+            autoComplete={isRegister ? "new-password" : "current-password"}
+            hasError={Boolean(err("password"))}
+            hasHint={isRegister}
+          />
+        </Field>
+
+        {state.error && (
+          <p role="alert" className="text-sm text-sold">
+            {state.error}
+          </p>
+        )}
+
+        <button
+          type="submit"
+          disabled={pending}
+          className="w-full bg-ink text-paper px-5 py-2.5 text-sm hover:bg-deep transition-colors disabled:opacity-60"
+        >
+          {pending
+            ? ne
+              ? "पठाउँदै…"
+              : "Working…"
+            : isRegister
+              ? t("createAccount")
+              : t("signIn")}
+        </button>
+      </form>
+
+      <p className="mt-4 text-sm text-ink-muted">
+        {isRegister ? t("haveAccount") : t("noAccount")}{" "}
+        <button
+          type="button"
+          onClick={() => setMode(isRegister ? "login" : "register")}
+          className="text-ink underline underline-offset-4 hover:text-deep transition-colors"
+        >
+          {isRegister ? t("signIn") : t("createAccount")}
+        </button>
+      </p>
+    </ModalShell>
+  );
+}
+
+const FIELD =
+  "w-full border border-line bg-paper px-3 py-2 text-base text-ink placeholder:text-ink-faint focus:border-ink focus:outline-none";
+
+function Field({
+  label,
+  htmlFor,
+  error,
+  hint,
+  children,
+}: {
+  label: string;
+  htmlFor: string;
+  error?: string;
+  hint?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div>
+      <label
+        htmlFor={htmlFor}
+        className="block text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted mb-1.5"
+      >
+        {label}
+      </label>
+      {children}
+      {hint && !error && <p className="mt-1 text-xs text-ink-faint">{hint}</p>}
+      {error && <p className="mt-1 text-xs text-sold">{error}</p>}
+    </div>
+  );
+}

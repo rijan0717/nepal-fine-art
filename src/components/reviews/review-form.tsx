@@ -1,9 +1,9 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { submitReviewAction, type ReviewState } from "@/lib/reviews/actions";
+import { AuthModal, type AuthMode } from "@/components/auth/auth-modal";
 
 /**
  * Rate a piece, and say why.
@@ -53,6 +53,8 @@ export function ReviewForm({
    */
   const [openedByStar, setOpenedByStar] = useState(false);
   const [dismissed, setDismissed] = useState<ReviewState | null>(null);
+  /** Which auth form is over the prompt, if any. */
+  const [authMode, setAuthMode] = useState<AuthMode | null>(null);
   const modal = openedByStar || (Boolean(state.needsAccount) && dismissed !== state);
 
   function closeModal() {
@@ -188,7 +190,25 @@ export function ReviewForm({
         </button>
       </form>
 
-      {modal && <AccountModal locale={locale} onClose={closeModal} />}
+      {modal && !authMode && (
+        <AccountModal
+          locale={locale}
+          onClose={closeModal}
+          onAuth={setAuthMode}
+        />
+      )}
+
+      {authMode && (
+        <AuthModal
+          locale={locale}
+          initialMode={authMode}
+          onClose={() => setAuthMode(null)}
+          /* Signed in. Drop the prompt as well, so the refreshed page
+             shows the form ready to submit rather than the dialog that
+             asked them to sign in a moment ago. */
+          onSignedIn={closeModal}
+        />
+      )}
     </>
   );
 }
@@ -204,9 +224,12 @@ export function ReviewForm({
 function AccountModal({
   locale,
   onClose,
+  onAuth,
 }: {
   locale: Locale;
   onClose: () => void;
+  /** Swap this prompt for the real sign-up / sign-in form. */
+  onAuth: (mode: AuthMode) => void;
 }) {
   const ne = locale === "ne";
   const panel = useRef<HTMLDivElement>(null);
@@ -282,19 +305,26 @@ function AccountModal({
             : "Ratings come from account holders only, so every review on the site belongs to someone. You still do not need an account to buy."}
         </p>
 
+        {/* Buttons, not links to /register and /login.
+            A visitor who has just chosen a rating and typed a paragraph
+            and then follows a link loses both — they come back, if they
+            come back, to an empty form. These open the same forms over
+            the page instead, and the rating and text survive. */}
         <div className="mt-6 flex flex-wrap gap-3">
-          <Link
-            href="/register"
+          <button
+            type="button"
+            onClick={() => onAuth("register")}
             className="bg-ink text-paper px-4 py-2.5 text-sm hover:bg-deep transition-colors"
           >
             {ne ? "खाता बनाउनुहोस्" : "Create an account"}
-          </Link>
-          <Link
-            href="/login"
+          </button>
+          <button
+            type="button"
+            onClick={() => onAuth("login")}
             className="border border-line px-4 py-2.5 text-sm text-ink hover:border-ink transition-colors"
           >
             {ne ? "साइन इन" : "Sign in"}
-          </Link>
+          </button>
         </div>
       </div>
     </div>

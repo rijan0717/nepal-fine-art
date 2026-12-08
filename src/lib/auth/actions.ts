@@ -21,7 +21,30 @@ import { isNextKey, resolveNext } from "./redirects";
 export type AuthState = {
   error?: string;
   fieldErrors?: Record<string, string[]>;
+  /**
+   * Signed in, and deliberately still on the same page.
+   *
+   * Set only when the form carried `inPlace`, which the auth modal sends.
+   * A modal that redirected would defeat its own purpose: somebody part
+   * way through writing a review, or reading an artwork, would be thrown
+   * to the home page and have to find their way back — which is the
+   * behaviour the modal exists to avoid. The session is already created
+   * by the time this is returned, so the caller only has to refresh.
+   */
+  ok?: boolean;
 };
+
+/**
+ * Did this submission come from the modal rather than the auth pages?
+ *
+ * A plain presence check on a hidden field. It cannot be used to redirect
+ * anywhere, so there is nothing here for an open-redirect to get hold of —
+ * which is the whole reason `next` is a key from an allowlist rather than
+ * a path (see redirects.ts).
+ */
+function isInPlace(formData: FormData): boolean {
+  return formData.get("inPlace") === "1";
+}
 
 const emailSchema = z
   .string()
@@ -113,7 +136,9 @@ export async function registerAction(
     { ...meta, rememberMe },
   );
 
-  // Straight to wherever they were headed when they were asked to sign in.
+  // The modal keeps the visitor where they were; everything else goes
+  // straight to wherever they were headed when they were asked to sign in.
+  if (isInPlace(formData)) return { ok: true };
   redirect(resolveNext(next, await currentLocale()));
 }
 
@@ -165,6 +190,8 @@ export async function loginAction(
     },
     { ...meta, rememberMe },
   );
+
+  if (isInPlace(formData)) return { ok: true };
 
   const locale = await currentLocale();
 

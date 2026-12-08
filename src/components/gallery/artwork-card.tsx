@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { CardSlideshow } from "./card-slideshow";
+import { SoldBadge } from "./sold-badge";
 import { WishlistHeartButton } from "@/components/wishlist/wishlist-heart-button";
 import { Price, PriceFallback } from "@/components/pricing/price";
 import { getTranslations } from "next-intl/server";
@@ -120,9 +121,10 @@ export async function ArtworkCard({
         />
 
         {isSold && (
-          <span className="absolute top-3 left-3 z-20 bg-paper/95 text-sold text-xs px-2 py-1">
-            {t("sold")}
-          </span>
+          <SoldBadge
+            locale={locale}
+            className="absolute top-2 left-2 z-20 block h-12 w-12 sm:h-14 sm:w-14 drop-shadow-[0_2px_6px_rgba(28,25,23,0.35)]"
+          />
         )}
       </div>
 
