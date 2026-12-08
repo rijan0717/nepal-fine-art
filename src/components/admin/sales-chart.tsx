@@ -9,13 +9,16 @@ import Link from "next/link";
 export function SalesChart({
   data,
   days,
+  endDate,
   currentHref,
 }: {
   data: { date: string; totalNpr: number }[];
   days: number;
+  /** Last day of the window, YYYY-MM-DD. See `fillDays`. */
+  endDate: string;
   currentHref: (days: number) => string;
 }) {
-  const filled = fillDays(data, days);
+  const filled = fillDays(data, days, endDate);
   const max = Math.max(...filled.map((d) => d.totalNpr), 1);
   const total = filled.reduce((sum, d) => sum + d.totalNpr, 0);
   const activeDays = filled.filter((d) => d.totalNpr > 0);
@@ -122,9 +125,12 @@ export function SalesChart({
                         isZero ? "#ddd6cb" : isPeak ? "#E2A23B" : "#1E2557"
                       }
                     >
-                      <title>
-                        {day.date}: NPR {day.totalNpr.toLocaleString("en-IN")}
-                      </title>
+                      {/* One interpolated string, not three children.
+                          `<title>` takes a single text child; given several
+                          React rendered it empty on the server and filled
+                          it on the client, which failed hydration and threw
+                          away the server's markup for the whole chart. */}
+                      <title>{`${day.date}: NPR ${day.totalNpr.toLocaleString("en-IN")}`}</title>
                     </rect>
                   );
                 })}
@@ -173,17 +179,28 @@ export function SalesChart({
   );
 }
 
-/** One entry per day in the window, zero where nothing was confirmed. */
-function fillDays(
+/**
+ * One entry per day in the window, zero where nothing was confirmed.
+ *
+ * `endDate` is a parameter rather than today's date read from the clock.
+ * Reading the clock here made the axis labels depend on WHEN each half of
+ * the render ran, and this page is partially prerendered, so the HTML and
+ * the payload the browser hydrates from are produced at different moments.
+ * Crossing midnight between them shifted every label by a day and React
+ * threw out the server's markup. The date now arrives decided.
+ */
+export function fillDays(
   data: { date: string; totalNpr: number }[],
   days: number,
+  endDate: string,
 ): { date: string; totalNpr: number }[] {
   const byDate = new Map(data.map((row) => [row.date, row.totalNpr]));
   const out: { date: string; totalNpr: number }[] = [];
   const msPerDay = 24 * 60 * 60 * 1000;
+  const end = Date.parse(`${endDate}T00:00:00Z`);
 
   for (let i = days - 1; i >= 0; i -= 1) {
-    const date = new Date(Date.now() - i * msPerDay).toISOString().slice(0, 10);
+    const date = new Date(end - i * msPerDay).toISOString().slice(0, 10);
     out.push({ date, totalNpr: byDate.get(date) ?? 0 });
   }
 

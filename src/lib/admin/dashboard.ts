@@ -73,6 +73,17 @@ export type DashboardData = {
   };
   /** Confirmed payments per day, oldest first, for the sales chart. */
   salesByDay: { date: string; totalNpr: number }[];
+  /**
+   * The last day of the window, as YYYY-MM-DD.
+   *
+   * Carried in the cached payload rather than read from the clock while
+   * the chart renders. The dashboard is partially prerendered, so a
+   * render that asks the clock twice — once for the HTML, once for the
+   * payload the browser hydrates from — can straddle midnight and
+   * disagree with itself. Here the date is decided once and both halves
+   * read the same answer.
+   */
+  windowEndDate: string;
   /** What has actually sold, by title. */
   topArtworks: { title: string; count: number; totalNpr: number }[];
   content: {
@@ -299,6 +310,7 @@ export async function getDashboard(days: Window = 30): Promise<DashboardData> {
       date: row._id,
       totalNpr: row.total,
     })),
+    windowEndDate: new Date().toISOString().slice(0, 10),
     topArtworks: topArtworks.map((row) => ({
       title: row._id ?? "(untitled)",
       count: row.count,
