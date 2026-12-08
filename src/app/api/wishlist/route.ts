@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { connectDb, Artwork, User } from "@/lib/db";
-import { peekSessionUser } from "@/lib/auth/session";
+import { readSessionUser } from "@/lib/auth/session";
 import type { WishlistItem } from "@/lib/wishlist/store";
 
 const bodySchema = z.object({
@@ -11,7 +11,7 @@ const bodySchema = z.object({
 });
 
 export async function GET(request: Request) {
-  const user = await peekSessionUser();
+  const user = await readSessionUser();
   if (!user) {
     return NextResponse.json({ signedIn: false, ids: [], items: [] });
   }
@@ -64,7 +64,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const user = await peekSessionUser();
+  const user = await readSessionUser();
   if (!user) {
     return NextResponse.json({ ok: true, localOnly: true });
   }

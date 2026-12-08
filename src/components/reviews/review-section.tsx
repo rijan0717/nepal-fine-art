@@ -1,6 +1,6 @@
 import type { Locale } from "@/i18n/routing";
 import { listReviews, reviewSummary } from "@/lib/reviews/queries";
-import { peekSessionUser } from "@/lib/auth/session";
+import { readSessionUser } from "@/lib/auth/session";
 import { Stars } from "./stars";
 import { ReviewForm } from "./review-form";
 import { ReviewSlider } from "./review-slider";
@@ -13,11 +13,18 @@ import { ReviewSlider } from "./review-slider";
  * and what keeps a page with thirty reviews from being thirty client
  * renders. Only the form is interactive.
  *
- * `peekSessionUser` rather than `getCurrentUser`, for the same reason
- * the account menu uses it: the latter may rotate the refresh token,
- * and writing a cookie during a render throws. The caller must keep
- * this inside a Suspense boundary — it reads a cookie, and without one
- * the whole page stops being prerenderable.
+ * `readSessionUser` rather than `getCurrentUser`: the latter may rotate
+ * the refresh token, and writing a cookie during a render throws. The
+ * caller must keep this inside a Suspense boundary — it reads a cookie,
+ * and without one the whole page stops being prerenderable.
+ *
+ * And NOT `peekSessionUser`, which this used until it was caught telling
+ * a signed-in customer to create an account. Peek stops at the access
+ * token, which lapses after fifteen minutes, so anyone who had been
+ * reading the page for a while was shown the "please create an account"
+ * dialog — and the submit button's own guard then blocked the form, so
+ * the server action that would have accepted the review never ran. Read
+ * validates the refresh token and writes nothing.
  */
 export async function ReviewSection({
   artworkId,
@@ -30,7 +37,7 @@ export async function ReviewSection({
   const [summary, reviews, user] = await Promise.all([
     reviewSummary(artworkId),
     listReviews(artworkId),
-    peekSessionUser(),
+    readSessionUser(),
   ]);
 
   return (

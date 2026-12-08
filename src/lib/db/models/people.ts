@@ -60,6 +60,31 @@ const userSchema = new Schema(
     addresses: [addressSchema],
     wishlist: [{ type: Schema.Types.ObjectId, ref: "Artwork" }],
 
+    /**
+     * The signed-in cart.
+     *
+     * A reference and a timestamp, NOT the title, price or photograph the
+     * guest cart carries in localStorage. A cart can sit for weeks; a price
+     * copied into it the day it was filled would quietly go stale, and the
+     * gallery would be showing one figure and charging another. The display
+     * fields are rebuilt from the artwork on read, which is also what
+     * `/api/wishlist` does.
+     *
+     * No quantity. Originals are one of a kind, and the guest cart has no
+     * quantity either — two lines for the same work is not a thing that can
+     * be expressed, which is what makes merging a plain union.
+     *
+     * Adding to this reserves NOTHING. Stock is held at checkout under a
+     * row lock; see the note in lib/cart/store.ts.
+     */
+    cart: [
+      {
+        _id: false,
+        artwork: { type: Schema.Types.ObjectId, ref: "Artwork", required: true },
+        addedAt: { type: Date, default: Date.now },
+      },
+    ],
+
     deletedAt: { type: Date, default: null },
   },
   { timestamps: true },

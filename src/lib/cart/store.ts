@@ -133,3 +133,112 @@ export function clearCart(): void {
 export function cartTotal(lines: CartLine[]): number {
   return lines.reduce((sum, l) => sum + Number(l.priceNpr ?? 0), 0);
 }
+
+/**
+ * The cart as storage actually holds it, right now.
+ *
+ * `useCart()` is the right thing to render from, but it is NOT the right
+ * thing to make a decision from inside an effect. Its server snapshot is
+ * the empty cart, so between hydration and the first `read()` it reports
+ * no lines for a cart that has several — and anything that writes based on
+ * that answer will write an empty cart over a full one. Ask storage.
+ */
+export function readCartLines(): CartLine[] {
+  if (typeof window === "undefined") return [];
+  return read().lines;
+}
+
+/**
+ * Replace the local cart wholesale.
+ *
+ * Only for the server's answer to a merge — everything else goes through
+ * `addToCart` / `removeFromCart`, which preserve what is already here.
+ */
+function replaceLines(lines: CartLine[]): void {
+  const current = read();
+  write({ ...current, lines });
+}
+
+/**
+ * Push this browser's cart at the account's and adopt the union.
+ *
+ * Called on load and immediately after a sign-in. For a signed-out visitor
+ * the endpoint answers `signedIn: false` and nothing changes, so this is
+ * safe to call unconditionally and there is no "am I logged in?" branch to
+ * get wrong.
+ *
+ * The server merges rather than overwrites, so a cart filled on a phone and
+ * a cart filled on a laptop end up as one. The result is written back here,
+ * which also refreshes prices and titles that may have moved since the line
+ * was added, and silently drops anything that has been unpublished.
+ *
+ * Failure is deliberately quiet. If the network is down or storage is
+ * blocked, the visitor keeps the cart they can see; a basket that empties
+ * itself because a fetch failed is far worse than one that is briefly out
+ * of step with the server.
+ */
+export async function syncCartWithAccount(
+  locale: "en" | "ne" = "en",
+): Promise<{ signedIn: boolean; merged: boolean; lines: CartLine[] }> {
+  if (typeof window === "undefined") {
+    return { signedIn: false, merged: false, lines: [] };
+  }
+
+  const before = read().lines;
+
+  try {
+    const res = await fetch(`/api/cart?locale=${locale}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify({
+        lines: before.map((l) => ({
+          artworkId: l.artworkId,
+          addedAt: l.addedAt,
+        })),
+      }),
+    });
+
+    if (!res.ok) return { signedIn: false, merged: false, lines: before };
+
+    const data = (await res.json()) as {
+      signedIn: boolean;
+      lines?: CartLine[];
+    };
+
+    if (!data.signedIn || !Array.isArray(data.lines)) {
+      return { signedIn: false, merged: false, lines: before };
+    }
+
+    const gained = data.lines.length > before.length;
+    replaceLines(data.lines);
+    return { signedIn: true, merged: gained, lines: data.lines };
+  } catch {
+    return { signedIn: false, merged: false, lines: before };
+  }
+}
+
+/**
+ * Tell the account about a cart the visitor has just changed.
+ *
+ * `replace: true` because this follows a removal, and a union would put
+ * back the very line they just took out.
+ */
+export function pushCartToAccount(locale: "en" | "ne" = "en"): void {
+  if (typeof window === "undefined") return;
+
+  const lines = read().lines.map((l) => ({
+    artworkId: l.artworkId,
+    addedAt: l.addedAt,
+  }));
+
+  void fetch(`/api/cart?locale=${locale}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "same-origin",
+    body: JSON.stringify({ lines, replace: true }),
+  }).catch(() => {
+    // Same reasoning as the sync above: the visible cart is the one that
+    // matters, and a failed write must not disturb it.
+  });
+}

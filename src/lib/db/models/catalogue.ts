@@ -1,3 +1,4 @@
+import { BADGE_TONES } from "@/lib/badges/tones";
 import { Schema, model, models, type InferSchemaType, type Model } from "mongoose";
 
 /**
@@ -94,6 +95,42 @@ const themeSchema = new Schema(
   },
   { timestamps: true },
 );
+
+/**
+ * A badge an editor can put on a piece — "Best seller", "Antique piece".
+ *
+ * A collection rather than an enum, because the list is editorial and
+ * changes with how the gallery is selling: a fixed set in code would mean
+ * a deploy every time somebody wanted to promote a run of sketches.
+ *
+ * NO SLUG, deliberately. Categories, themes and places have slugs because
+ * each one is a browsable page with its own URL and its own SEO. A badge
+ * is a label on a card; giving it a URL would invite a thin "all the best
+ * sellers" page that duplicates the gallery and competes with it.
+ *
+ * `tone` is a named colour, not a hex value. An editor choosing freely
+ * produces a card with a red badge, a magenta one and a brown one on it;
+ * the palette here is the one the rest of the site is built from.
+ */
+// The tone list lives in lib/badges/tones.ts, not here: the admin form
+// and the pill are client components, and importing it from this module
+// would drag mongoose into the browser bundle.
+export { BADGE_TONES, type BadgeTone } from "@/lib/badges/tones";
+
+const badgeSchema = new Schema(
+  {
+    nameEn: translatable(true),
+    nameNe: translatable(),
+    tone: { type: String, enum: BADGE_TONES, default: "accent" },
+    position: { type: Number, default: 0 },
+    /** Unpublishing hides it everywhere without losing which pieces had
+     *  it — the alternative is deleting and re-tagging by hand later. */
+    published: { type: Boolean, default: true },
+  },
+  { timestamps: true },
+);
+
+badgeSchema.index({ position: 1, createdAt: 1 });
 
 const placeSchema = new Schema(
   {
@@ -233,6 +270,24 @@ const artworkSchema = new Schema(
     /** Null means price on request — the piece captures a lead instead of
      *  offering a direct purchase (proposal section 5.6). */
     priceNpr: { type: Number, default: null, min: 0 },
+
+    /**
+     * What the piece used to be, for a discount.
+     *
+     * The DISCOUNT ITSELF IS NEVER STORED. A percentage saved alongside
+     * two prices is a third fact that can disagree with the other two:
+     * change the asking price and the badge keeps claiming the old
+     * saving until somebody remembers to edit it. The percentage is
+     * computed from these two wherever it is shown — see
+     * `lib/pricing/discount.ts`.
+     *
+     * Only meaningful when it is above `priceNpr`. A value at or below
+     * it is not a discount, and the helper refuses to invent one.
+     */
+    compareAtNpr: { type: Number, default: null, min: 0 },
+
+    /** Editorial labels. See `badgeSchema`. */
+    badges: [{ type: Schema.Types.ObjectId, ref: "Badge" }],
     quantity: { type: Number, default: 1, min: 0 },
     editionTotal: Number,
 
@@ -285,6 +340,7 @@ export type ArtistDoc = InferSchemaType<typeof artistSchema>;
 export type CategoryDoc = InferSchemaType<typeof categorySchema>;
 export type ThemeDoc = InferSchemaType<typeof themeSchema>;
 export type PlaceDoc = InferSchemaType<typeof placeSchema>;
+export type BadgeDoc = InferSchemaType<typeof badgeSchema>;
 export type ArtworkDoc = InferSchemaType<typeof artworkSchema>;
 
 const mediaAssetSchema = new Schema(
@@ -321,6 +377,8 @@ export const Theme: Model<ThemeDoc> =
   (models.Theme as Model<ThemeDoc>) ?? model<ThemeDoc>("Theme", themeSchema);
 export const Place: Model<PlaceDoc> =
   (models.Place as Model<PlaceDoc>) ?? model<PlaceDoc>("Place", placeSchema);
+export const Badge: Model<BadgeDoc> =
+  (models.Badge as Model<BadgeDoc>) ?? model<BadgeDoc>("Badge", badgeSchema);
 export const Artwork: Model<ArtworkDoc> =
   (models.Artwork as Model<ArtworkDoc>) ??
   model<ArtworkDoc>("Artwork", artworkSchema);

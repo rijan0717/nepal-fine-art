@@ -7,6 +7,7 @@ import {
   deleteArtworkAction,
 } from "@/lib/artworks/actions";
 import { ArtworkForm } from "@/components/admin/artwork-form";
+import { listBadgeOptions } from "@/lib/admin/badges";
 import { ImageManager } from "@/components/admin/image-manager";
 import { listAdminMediaLibrary } from "@/lib/media/queries";
 import { describeStorage } from "@/lib/media/storage";
@@ -22,12 +23,13 @@ export default async function EditArtworkPage({
   const { id } = await params;
 
   await connectDb();
-  const [artwork, categories, places, themes, mediaLib] = await Promise.all([
+  const [artwork, categories, places, themes, mediaLib, badges] = await Promise.all([
     Artwork.findById(id).lean() as Promise<any>,
     Category.find().sort({ position: 1 }).lean(),
     Place.find().sort({ nameEn: 1 }).lean(),
     Theme.find().sort({ position: 1 }).lean(),
     listAdminMediaLibrary(),
+    listBadgeOptions(),
   ]);
 
   if (!artwork) notFound();
@@ -65,6 +67,7 @@ export default async function EditArtworkPage({
         categories={categories.map((c) => ({ id: String(c._id), label: c.nameEn }))}
         places={places.map((p) => ({ id: String(p._id), label: p.nameEn }))}
         themes={themes.map((t) => ({ id: String(t._id), label: t.nameEn }))}
+        badges={badges}
         defaults={{
           titleEn: artwork.titleEn,
           titleNe: artwork.titleNe,
@@ -83,6 +86,9 @@ export default async function EditArtworkPage({
           heightCm: artwork.heightCm,
           year: artwork.year,
           priceNpr: artwork.priceNpr != null ? String(artwork.priceNpr) : null,
+          compareAtNpr:
+            artwork.compareAtNpr != null ? String(artwork.compareAtNpr) : null,
+          badgeIds: (artwork.badges ?? []).map((b: any) => String(b)),
           quantity: artwork.quantity,
           seoTitleEn: artwork.seoTitleEn,
           seoTitleNe: artwork.seoTitleNe,
