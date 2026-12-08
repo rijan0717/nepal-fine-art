@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import type { SortOrder } from "mongoose";
+import type { BadgeTone } from "@/lib/badges/tones";
 import { connectDb, Artwork, Category, Place, Theme } from "@/lib/db";
 
 /**
@@ -26,7 +27,7 @@ const PUBLIC_WHERE = {
 } as const;
 
 const LIST_FIELDS =
-  "slugEn slugNe titleEn titleNe status physicalLocation type orientation priceNpr mediumEn mediumNe widthCm heightCm year sizeBand images themes";
+  "slugEn slugNe titleEn titleNe status physicalLocation type orientation priceNpr compareAtNpr mediumEn mediumNe widthCm heightCm year sizeBand images themes badges";
 
 export type ArtworkListItem = {
   id: string;
@@ -38,6 +39,7 @@ export type ArtworkListItem = {
   physicalLocation: string | null;
   type: string;
   priceNpr: number | null;
+  compareAtNpr: number | null;
   mediumEn: string | null;
   mediumNe: string | null;
   widthCm: number | null;
@@ -60,6 +62,13 @@ export type ArtworkListItem = {
     nameNe: string | null;
     slugEn: string;
     slugNe: string;
+  }[];
+  /** Editorial labels, already filtered to the published ones. */
+  badges: {
+    id: string;
+    nameEn: string;
+    nameNe: string | null;
+    tone: BadgeTone;
   }[];
 };
 
@@ -88,6 +97,19 @@ function toListItem(doc: any): ArtworkListItem {
     physicalLocation: doc.physicalLocation ?? null,
     type: doc.type,
     priceNpr: doc.priceNpr ?? null,
+    compareAtNpr: doc.compareAtNpr ?? null,
+    // Only populated badges survive. An id that was never populated, or
+    // one whose badge has since been unpublished and filtered out by the
+    // populate match, would otherwise arrive as a bare ObjectId and be
+    // rendered as a pill with no name.
+    badges: (doc.badges ?? [])
+      .filter((b: any) => b && typeof b === "object" && "nameEn" in b)
+      .map((b: any) => ({
+        id: String(b._id),
+        nameEn: b.nameEn,
+        nameNe: b.nameNe ?? null,
+        tone: (b.tone ?? "accent") as BadgeTone,
+      })),
     mediumEn: doc.mediumEn ?? null,
     mediumNe: doc.mediumNe ?? null,
     widthCm: doc.widthCm ?? null,
@@ -252,6 +274,7 @@ export async function listArtworks(
     Artwork.find(where)
       .select(LIST_FIELDS)
       .populate("themes", "nameEn nameNe slugEn slugNe")
+      .populate({ path: "badges", match: { published: { $ne: false } }, select: "nameEn nameNe tone position", options: { sort: { position: 1 } } })
       .sort(sortFor(filters.sort))
       .skip(skip)
       .limit(take)
@@ -271,6 +294,7 @@ export async function listFeatured(take = 6): Promise<ArtworkListItem[]> {
   const docs = await Artwork.find({ ...PUBLIC_WHERE, status: "AVAILABLE" })
     .select(LIST_FIELDS)
     .populate("themes", "nameEn nameNe slugEn slugNe")
+      .populate({ path: "badges", match: { published: { $ne: false } }, select: "nameEn nameNe tone position", options: { sort: { position: 1 } } })
     .sort({ publishedAt: -1 })
     .limit(take)
     .lean();
@@ -386,6 +410,7 @@ export async function getArtworkBySlug(slug: string) {
     .populate("artist")
     .populate("place")
     .populate("themes")
+    .populate({ path: "badges", match: { published: { $ne: false } }, select: "nameEn nameNe tone position", options: { sort: { position: 1 } } })
     .lean();
 
   if (!doc) return null;
@@ -409,6 +434,15 @@ export async function getArtworkBySlug(slug: string) {
     orientation: (doc.orientation ?? "AUTO") as string,
     physicalLocation: doc.physicalLocation as string,
     priceNpr: (doc.priceNpr ?? null) as number | null,
+    compareAtNpr: (doc.compareAtNpr ?? null) as number | null,
+    badges: ((doc.badges ?? []) as any[])
+      .filter((b) => b && typeof b === "object" && "nameEn" in b)
+      .map((b) => ({
+        id: String(b._id),
+        nameEn: b.nameEn as string,
+        nameNe: (b.nameNe ?? null) as string | null,
+        tone: (b.tone ?? "accent") as BadgeTone,
+      })),
     widthCm: (doc.widthCm ?? null) as number | null,
     heightCm: (doc.heightCm ?? null) as number | null,
     year: (doc.year ?? null) as number | null,
@@ -467,6 +501,7 @@ export async function listRelated(
   })
     .select(LIST_FIELDS)
     .populate("themes", "nameEn nameNe slugEn slugNe")
+      .populate({ path: "badges", match: { published: { $ne: false } }, select: "nameEn nameNe tone position", options: { sort: { position: 1 } } })
     .sort({ publishedAt: -1 })
     .limit(take)
     .lean();

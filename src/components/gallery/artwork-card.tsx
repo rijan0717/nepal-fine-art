@@ -1,6 +1,9 @@
 import { Suspense } from "react";
 import { CardSlideshow } from "./card-slideshow";
 import { SoldBadge } from "./sold-badge";
+import { DiscountBadge } from "./discount-badge";
+import { BadgePill } from "./badge-pill";
+import { discountFor } from "@/lib/pricing/discount";
 import { WishlistHeartButton } from "@/components/wishlist/wishlist-heart-button";
 import { Price, PriceFallback } from "@/components/pricing/price";
 import { getTranslations } from "next-intl/server";
@@ -40,6 +43,7 @@ export async function ArtworkCard({
   const medium = localise(artwork, "medium", locale).value;
   const image = artwork.images[0];
   const isSold = artwork.status === "SOLD";
+  const discount = discountFor(artwork.priceNpr, artwork.compareAtNpr);
 
   // Every photograph the list query carried, in order. The first is the
   // one shown at rest; the rest slide past while the pointer is on the
@@ -120,11 +124,21 @@ export async function ArtworkCard({
           labelSaved={locale === "ne" ? "इच्छासूचीमा सुरक्षित" : "Saved in wishlist"}
         />
 
-        {isSold && (
+        {/* Sold outranks a discount: a saving on something nobody can
+            buy is worse than no badge at all, so they never both show. */}
+        {isSold ? (
           <SoldBadge
             locale={locale}
             className="absolute top-2 left-2 z-20 block h-12 w-12 sm:h-14 sm:w-14 drop-shadow-[0_2px_6px_rgba(28,25,23,0.35)]"
           />
+        ) : (
+          discount && (
+            <DiscountBadge
+              percent={discount.percent}
+              locale={locale}
+              className="absolute top-2 left-2 z-20 block h-12 w-12 sm:h-14 sm:w-14 drop-shadow-[0_2px_6px_rgba(28,25,23,0.35)]"
+            />
+          )
         )}
       </div>
 
@@ -152,6 +166,17 @@ export async function ArtworkCard({
               .join(" · ")}
           </p>
 
+          {/* Editorial labels under the title, not over the photograph.
+              The two rosettes already claim the image's corners, and a
+              third thing stamped on a painting is a jumble sale. */}
+          {artwork.badges.length > 0 && (
+            <p className="mt-1.5 flex flex-wrap gap-1">
+              {artwork.badges.map((badge) => (
+                <BadgePill key={badge.id} badge={badge} locale={locale} />
+              ))}
+            </p>
+          )}
+
           <p className="mt-1 sm:mt-1.5 text-xs sm:text-sm text-ink tabular-nums">
             {isSold ? (
               <span className="text-ink-faint">{t("sold")}</span>
@@ -161,9 +186,21 @@ export async function ArtworkCard({
                  the note in components/pricing/price.tsx. The rate
                  behind it is fetched once per render however many
                  cards are on the page. */
-              <Suspense fallback={<PriceFallback />}>
-                <Price npr={Number(artwork.priceNpr)} locale={locale} />
-              </Suspense>
+              <>
+                <Suspense fallback={<PriceFallback />}>
+                  <Price npr={Number(artwork.priceNpr)} locale={locale} />
+                </Suspense>
+                {/* The old figure beside the new one. A percentage with
+                    nothing to compare it against is a claim; the two
+                    prices are the evidence for it. */}
+                {discount && (
+                  <span className="ml-2 text-ink-faint line-through">
+                    <Suspense fallback={null}>
+                      <Price npr={discount.wasNpr} locale={locale} />
+                    </Suspense>
+                  </span>
+                )}
+              </>
             ) : (
               <span className="text-ink-muted">{t("priceOnRequest")}</span>
             )}

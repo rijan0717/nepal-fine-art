@@ -1,3 +1,7 @@
+import { SoldBadge } from "@/components/gallery/sold-badge";
+import { DiscountBadge } from "@/components/gallery/discount-badge";
+import { BadgePill } from "@/components/gallery/badge-pill";
+import { discountFor } from "@/lib/pricing/discount";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ArtworkViewer } from "@/components/gallery/artwork-viewer";
@@ -112,6 +116,7 @@ export default async function ArtworkPage({ params }: Props) {
   const price = formatNpr(artwork.priceNpr, l);
   const dimensions = formatDimensions(artwork.widthCm, artwork.heightCm);
   const isSold = artwork.status === "SOLD";
+  const discount = discountFor(artwork.priceNpr, artwork.compareAtNpr);
   const isAvailable = artwork.status === "AVAILABLE";
 
   // A piece on loan to an exhibition is physically unavailable even when its
@@ -196,23 +201,62 @@ export default async function ArtworkPage({ params }: Props) {
               {localise(artwork.artist, "name", l).value}
             </p>
 
-            <div className="mb-8">
-              <p className="text-2xl text-ink tabular-nums">
-                {isSold ? (
-                  <span className="text-ink-faint">{t("sold")}</span>
-                ) : price ? (
-                  /* The selected currency, and only that. The rupee
-                     amount is still in the element's title, because it
-                     is what will actually be charged. */
-                  <Suspense fallback={<PriceFallback />}>
-                    <Price npr={Number(artwork.priceNpr)} locale={l} />
-                  </Suspense>
-                ) : (
-                  <span className="text-ink-muted text-xl">
-                    {t("priceOnRequest")}
-                  </span>
-                )}
+            {/* The editorial labels, above the price: they describe the
+                piece, and a buyer reads them on the way to the figure. */}
+            {artwork.badges.length > 0 && (
+              <p className="mb-4 flex flex-wrap gap-1.5">
+                {artwork.badges.map((badge) => (
+                  <BadgePill key={badge.id} badge={badge} locale={l} />
+                ))}
               </p>
+            )}
+
+            <div className="mb-8">
+              {isSold ? (
+                /* The stamp, not the word. "Sold" set as grey text sat
+                   exactly where a price goes and read as a price, which
+                   on a gallery that keeps sold work on the site forever
+                   is the one thing that must be unmistakable. */
+                <div className="flex items-center gap-4">
+                  <SoldBadge locale={l} className="block h-20 w-20 shrink-0" />
+                  <p className="text-sm text-ink-muted max-w-xs">
+                    {l === "ne"
+                      ? "यो कलाकृति बिक्री भइसकेको छ। यस्तै काम अर्डर गर्न सकिन्छ।"
+                      : "This piece has found its collector. A similar work can be commissioned."}
+                  </p>
+                </div>
+              ) : (
+                <p className="text-2xl text-ink tabular-nums">
+                  {price ? (
+                    /* The selected currency, and only that. The rupee
+                       amount is still in the element's title, because it
+                       is what will actually be charged. */
+                    <>
+                      <Suspense fallback={<PriceFallback />}>
+                        <Price npr={Number(artwork.priceNpr)} locale={l} />
+                      </Suspense>
+                      {discount && (
+                        <>
+                          <span className="ml-3 text-lg text-ink-faint line-through">
+                            <Suspense fallback={null}>
+                              <Price npr={discount.wasNpr} locale={l} />
+                            </Suspense>
+                          </span>
+                          <DiscountBadge
+                            percent={discount.percent}
+                            locale={l}
+                            className="ml-3 inline-block h-14 w-14 align-middle"
+                          />
+                        </>
+                      )}
+                    </>
+                  ) : (
+                    <span className="text-ink-muted text-xl">
+                      {t("priceOnRequest")}
+                    </span>
+                  )}
+                </p>
+              )}
               {onLoan && !isSold && (
                 <p className="mt-2 text-sm text-accent-ink">
                   {l === "ne"

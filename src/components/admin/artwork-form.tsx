@@ -9,6 +9,10 @@ import {
 } from "@/lib/admin/taxonomy-actions";
 import { PROVINCES } from "@/lib/shipping/nepal";
 import { Field, FormError, inputClass, labelClass } from "@/components/ui/field";
+import { BadgePill } from "@/components/gallery/badge-pill";
+import { DiscountBadge } from "@/components/gallery/discount-badge";
+import { discountFor } from "@/lib/pricing/discount";
+import type { BadgeTone } from "@/lib/badges/tones";
 
 type Option = { id: string; label: string };
 
@@ -20,6 +24,7 @@ type Props = {
   categories: Option[];
   places: Option[];
   themes: Option[];
+  badges: { id: string; nameEn: string; tone: BadgeTone }[];
   defaults?: Partial<{
     titleEn: string;
     titleNe: string | null;
@@ -40,6 +45,8 @@ type Props = {
     heightCm: number | null;
     year: number | null;
     priceNpr: string | null;
+    compareAtNpr: string | null;
+    badgeIds: string[];
     quantity: number;
     seoTitleEn: string | null;
     seoTitleNe: string | null;
@@ -54,6 +61,7 @@ export function ArtworkForm({
   categories,
   places,
   themes,
+  badges,
   defaults = {},
   submitLabel,
 }: Props) {
@@ -68,6 +76,20 @@ export function ArtworkForm({
   const [selectedPlaceId, setSelectedPlaceId] = useState(defaults.placeId ?? "");
   const [selectedThemeIds, setSelectedThemeIds] = useState<string[]>(
     defaults.themeIds ?? [],
+  );
+
+  const [selectedBadgeIds, setSelectedBadgeIds] = useState<string[]>(
+    defaults.badgeIds ?? [],
+  );
+
+  // Controlled, so the discount preview can be worked out as they type.
+  const [priceNpr, setPriceNpr] = useState(defaults.priceNpr ?? "");
+  const [compareAtNpr, setCompareAtNpr] = useState(
+    defaults.compareAtNpr ?? "",
+  );
+  const discount = discountFor(
+    priceNpr.trim() === "" ? null : Number(priceNpr),
+    compareAtNpr.trim() === "" ? null : Number(compareAtNpr),
   );
 
   const [quickOpen, setQuickOpen] = useState<TaxonomyKind | null>(null);
@@ -284,6 +306,61 @@ export function ArtworkForm({
           </div>
         </fieldset>
 
+        <fieldset>
+          <div className="flex items-center justify-between gap-4 mb-2">
+            <legend className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted">
+              Badges
+            </legend>
+            <Link
+              href="/admin/badges"
+              className="text-xs font-medium text-[#1E2557] hover:underline underline-offset-4"
+            >
+              Manage badges →
+            </Link>
+          </div>
+          {badges.length === 0 ? (
+            <p className="text-xs text-ink-faint">
+              No badges yet. Create one on the badges screen and it will
+              appear here.
+            </p>
+          ) : (
+            <div className="flex flex-wrap gap-x-6 gap-y-2">
+              {badges.map((b) => {
+                const checked = selectedBadgeIds.includes(b.id);
+                return (
+                  <label
+                    key={b.id}
+                    className="flex items-center gap-2 text-sm"
+                  >
+                    <input
+                      type="checkbox"
+                      name="badgeIds"
+                      value={b.id}
+                      checked={checked}
+                      onChange={(e) =>
+                        setSelectedBadgeIds((prev) =>
+                          e.target.checked
+                            ? [...prev, b.id]
+                            : prev.filter((id) => id !== b.id),
+                        )
+                      }
+                    />
+                    <BadgePill
+                      badge={{
+                        id: b.id,
+                        nameEn: b.nameEn,
+                        nameNe: null,
+                        tone: b.tone,
+                      }}
+                      locale="en"
+                    />
+                  </label>
+                );
+              })}
+            </div>
+          )}
+        </fieldset>
+
         {quickOpen && (
           <QuickTaxonomyAddBox
             kind={quickOpen}
@@ -367,9 +444,61 @@ export function ArtworkForm({
               type="number"
               min="0"
               step="1"
-              defaultValue={defaults.priceNpr ?? ""}
+              value={priceNpr}
+              onChange={(e) => setPriceNpr(e.target.value)}
               className={inputClass}
             />
+          </Field>
+
+          {/*
+            The "was" price, and the badge it produces.
+
+            The percentage is NOT a field. It is computed from these two
+            by the same helper the shop uses, and shown here as you type —
+            so an editor sets the saving by setting the prices, and the
+            figure a buyer sees cannot disagree with the figure the
+            gallery meant.
+          */}
+          <Field
+            label="Was (NPR)"
+            htmlFor="compareAtNpr"
+            errors={err("compareAtNpr")}
+            hint="Leave blank for no discount. Must be above the price."
+          >
+            <input
+              id="compareAtNpr"
+              name="compareAtNpr"
+              type="number"
+              min="0"
+              step="1"
+              value={compareAtNpr}
+              onChange={(e) => setCompareAtNpr(e.target.value)}
+              className={inputClass}
+            />
+            <div className="mt-2 flex items-center gap-3">
+              {discount ? (
+                <>
+                  <DiscountBadge
+                    percent={discount.percent}
+                    locale="en"
+                    className="block h-14 w-14 shrink-0"
+                  />
+                  <p className="text-xs text-ink-muted">
+                    {discount.percent}% off — the buyer keeps{" "}
+                    <span className="tabular-nums">
+                      NPR {discount.savingNpr.toLocaleString("en-IN")}
+                    </span>
+                    .
+                  </p>
+                </>
+              ) : (
+                <p className="text-xs text-ink-faint">
+                  {compareAtNpr.trim() === ""
+                    ? "No discount badge."
+                    : "No badge: the “was” price must be above the price, and the saving at least 1%."}
+                </p>
+              )}
+            </div>
           </Field>
 
           <Field

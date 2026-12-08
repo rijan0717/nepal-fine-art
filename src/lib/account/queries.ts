@@ -1,6 +1,7 @@
 import "server-only";
 import { connectDb, Artwork, Order, Session, User } from "@/lib/db";
 import { PUBLIC_WHERE, type ArtworkListItem } from "@/lib/artworks/queries";
+import type { BadgeTone } from "@/lib/badges/tones";
 import type { OrderStatus, PaymentStatus } from "@/lib/orders/types";
 
 /**
@@ -164,9 +165,10 @@ export async function listWishlist(userId: string): Promise<{
 
   const docs = await Artwork.find({ ...PUBLIC_WHERE, _id: { $in: ids } })
     .select(
-      "slugEn slugNe titleEn titleNe status physicalLocation type orientation priceNpr mediumEn mediumNe widthCm heightCm year sizeBand images themes",
+      "slugEn slugNe titleEn titleNe status physicalLocation type orientation priceNpr compareAtNpr mediumEn mediumNe widthCm heightCm year sizeBand images themes badges",
     )
     .populate("themes", "nameEn nameNe slugEn slugNe")
+    .populate({ path: "badges", match: { published: { $ne: false } }, select: "nameEn nameNe tone position", options: { sort: { position: 1 } } })
     .lean();
 
   // Ordered by when they were saved — the wishlist array's own order, most
@@ -188,6 +190,15 @@ export async function listWishlist(userId: string): Promise<{
       physicalLocation: doc.physicalLocation ?? null,
       type: doc.type,
       priceNpr: doc.priceNpr ?? null,
+      compareAtNpr: doc.compareAtNpr ?? null,
+      badges: (doc.badges ?? [])
+        .filter((b: any) => b && typeof b === "object" && "nameEn" in b)
+        .map((b: any) => ({
+          id: String(b._id),
+          nameEn: b.nameEn,
+          nameNe: b.nameNe ?? null,
+          tone: (b.tone ?? "accent") as BadgeTone,
+        })),
       mediumEn: doc.mediumEn ?? null,
       mediumNe: doc.mediumNe ?? null,
       widthCm: doc.widthCm ?? null,
