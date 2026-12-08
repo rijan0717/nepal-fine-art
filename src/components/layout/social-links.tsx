@@ -1,4 +1,5 @@
 import type { Locale } from "@/i18n/routing";
+import { Tap } from "@/components/animations";
 import {
   contactChannels,
   socialProfiles,
@@ -54,35 +55,44 @@ export function SocialLinks({
     "text-ink-muted hover:text-ink transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
   return (
+    /* `Tap` on the icons rather than on the text links around them: an
+       icon is a target you aim at, where a little give under the finger
+       reads as a button, and 20px of glyph is small enough that the
+       colour change alone is easy to miss on a phone. Scaling a line of
+       footer text instead would just make the baseline jump. */
     <ul className={`flex items-center gap-4 ${className}`}>
       {profiles.map((profile) => (
         <li key={profile.platform}>
-          <a
-            href={profile.href}
-            // Someone else's site, so it opens away from this one, and
-            // `noopener` because `target="_blank"` without it hands the
-            // opened page a handle on this window.
-            target="_blank"
-            rel="noopener noreferrer me"
-            aria-label={profile.label}
-            className={link}
-          >
-            <SocialIcon platform={profile.platform} />
-          </a>
+          <Tap inline>
+            <a
+              href={profile.href}
+              // Someone else's site, so it opens away from this one, and
+              // `noopener` because `target="_blank"` without it hands the
+              // opened page a handle on this window.
+              target="_blank"
+              rel="noopener noreferrer me"
+              aria-label={profile.label}
+              className={link}
+            >
+              <SocialIcon platform={profile.platform} />
+            </a>
+          </Tap>
         </li>
       ))}
 
       {whatsapp && (
         <li>
-          <a
-            href={whatsappLink(whatsapp, opener)}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={whatsappLabel}
-            className={link}
-          >
-            <WhatsAppIcon />
-          </a>
+          <Tap inline>
+            <a
+              href={whatsappLink(whatsapp, opener)}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={whatsappLabel}
+              className={link}
+            >
+              <WhatsAppIcon />
+            </a>
+          </Tap>
         </li>
       )}
     </ul>

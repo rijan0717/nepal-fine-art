@@ -1,3 +1,4 @@
+import { Reveal, Stagger, StaggerItem, Tap } from "@/components/animations";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -37,8 +38,11 @@ export default async function ArtistPage({
         {name.value}
       </h1>
 
+      {/* A two-column block, so the halves arrive towards each other:
+          the biography from the left, the exhibition list from the
+          right. */}
       <div className="grid gap-12 lg:grid-cols-[1.2fr_1fr]">
-        <div className="space-y-6 max-w-2xl">
+        <Reveal direction="left" className="space-y-6 max-w-2xl">
           {bio.value && (
             <p lang={bio.lang} className="text-lg text-ink-muted leading-relaxed">
               {bio.value}
@@ -52,10 +56,10 @@ export default async function ArtistPage({
               {statement.value}
             </blockquote>
           )}
-        </div>
+        </Reveal>
 
         {artist.exhibitions.length > 0 && (
-          <section>
+          <Reveal direction="right" as="section">
             <h2 className="text-2xl text-ink mb-5">
               {l === "ne" ? "प्रदर्शनीहरू" : "Exhibitions"}
             </h2>
@@ -76,18 +80,24 @@ export default async function ArtistPage({
                 );
               })}
             </ul>
-          </section>
+          </Reveal>
         )}
       </div>
 
       {works.length > 0 && (
         <section className="mt-20 pt-12 border-t border-line">
-          <h2 className="text-3xl text-ink mb-10">{nav("artworks")}</h2>
-          <div className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+          <Reveal direction="up">
+            <h2 className="text-3xl text-ink mb-10">{nav("artworks")}</h2>
+          </Reveal>
+          <Stagger className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
             {works.map((artwork) => (
-              <ArtworkCard key={artwork.id} artwork={artwork} locale={l} />
+              <StaggerItem key={artwork.id} direction="up">
+                <Tap>
+                  <ArtworkCard artwork={artwork} locale={l} />
+                </Tap>
+              </StaggerItem>
             ))}
-          </div>
+          </Stagger>
         </section>
       )}
     </div>

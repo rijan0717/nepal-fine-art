@@ -1,6 +1,6 @@
 import type { Locale } from "@/i18n/routing";
 import { listHomeReviews } from "@/lib/reviews/queries";
-import { ScrollReveal } from "@/components/ui/scroll-reveal";
+import { Reveal } from "@/components/animations";
 import { ReviewSlider } from "./review-slider";
 
 /**
@@ -22,11 +22,13 @@ export async function HomeReviews({ locale }: { locale: Locale }) {
 
   return (
     <section className="container-page py-16 border-t border-line">
-      <h2 className="text-3xl text-ink mb-8">
-        {ne ? "ग्राहकहरूले भनेका कुरा" : "What collectors say"}
-      </h2>
+      <Reveal direction="up">
+        <h2 className="text-3xl text-ink mb-8">
+          {ne ? "ग्राहकहरूले भनेका कुरा" : "What collectors say"}
+        </h2>
+      </Reveal>
 
-      <ScrollReveal>
+      <Reveal direction="up" delay={0.08}>
         <ReviewSlider
         locale={locale}
         reviews={reviews.map((review) => ({
@@ -41,7 +43,7 @@ export async function HomeReviews({ locale }: { locale: Locale }) {
           subtitle: review.artwork?.title || undefined,
         }))}
         />
-      </ScrollReveal>
+      </Reveal>
     </section>
   );
 }

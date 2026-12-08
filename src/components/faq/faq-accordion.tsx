@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { Locale } from "@/i18n/routing";
+import { Collapse } from "@/components/animations";
 import type { FaqItem } from "@/lib/faq/queries";
 
 /**
@@ -98,26 +99,21 @@ export function FaqAccordion({
                 </button>
               </dt>
 
-              {/* The grid is the animation. `0fr` to `1fr` resolves to
-                  the content's own height, so a three-line answer and a
-                  ten-line one both open correctly. */}
-              <dd
-                id={panelId}
-                role="region"
-                aria-labelledby={buttonId}
-                className={`grid transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none ${
-                  isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
-                }`}
-              >
-                <div className="overflow-hidden">
-                  <p
-                    className={`pb-6 pr-10 leading-relaxed text-ink-muted transition-opacity duration-200 ${
-                      isOpen ? "opacity-100" : "opacity-0"
-                    }`}
-                  >
+              {/* Was a `0fr`/`1fr` grid-rows transition, which animated
+                  correctly in both directions but left the closed panel
+                  in the document — so the answers were still reachable
+                  by Tab and still read aloud while collapsed. Collapse
+                  unmounts them once the exit has played, and animates
+                  the same measured-height movement. */}
+              {/* The id stays on the <dd>, which is always in the
+                  document, so the button's aria-controls never points at
+                  a node that has been animated away. */}
+              <dd id={panelId} role="region" aria-labelledby={buttonId}>
+                <Collapse open={isOpen}>
+                  <p className="pb-6 pr-10 leading-relaxed text-ink-muted">
                     {item.answer}
                   </p>
-                </div>
+                </Collapse>
               </dd>
             </div>
           );

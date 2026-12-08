@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import type { PublicPost } from "@/lib/cms/queries";
-import { ScrollReveal } from "@/components/ui/scroll-reveal";
+import { Reveal, Stagger, StaggerItem, Tap } from "@/components/animations";
 import { CategoryRail, type RailItem } from "./category-rail";
 
 /**
@@ -29,12 +29,12 @@ function SectionHead({
   id?: string;
 }) {
   return (
-    <ScrollReveal className="max-w-2xl mb-10">
+    <Reveal direction="up" className="max-w-2xl mb-10">
       <h2 id={id} className="text-3xl text-ink">
         {title}
       </h2>
       {lead && <p className="mt-3 text-ink-muted">{lead}</p>}
-    </ScrollReveal>
+    </Reveal>
   );
 }
 
@@ -44,22 +44,28 @@ export async function ArtistIntro({ locale }: { locale: Locale }) {
   const t = await getTranslations("homeSections");
   const ne = locale === "ne";
 
+  // The `rise` class is gone from these sections: it is the CSS
+  // scroll-timeline reveal, and leaving it on a section whose contents are
+  // now revealed by motion would animate the same content twice, out of
+  // step with itself.
   return (
-    <section className="container-page section border-t border-line rise">
+    <section className="container-page section border-t border-line">
       <div className="grid gap-10 lg:grid-cols-[1fr_1.2fr] lg:gap-16 items-center">
         {/* A portrait slot, ready for a real photograph. Until one exists
             it is a tone rather than a stock image — an invented face on an
             artist's page would be worse than none. */}
-        <div className="relative aspect-[4/5] w-full max-w-xs mx-auto lg:mx-0 bg-paper-deep">
-          <span
-            aria-hidden="true"
-            className="absolute inset-0 grid place-items-center text-xs uppercase tracking-wider text-ink-faint"
-          >
-            {ne ? "कलाकारको तस्बिर" : "Portrait to come"}
-          </span>
-        </div>
+        <Reveal direction="left">
+          <div className="relative aspect-[4/5] w-full max-w-xs mx-auto lg:mx-0 bg-paper-deep">
+            <span
+              aria-hidden="true"
+              className="absolute inset-0 grid place-items-center text-xs uppercase tracking-wider text-ink-faint"
+            >
+              {ne ? "कलाकारको तस्बिर" : "Portrait to come"}
+            </span>
+          </div>
+        </Reveal>
 
-        <ScrollReveal>
+        <Reveal direction="right">
           <p className="text-xs uppercase tracking-[0.14em] text-ink-faint mb-4">
             {t("artistEyebrow")}
           </p>
@@ -73,7 +79,7 @@ export async function ArtistIntro({ locale }: { locale: Locale }) {
             {t("artistLink")}
             <span aria-hidden="true" className="text-ink-faint">→</span>
           </Link>
-        </ScrollReveal>
+        </Reveal>
       </div>
     </section>
   );
@@ -105,7 +111,7 @@ export async function CategoryRailSection({
   if (items.length === 0) return null;
 
   return (
-    <section className="bg-paper-sunk border-y border-line rise">
+    <section className="bg-paper-sunk border-y border-line">
       <div className="container-page section">
         <SectionHead title={t("railTitle")} lead={t("railLead")} />
 
@@ -131,9 +137,13 @@ export async function MapPreview({ locale }: { locale: Locale }) {
   const ne = locale === "ne";
 
   return (
-    <section className="container-page section rise">
+    <section className="container-page section">
       <div className="grid gap-10 lg:grid-cols-2 lg:gap-16 items-center">
-        <ScrollReveal>
+        {/* The mirror of ArtistIntro above: there the picture is on the
+            left and arrives from the left, here it is on the right and
+            arrives from the right, so alternating sections alternate
+            their movement too. */}
+        <Reveal direction="left">
           <h2 className="text-3xl text-ink mb-4">{t("mapTitle")}</h2>
           <p className="text-ink-muted mb-7">{t("mapLead")}</p>
           <Link
@@ -143,17 +153,19 @@ export async function MapPreview({ locale }: { locale: Locale }) {
             {t("mapLink")}
             <span aria-hidden="true" className="text-ink-faint">→</span>
           </Link>
-        </ScrollReveal>
+        </Reveal>
 
         {/* The interactive map is not built yet, so this is honest about
             being a placeholder rather than a broken control. */}
-        <div className="relative aspect-[4/3] bg-paper-deep border border-line grid place-items-center">
-          <p className="text-sm text-ink-faint px-6 text-center">
-            {ne
-              ? "अन्तर्क्रियात्मक नक्सा तयार हुँदैछ।"
-              : "The interactive map is in progress."}
-          </p>
-        </div>
+        <Reveal direction="right">
+          <div className="relative aspect-[4/3] bg-paper-deep border border-line grid place-items-center">
+            <p className="text-sm text-ink-faint px-6 text-center">
+              {ne
+                ? "अन्तर्क्रियात्मक नक्सा तयार हुँदैछ।"
+                : "The interactive map is in progress."}
+            </p>
+          </div>
+        </Reveal>
       </div>
     </section>
   );
@@ -178,7 +190,7 @@ export async function JournalPreview({
   });
 
   return (
-    <section className="container-page section border-t border-line rise">
+    <section className="container-page section border-t border-line">
       <div className="flex items-end justify-between gap-6 mb-10">
         <SectionHead title={t("journalTitle")} lead={t("journalLead")} />
         <Link
@@ -189,9 +201,10 @@ export async function JournalPreview({
         </Link>
       </div>
 
-      <ul className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+      <Stagger as="ul" className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
         {posts.slice(0, 3).map((post) => (
-          <li key={post.slug}>
+          <StaggerItem key={post.slug} as="li" direction="up">
+            <Tap>
             <Link
               href={{ pathname: "/blog/[slug]", params: { slug: post.slug } }}
               className="group block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
@@ -218,9 +231,10 @@ export async function JournalPreview({
               </h3>
               <p className="mt-1 text-sm text-ink-muted">{post.excerpt}</p>
             </Link>
-          </li>
+            </Tap>
+          </StaggerItem>
         ))}
-      </ul>
+      </Stagger>
     </section>
   );
 }
@@ -243,18 +257,21 @@ export async function ShippingAndFraming() {
   ];
 
   return (
-    <section className="bg-paper-sunk border-y border-line rise">
+    <section className="bg-paper-sunk border-y border-line">
       <div className="container-page section">
         <SectionHead title={t("shipTitle")} lead={t("shipLead")} />
 
-        <dl className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-          {facts.map((fact, idx) => (
-            <ScrollReveal key={fact.title} delay={idx * 70}>
+        {/* The per-item delay that used to be computed here (`idx * 70`)
+            is now the Stagger's job, so adding a fifth fact no longer
+            means remembering to keep the arithmetic right. */}
+        <Stagger as="dl" className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          {facts.map((fact) => (
+            <StaggerItem key={fact.title} direction="up">
               <dt className="text-lg text-ink mb-2">{fact.title}</dt>
               <dd className="text-sm text-ink-muted">{fact.body}</dd>
-            </ScrollReveal>
+            </StaggerItem>
           ))}
-        </dl>
+        </Stagger>
       </div>
     </section>
   );
@@ -277,11 +294,11 @@ export async function PressStrip({
   const t = await getTranslations("homeSections");
 
   return (
-    <section className="container-page section border-t border-line rise">
+    <section className="container-page section border-t border-line">
       <SectionHead title={t("pressTitle")} />
-      <ul className="grid gap-10 sm:grid-cols-2 lg:grid-cols-3">
+      <Stagger as="ul" className="grid gap-10 sm:grid-cols-2 lg:grid-cols-3">
         {quotes.map((q) => (
-          <li key={q.source}>
+          <StaggerItem key={q.source} as="li" direction="up">
             <figure>
               <blockquote className="text-lg text-ink">
                 &ldquo;{q.quote}&rdquo;
@@ -290,9 +307,9 @@ export async function PressStrip({
                 {q.source}
               </figcaption>
             </figure>
-          </li>
+          </StaggerItem>
         ))}
-      </ul>
+      </Stagger>
     </section>
   );
 }

@@ -1,3 +1,4 @@
+import { Reveal } from "@/components/animations";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
@@ -114,7 +115,7 @@ export default async function MapPage({ params }: Props) {
       )}
 
       {unplotted.length > 0 && (
-        <section className="mt-12">
+        <Reveal direction="up" as="section" className="mt-12">
           <h2 className="text-xs uppercase tracking-wider text-ink-faint mb-3">
             {ne ? "नक्सामा नराखिएका स्थान" : "Not on the map"}
           </h2>
@@ -139,7 +140,7 @@ export default async function MapPage({ params }: Props) {
               </li>
             ))}
           </ul>
-        </section>
+        </Reveal>
       )}
 
       <p className="mt-12">

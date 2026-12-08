@@ -1,3 +1,4 @@
+import { Stagger, StaggerItem, Tap } from "@/components/animations";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Image from "next/image";
@@ -115,9 +116,10 @@ async function Posts({
               : "Nothing published yet."}
         </p>
       ) : (
-        <ul className="grid gap-10 sm:grid-cols-2">
+        <Stagger as="ul" className="grid gap-10 sm:grid-cols-2">
           {posts.map((post) => (
-            <li key={post.slug}>
+            <StaggerItem key={post.slug} as="li" direction="up">
+              <Tap>
               <article>
                 <Link
                   href={{ pathname: "/blog/[slug]", params: { slug: post.slug } }}
@@ -151,9 +153,10 @@ async function Posts({
                   </p>
                 )}
               </article>
-            </li>
+              </Tap>
+            </StaggerItem>
           ))}
-        </ul>
+        </Stagger>
       )}
     </>
   );

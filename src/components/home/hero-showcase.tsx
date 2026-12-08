@@ -10,6 +10,7 @@ import {
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
+import { LoadIn, LoadInItem, Tap } from "@/components/animations";
 import type { HeroArtwork } from "@/lib/artworks/queries";
 
 /**
@@ -238,21 +239,40 @@ export function HeroShowcase({
         </div>
       )}
 
-      <div className="relative z-10">
-        <h1 className="text-4xl md:text-5xl lg:text-6xl leading-tight text-ink max-w-3xl mx-auto animate-[hero-enter_650ms_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none">
-          {t("headline")}
-        </h1>
-        <p className="mt-5 text-sm md:text-base text-ink-muted max-w-xl mx-auto animate-[hero-enter_650ms_100ms_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none">
-          {t("subhead")}
-        </p>
+      {/*
+        The hero is above the fold on every device, so it animates on load
+        rather than on scroll — `whileInView` here would be waiting for a
+        scroll that may never come.
 
-        <Link
-          href="/artworks"
-          className="mt-8 inline-block rounded-lg bg-[#0a0a0a] text-white px-7 py-3 text-sm font-bold hover:bg-[#262626] active:scale-[0.98] transition-all animate-[hero-enter_650ms_180ms_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none"
-        >
-          {t("explore")}
-        </Link>
-      </div>
+        This replaces three hand-written `animate-[hero-enter_…]` classes
+        whose 0ms / 100ms / 180ms delays had to be kept in step by hand.
+        The LoadIn owns the rhythm now, so reordering the three lines or
+        adding a fourth cannot put the sequence out of order.
+      */}
+      <LoadIn className="relative z-10" stagger={0.1}>
+        <LoadInItem direction="up">
+          <h1 className="text-4xl md:text-5xl lg:text-6xl leading-tight text-ink max-w-3xl mx-auto">
+            {t("headline")}
+          </h1>
+        </LoadInItem>
+
+        <LoadInItem direction="up">
+          <p className="mt-5 text-sm md:text-base text-ink-muted max-w-xl mx-auto">
+            {t("subhead")}
+          </p>
+        </LoadInItem>
+
+        <LoadInItem direction="up">
+          <Tap inline className="mt-8">
+            <Link
+              href="/artworks"
+              className="inline-block rounded-lg bg-[#0a0a0a] text-white px-7 py-3 text-sm font-bold hover:bg-[#262626] transition-colors"
+            >
+              {t("explore")}
+            </Link>
+          </Tap>
+        </LoadInItem>
+      </LoadIn>
     </div>
   );
 

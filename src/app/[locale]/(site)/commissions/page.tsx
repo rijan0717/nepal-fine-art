@@ -1,3 +1,4 @@
+import { Reveal, Stagger, StaggerItem } from "@/components/animations";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
@@ -63,7 +64,7 @@ export default async function CommissionsPage({ params }: Props) {
       </div>
 
       {/* The portfolio. */}
-      <section className="mb-20">
+      <Reveal direction="up" as="section" className="mb-20">
         <h2 className="text-2xl text-ink mb-2">{t("portfolioTitle")}</h2>
         <p className="text-ink-muted mb-10 max-w-2xl">{t("portfolioLead")}</p>
 
@@ -72,7 +73,7 @@ export default async function CommissionsPage({ params }: Props) {
             {t("portfolioEmpty")}
           </p>
         ) : (
-          <ul className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+          <Stagger as="ul" className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
             {works.map((work) => {
               const title = localise(work, "title", l);
               const summary = localise(work, "summary", l);
@@ -81,7 +82,7 @@ export default async function CommissionsPage({ params }: Props) {
               const dimensions = formatDimensions(work.widthCm, work.heightCm);
 
               return (
-                <li key={work.id}>
+                <StaggerItem key={work.id} as="li" direction="up">
                   <Link
                     href={{
                       pathname: "/commissions/[slug]",
@@ -133,15 +134,15 @@ export default async function CommissionsPage({ params }: Props) {
                       </p>
                     )}
                   </Link>
-                </li>
+                </StaggerItem>
               );
             })}
-          </ul>
+          </Stagger>
         )}
-      </section>
+      </Reveal>
 
       {/* The ask. */}
-      <section className="container-reading px-0 border-t border-line pt-16">
+      <Reveal direction="up" as="section" className="container-reading px-0 border-t border-line pt-16">
         <h2 className="text-2xl text-ink mb-6">{t("send")}</h2>
         <ContactForm variant="COMMISSION" />
 
@@ -157,7 +158,7 @@ export default async function CommissionsPage({ params }: Props) {
             }
           />
         </div>
-      </section>
+      </Reveal>
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Link } from "@/i18n/navigation";
+import { Collapse } from "@/components/animations";
 
 export type MobileNavGroup = {
   heading: string;
@@ -69,8 +70,8 @@ export function MobileNavAccordion({ entries }: { entries: MobileNavEntry[] }) {
               </svg>
             </button>
 
-            {isOpen && (
-              <div className="space-y-4 pb-4 pl-2 animate-[fade-slide-down_240ms_cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none">
+            <Collapse open={isOpen} className="space-y-4 pb-4 pl-2">
+              <>
                 {entry.groups.map((group) => (
                   <div key={group.heading}>
                     <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-ink-faint">
@@ -91,8 +92,8 @@ export function MobileNavAccordion({ entries }: { entries: MobileNavEntry[] }) {
                     </ul>
                   </div>
                 ))}
-              </div>
-            )}
+              </>
+            </Collapse>
           </li>
         );
       })}

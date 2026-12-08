@@ -1,6 +1,7 @@
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { listArtworks, type GalleryFilters } from "@/lib/artworks/queries";
+import { Stagger, StaggerItem, Tap } from "@/components/animations";
 import { ArtworkCard } from "./artwork-card";
 
 const PAGE_SIZE = 24;
@@ -83,18 +84,24 @@ export async function ArtworkGrid({
         {total} {total === 1 ? "work" : "works"}
       </p>
 
-      <div
+      {/* The one grid behind the gallery, the theme pages, the place
+          pages and search, so staggering it here is what gives all of
+          them the same arrival. */}
+      <Stagger
         className={`grid gap-x-4 gap-y-8 sm:gap-x-6 sm:gap-y-12 ${columns} ${items.length < 3 ? "mx-auto" : ""}`}
       >
         {items.map((artwork, i) => (
-          <ArtworkCard
-            key={artwork.id}
-            artwork={artwork}
-            locale={locale}
-            priority={i === 0}
-          />
+          <StaggerItem key={artwork.id} direction="up">
+            <Tap>
+              <ArtworkCard
+                artwork={artwork}
+                locale={locale}
+                priority={i === 0}
+              />
+            </Tap>
+          </StaggerItem>
         ))}
-      </div>
+      </Stagger>
 
       {pages > 1 && (
         <nav aria-label="Pagination" className="mt-16 flex items-center gap-3">

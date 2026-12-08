@@ -1,3 +1,4 @@
+import { Stagger, StaggerItem, Tap } from "@/components/animations";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -28,12 +29,13 @@ export default async function ThemesPage({
           : "Browse by subject — mountains, festivals, heritage and everyday life."}
       </p>
 
-      <ul className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+      <Stagger as="ul" className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
         {themes.map((theme) => {
           const name = localise(theme, "name", l);
           const description = localise(theme, "description", l);
           return (
-            <li key={theme.id}>
+            <StaggerItem key={theme.id} as="li" direction="up">
+              <Tap className="h-full">
               <Link
                 href={{
                   pathname: "/artworks",
@@ -50,10 +52,11 @@ export default async function ThemesPage({
                   </p>
                 )}
               </Link>
-            </li>
+              </Tap>
+            </StaggerItem>
           );
         })}
-      </ul>
+      </Stagger>
     </div>
   );
 }

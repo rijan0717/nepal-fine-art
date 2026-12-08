@@ -524,6 +524,31 @@ p {
 }
 
 /* ---------------------------------------------------------------------------
+   The reveal safety net
+--------------------------------------------------------------------------- */
+
+/*
+   Everything wrapped in <Reveal> or <StaggerItem> starts at opacity 0 and is
+   brought in by JavaScript once it scrolls into view. That is right in a
+   browser and wrong everywhere else: printing renders the page without ever
+   scrolling it, so every section below the fold would come out as blank
+   paper, and a reader or crawler with scripts disabled would get the same
+   empty page.
+
+   The rule below hands the printed version straight back; the no-script
+   case is handled by the <noscript> block in the locale layout, which can
+   target the same attribute only when scripts are off. Both need
+   `!important` because they override an inline style the motion library
+   writes onto the element itself.
+*/
+@media print {
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
    The category rail
 --------------------------------------------------------------------------- */
 

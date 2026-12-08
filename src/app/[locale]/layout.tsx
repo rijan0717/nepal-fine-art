@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { fontVariables } from "@/styles/fonts";
+import { MotionProvider } from "@/components/animations/motion-provider";
 import { locales, localeTags, routing, type Locale } from "@/i18n/routing";
 import { localePath, SITE_URL } from "@/lib/seo/urls";
 import "@/styles/globals.css";
@@ -99,7 +100,24 @@ export default async function LocaleLayout({
       className={`${fontVariables} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-paper text-ink font-body">
-        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+        {/*
+          Scroll reveals start at opacity 0 and are brought in by script.
+          With no script there is nothing to bring them in, so this marks
+          the document and the `.no-js` rule in globals.css hands every
+          revealed section back. It renders only when scripts are off, so
+          it costs a browser nothing and cannot disagree with hydration.
+        */}
+        <noscript>
+          <style
+            dangerouslySetInnerHTML={{
+              __html:
+                "[data-reveal]{opacity:1!important;transform:none!important}",
+            }}
+          />
+        </noscript>
+        <NextIntlClientProvider>
+          <MotionProvider>{children}</MotionProvider>
+        </NextIntlClientProvider>
       </body>
     </html>
   );
