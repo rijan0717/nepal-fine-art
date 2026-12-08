@@ -1,0 +1,119 @@
+# Remaining
+
+Work agreed on 08/12/2026 and not yet built. Companion to `PROGRESS.md`,
+which tracks the project as a whole; this file is the short list we are
+actively working through, so it can be deleted when it empties.
+
+Estimates are working days for one developer, and they assume the
+conventions in `CONTRIBUTING.md` are met — types, lint, build, both
+languages, both widths, keyboard. They are not "time to first render".
+
+---
+
+## Done on 08/12/2026
+
+Branch `feat/conversion-and-cart-merge`, two commits, pushed.
+
+- **Cart merge on sign-in.** The account carries a cart; signing in
+  unions it with the browser's rather than replacing either.
+- **Auth modal.** "Create an account" / "Sign in" open the real forms
+  over the page, so a half-written review survives signing up.
+- **Sold rosette**, on cards and on the detail page.
+- **Discount badge**, with the percentage derived from two prices and
+  never stored.
+- **Badge CRUD** at `/admin/badges`, chosen on the artwork form, shown
+  on cards and the detail page.
+
+Three defects were found and fixed along the way, all pre-existing:
+
+1. `peekSessionUser` stops at the 15-minute access token, so anything
+   using it treated a signed-in visitor as a guest. The review form was
+   telling signed-in customers to create an account and then blocking
+   the submit. Cart, wishlist and reviews now use `readSessionUser`.
+2. **Artwork editing never worked.** The form has no slug inputs, so
+   `formData.get("slugEn")` returned null, the optional validators
+   accepted `undefined` only, and every save failed silently with the
+   error on a field that has nowhere to show it.
+3. A Mongoose strict-mode trap: writes to newly added schema fields are
+   discarded until the dev server restarts. Already in PROGRESS.md's
+   known issues; it cost an hour here, so it is worth reading first.
+
+---
+
+## Still to build
+
+### 1. Size filter control — 0.5 day
+The cheapest item on the list. `GalleryFilters.sizeBand` exists,
+`buildFilter` applies it, and `/artworks` already reads `?size=`. The
+only missing piece is the UI: no component renders the options, so the
+filter works if you type the URL by hand and is invisible otherwise.
+Chips alongside the existing category and theme rows.
+
+### 2. 2D scale visualiser — 1.5 days
+"How big is this on my wall." Self-contained and client-side: the data
+is already there in `widthCm` / `heightCm`. Draw the piece against a
+reference object — a door, a sofa, a person — at a shared scale, with
+the reference switchable. Needs care at phone widths, where the whole
+point is lost if the two objects stop sharing a scale.
+
+### 3. Audio narration — 2 days
+`audioNarrationEnUrl` and `audioNarrationNeUrl` are **already on the
+artwork model**, so this is upload plus player rather than a data-model
+change. Admin upload through the existing media pipeline, a player on
+the detail page, and the right track per locale. The player must not
+autoplay and must be keyboard operable.
+
+### 4. Browse by colour — 2.5 days
+`palette: [String]` is **already on the artwork model** and unused.
+Extract dominant colours with sharp at upload time, store them, add a
+filter and a UI of swatches. The judgement is in the bucketing: raw
+dominant colours give a hundred near-identical browns, so they need
+grouping into a dozen or so named families before anybody can browse
+them.
+
+### 5. Scrollytelling exhibition — 3 days
+A curated narrative page that moves through a sequence of works as the
+reader scrolls. The motion vocabulary in `components/animations` already
+covers the mechanics. The real cost is editorial: it needs a way for the
+gallery to compose one — an ordered list of works with text between them
+— or it is a page only a developer can change.
+
+### 6. Deep-zoom viewer — 4 days
+Decided 08/12/2026: **tiles capped at 3000px and watermarked**, with
+`MAX_EDGE` left at 1400 for everything else and the master untouched
+outside the web root. A reassembled 3000px copy is about 25cm at 300dpi,
+which is poor for a 90cm canvas and fine on any screen.
+
+Three parts, and the first is most of the work:
+- a tile pyramid built at upload time, written through the storage
+  adapter;
+- the viewer itself, pinch and wheel, keyboard operable;
+- the admin path for regenerating tiles on existing pieces.
+
+Worth doing **after** the object-storage adapter in PROGRESS.md, not
+before: a pyramid multiplies the file count per artwork, and local disk
+will not survive a deploy.
+
+---
+
+## Not in scope, deliberately
+
+- **Bikram Sambat festival calendar** — dropped from this round on
+  08/12/2026.
+- **Glossary list staggering** — the list filters as you type, and
+  re-animating on every keystroke is worse than not animating.
+
+---
+
+## Before any of it ships
+
+Carried from PROGRESS.md because it gates the lot:
+
+- Nepali copy has never been reviewed by a Nepali speaker (§6.4 makes
+  that a mandatory gate).
+- `PROGRESS.md` is behind — it has no mention of the media library,
+  footer accordions, activity log, the animation system or anything in
+  this file.
+- CI pins Node 22 while the dev server runs Node 26, with no `.nvmrc`
+  and no `engines` field. That gap is what produced the native-module
+  ABI mismatch earlier in the week.
