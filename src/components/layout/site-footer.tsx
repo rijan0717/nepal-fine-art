@@ -1,6 +1,7 @@
 import { cacheLife } from "next/cache";
 import { getTranslations } from "next-intl/server";
 import { currentLocale } from "@/i18n/server";
+import { Stagger, StaggerItem } from "@/components/animations";
 import { BrandMark } from "./brand-mark";
 import { SocialLinks } from "./social-links";
 import { FooterAccordionColumn } from "./footer-accordion";
@@ -78,8 +79,21 @@ export async function SiteFooter() {
   return (
     <footer className="border-t border-line mt-24">
       <div className="mx-auto w-full max-w-[100rem] px-6 lg:px-12 py-14">
-        <div className="grid gap-4 sm:gap-10 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="flex flex-col items-center text-center pb-4 sm:items-start sm:text-left sm:pb-0">
+        {/*
+          The footer is the one block on the site that is ALWAYS below the
+          fold, so `whileInView` is the natural trigger — it has arrived
+          exactly when a reader reaches the bottom.
+
+          It also sits outside `(site)/template.tsx`, in the layout, so it
+          is not remounted on navigation: it animates once per full page
+          load rather than replaying every time somebody clicks a link,
+          which at the foot of every page would quickly become a tic.
+        */}
+        <Stagger className="grid gap-4 sm:gap-10 sm:grid-cols-2 lg:grid-cols-4">
+          <StaggerItem
+            direction="up"
+            className="flex flex-col items-center text-center pb-4 sm:items-start sm:text-left sm:pb-0"
+          >
             {/* Larger here than in the header on purpose: the footer is
                 the one place the emblem is looked AT rather than past,
                 and at 64px the temple and the script under it were a
@@ -90,31 +104,45 @@ export async function SiteFooter() {
             <p lang="en" className="text-xs font-bold uppercase tracking-wider text-ink-muted mt-1">
               {site("tagline")}
             </p>
-          </div>
+          </StaggerItem>
 
           {columns.map((column) => (
-            <FooterAccordionColumn
-              key={column.heading}
-              heading={column.heading}
-              links={column.links}
-            />
+            <StaggerItem key={column.heading} direction="up">
+              <FooterAccordionColumn
+                heading={column.heading}
+                links={column.links}
+              />
+            </StaggerItem>
           ))}
-        </div>
+        </Stagger>
 
-        {/* The closing bar: centred stack on mobile, three aligned columns on sm+ screens. */}
-        <div className="mt-10 sm:mt-12 pt-6 border-t border-line grid gap-6 sm:grid-cols-3 sm:items-center text-center sm:text-left">
-          <div>
+        {/* The closing bar: centred stack on mobile, three aligned columns
+            on sm+ screens. The outer three ends draw inwards — the social
+            links from the left, the build credit from the right, the
+            copyright straight up between them — so the rule reads as one
+            bar settling rather than three separate arrivals. The delay
+            lets the columns above land first. */}
+        <Stagger
+          delay={0.12}
+          className="mt-10 sm:mt-12 pt-6 border-t border-line grid gap-6 sm:grid-cols-3 sm:items-center text-center sm:text-left"
+        >
+          <StaggerItem direction="left">
             <h2 className="text-sm font-bold uppercase tracking-wider text-ink mb-3">
               {footer("connect")}
             </h2>
             <SocialLinks locale={locale} className="justify-center sm:justify-start" />
-          </div>
+          </StaggerItem>
 
-          <p className="text-xs font-bold text-ink text-center">
-            © {year} <span lang="en">Nepal Fine Art Gallery</span>
-          </p>
+          <StaggerItem direction="up">
+            <p className="text-xs font-bold text-ink text-center">
+              © {year} <span lang="en">Nepal Fine Art Gallery</span>
+            </p>
+          </StaggerItem>
 
-          <div className="text-xs font-bold text-ink text-center sm:text-right">
+          <StaggerItem
+            direction="right"
+            className="text-xs font-bold text-ink text-center sm:text-right"
+          >
             {/* The build credit. `t.rich` rather than three concatenated
                 strings: the name sits in the middle of the sentence in
                 English and at the front of it in Nepali, and splitting a
@@ -134,8 +162,8 @@ export async function SiteFooter() {
                 ),
               })}
             </p>
-          </div>
-        </div>
+          </StaggerItem>
+        </Stagger>
       </div>
     </footer>
   );

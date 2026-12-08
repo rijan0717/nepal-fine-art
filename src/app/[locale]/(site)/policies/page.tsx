@@ -1,3 +1,4 @@
+import { Stagger, StaggerItem } from "@/components/animations";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
@@ -58,11 +59,16 @@ export default async function PoliciesPage({ params }: Props) {
           : "The gallery's terms for buying, for your information, and for the work itself. If anything here is unclear, ask us."}
       </p>
 
-      <ul className="border-t border-line">
+      <Stagger as="ul" className="border-t border-line">
         {POLICIES.map((policy) => {
           const intro = policyIntro(policy, l);
           return (
-            <li key={policy.slug} className="border-b border-line">
+            <StaggerItem
+              key={policy.slug}
+              as="li"
+              direction="up"
+              className="border-b border-line"
+            >
               <Link
                 href={{
                   pathname: "/policies/[slug]",
@@ -75,10 +81,10 @@ export default async function PoliciesPage({ params }: Props) {
                 </h2>
                 <p className="mt-1 text-sm text-ink-muted">{intro.summary}</p>
               </Link>
-            </li>
+            </StaggerItem>
           );
         })}
-      </ul>
+      </Stagger>
 
       <p className="mt-10 text-xs text-ink-faint">
         {ne

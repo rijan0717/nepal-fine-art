@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Link } from "@/i18n/navigation";
+import { Collapse } from "@/components/animations";
 
 export type FooterNavLink = {
   href:
@@ -64,8 +65,11 @@ export function FooterAccordionColumn({
           </svg>
         </button>
 
-        {open && (
-          <ul className="space-y-2 pb-4 pt-1 animate-[fade-slide-down_240ms_cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none">
+        {/* Collapse rather than `{open && …}`: the CSS keyframe it
+            replaces could only play on the way in, so the column snapped
+            shut. */}
+        <Collapse open={open} className="pb-4 pt-1">
+          <ul className="space-y-2">
             {links.map((link) => (
               <li key={link.href}>
                 <Link
@@ -77,7 +81,7 @@ export function FooterAccordionColumn({
               </li>
             ))}
           </ul>
-        )}
+        </Collapse>
       </div>
 
       {/* Tablet/desktop static column */}

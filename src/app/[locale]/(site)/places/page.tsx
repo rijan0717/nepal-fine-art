@@ -1,3 +1,4 @@
+import { Reveal, Stagger, StaggerItem, Tap } from "@/components/animations";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
@@ -106,18 +107,24 @@ export default async function PlacesPage({ params }: Props) {
         <div className="space-y-12">
           {groups.map((group) => (
             <section key={group.heading}>
-              <h2
-                lang={group.headingLang}
-                className="text-xs uppercase tracking-wider text-ink-faint mb-4"
+              <Reveal direction="up">
+                <h2
+                  lang={group.headingLang}
+                  className="text-xs uppercase tracking-wider text-ink-faint mb-4"
+                >
+                  {group.heading}
+                </h2>
+              </Reveal>
+              <Stagger
+                as="ul"
+                className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3"
               >
-                {group.heading}
-              </h2>
-              <ul className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
                 {group.places.map((place) => {
                   const name = localise(place, "name", l);
                   const description = localise(place, "description", l);
                   return (
-                    <li key={place.id}>
+                    <StaggerItem key={place.id} as="li" direction="up">
+                      <Tap className="h-full">
                       <Link
                         href={{
                           pathname: "/places/[slug]",
@@ -149,10 +156,11 @@ export default async function PlacesPage({ params }: Props) {
                               : `${place.artworkCount} works`}
                         </p>
                       </Link>
-                    </li>
+                      </Tap>
+                    </StaggerItem>
                   );
                 })}
-              </ul>
+              </Stagger>
             </section>
           ))}
         </div>

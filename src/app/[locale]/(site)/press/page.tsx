@@ -1,3 +1,4 @@
+import { Reveal } from "@/components/animations";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -28,7 +29,7 @@ export default async function PressPage({
       <h1 className="text-4xl text-ink mb-4">{t("title")}</h1>
       <p className="text-lg text-ink-muted mb-12">{t("lead")}</p>
 
-      <section className="mb-12">
+      <Reveal direction="up" as="section" className="mb-12">
         <h2 className="text-2xl text-ink mb-4">{t("bio")}</h2>
         <p lang={name.lang} className="text-ink mb-2">{name.value}</p>
         {bio.value && (
@@ -36,10 +37,10 @@ export default async function PressPage({
             {bio.value}
           </p>
         )}
-      </section>
+      </Reveal>
 
       {artist.exhibitions.length > 0 && (
-        <section className="mb-12">
+        <Reveal direction="up" as="section" className="mb-12">
           <h2 className="text-2xl text-ink mb-4">
             {l === "ne" ? "प्रदर्शनीहरू" : "Exhibitions"}
           </h2>
@@ -56,13 +57,13 @@ export default async function PressPage({
               );
             })}
           </ul>
-        </section>
+        </Reveal>
       )}
 
-      <section className="border-t border-line pt-8">
+      <Reveal direction="up" as="section" className="border-t border-line pt-8">
         <h2 className="text-2xl text-ink mb-3">{t("images")}</h2>
         <p className="text-ink-muted">{t("imagesBody")}</p>
-      </section>
+      </Reveal>
     </div>
   );
 }
