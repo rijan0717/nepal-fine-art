@@ -287,6 +287,7 @@ export default async function AdminDashboard({
             <SalesChart
               data={data.salesByDay}
               days={window}
+              endDate={data.windowEndDate}
               currentHref={(d) => `/admin?days=${d}`}
             />
 

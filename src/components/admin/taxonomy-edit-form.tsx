@@ -56,11 +56,19 @@ export function TaxonomyEditForm({
   const isPlace = kind === "place";
 
   return (
-    <form action={formAction} className="space-y-4 p-4 bg-paper-sunk">
+    /* `@container` because this form is rendered inside a table cell whose
+       width has nothing to do with the width of the window. Paired against
+       viewport breakpoints the English and Nepali columns were laid out
+       side by side in a cell too narrow to hold them, pushing the Nepali
+       half out of sight behind the table's horizontal scroll. */
+    <form
+      action={formAction}
+      className="@container space-y-4 p-4 bg-paper-sunk"
+    >
       <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="id" value={values.id} />
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 @lg:grid-cols-2">
         <div>
           <label className={labelClass} htmlFor={`ne-name-${values.id}`}>
             Name (English)
@@ -94,7 +102,7 @@ export function TaxonomyEditForm({
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 @lg:grid-cols-2">
         <div>
           <label className={labelClass} htmlFor={`se-${values.id}`}>
             Slug (English)
@@ -126,7 +134,7 @@ export function TaxonomyEditForm({
         existing links to that page.
       </p>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 @lg:grid-cols-2">
         <div>
           <label className={labelClass} htmlFor={`de-${values.id}`}>
             Description (English)
@@ -157,7 +165,7 @@ export function TaxonomyEditForm({
       </div>
 
       {isPlace ? (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 @lg:grid-cols-2">
           <div>
             <label className={labelClass} htmlFor={`pr-${values.id}`}>
               Province
@@ -184,7 +192,7 @@ export function TaxonomyEditForm({
           </div>
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 @lg:grid-cols-2">
           <div>
             <label className={labelClass} htmlFor={`ci-${values.id}`}>
               Cover image URL

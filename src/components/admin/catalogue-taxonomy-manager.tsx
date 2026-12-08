@@ -80,7 +80,11 @@ export function CatalogueTaxonomyManager({
   ];
 
   return (
-    <div>
+    /* A container, not a breakpoint: the admin sidebar eats 16rem of the
+       window, so a viewport wide enough for `lg:` still leaves this panel
+       too narrow to put the add form beside the table. Measuring the space
+       actually available keeps them side by side only when they fit. */
+    <div className="@container">
       <div
         role="tablist"
         aria-label="Catalogue taxonomy sections"
@@ -108,7 +112,7 @@ export function CatalogueTaxonomyManager({
       </div>
 
       {tab === "category" && (
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,22rem)_1fr] items-start">
+        <div className="grid gap-8 @4xl:grid-cols-[minmax(0,22rem)_1fr] items-start">
           <CategoryThemeForm
             kind="category"
             heading="Add category"
@@ -125,14 +129,14 @@ export function CatalogueTaxonomyManager({
       )}
 
       {tab === "place" && (
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,22rem)_1fr] items-start">
+        <div className="grid gap-8 @4xl:grid-cols-[minmax(0,22rem)_1fr] items-start">
           <PlaceForm />
           <PlacesTable rows={places} />
         </div>
       )}
 
       {tab === "theme" && (
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,22rem)_1fr] items-start">
+        <div className="grid gap-8 @4xl:grid-cols-[minmax(0,22rem)_1fr] items-start">
           <CategoryThemeForm
             kind="theme"
             heading="Add theme"
@@ -215,7 +219,7 @@ function CategoryThemeForm({
     <form
       ref={formRef}
       action={formAction}
-      className="border border-line bg-paper p-5 space-y-4"
+      className="@container border border-line bg-paper p-5 space-y-4"
     >
       <div>
         <h2 className="text-lg font-medium text-ink">{heading}</h2>
@@ -335,7 +339,7 @@ function CategoryThemeForm({
         />
       </Field>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 @sm:grid-cols-2">
         <Field
           label="Display order"
           htmlFor={`${prefix}-position`}
@@ -401,7 +405,7 @@ function PlaceForm() {
     <form
       ref={formRef}
       action={formAction}
-      className="border border-line bg-paper p-5 space-y-4"
+      className="@container border border-line bg-paper p-5 space-y-4"
     >
       <div>
         <h2 className="text-lg font-medium text-ink">Add place</h2>
@@ -450,7 +454,7 @@ function PlaceForm() {
         />
       </Field>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 @sm:grid-cols-2">
         <Field label="Province" htmlFor="place-new-province">
           <select
             id="place-new-province"
