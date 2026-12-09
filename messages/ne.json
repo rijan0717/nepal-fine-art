@@ -61,6 +61,26 @@
     "previousImage": "अघिल्लो तस्बिर",
     "nextImage": "अर्को तस्बिर"
   },
+  "gallery": {
+    "filterBySize": "आकारअनुसार छान्नुहोस्",
+    "anySize": "सबै आकार",
+    "sizeSmall": "सानो",
+    "sizeMedium": "मझौला",
+    "sizeLarge": "ठूलो",
+    "sizeStatement": "भव्य",
+    "sizeSmallRange": "सानो, 40 cm सम्म",
+    "sizeMediumRange": "मझौला, 40 देखि 80 cm",
+    "sizeLargeRange": "ठूलो, 80 देखि 130 cm",
+    "sizeStatementRange": "भव्य, 130 cm भन्दा ठूलो",
+    "scaleTitle": "भित्तामा कत्रो देखिन्छ",
+    "scaleIntro": "दुवै चित्र एउटै मापनमा छन्, र कलाकृति आँखाको तहमा झुण्ड्याइएको छ।",
+    "scaleCompareWith": "यससँग तुलना गर्नुहोस्",
+    "scaleRef_person": "एक जना मानिस",
+    "scaleRef_door": "ढोका",
+    "scaleRef_sofa": "सोफा",
+    "scaleSummary": "{title}, {width} × {height} cm, {reference}सँग मापनअनुसार राखिएको।",
+    "scaleCaption": "तुलनाको वस्तु करिब {height} cm छ। यो अनुमानित हो, र ठ्याक्कै नाप मिलाउन होइन, कलाकृतिको उपस्थिति अनुमान गर्न हो।"
+  },
   "common": {
     "loading": "लोड हुँदैछ",
     "error": "केही गडबड भयो",

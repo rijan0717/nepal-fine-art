@@ -6,6 +6,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ArtworkViewer } from "@/components/gallery/artwork-viewer";
 import { Disclosure } from "@/components/ui/disclosure";
+import { ScaleVisualiser } from "@/components/gallery/scale-visualiser";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -110,6 +111,7 @@ export default async function ArtworkPage({ params }: Props) {
 
   const t = await getTranslations("artwork");
   const common = await getTranslations("common");
+  const g = await getTranslations("gallery");
 
   const title = localise(artwork, "title", l);
   const story = localise(artwork, "story", l);
@@ -320,6 +322,20 @@ export default async function ArtworkPage({ params }: Props) {
                       </div>
                     ))}
                   </dl>
+                </Disclosure>
+              )}
+
+              {/* Only where the record carries both measurements — a scale
+                  drawing built from one of them would be a guess presented
+                  as a fact. */}
+              {artwork.widthCm && artwork.heightCm && (
+                <Disclosure title={g("scaleTitle")}>
+                  <ScaleVisualiser
+                    widthCm={Number(artwork.widthCm)}
+                    heightCm={Number(artwork.heightCm)}
+                    imageUrl={artwork.images[0]?.thumbUrl ?? artwork.images[0]?.url ?? null}
+                    title={title.value}
+                  />
                 </Disclosure>
               )}
 
