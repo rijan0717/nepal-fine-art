@@ -61,6 +61,18 @@
     "previousImage": "अघिल्लो तस्बिर",
     "nextImage": "अर्को तस्बिर"
   },
+  "gallery": {
+    "filterBySize": "आकारअनुसार छान्नुहोस्",
+    "anySize": "सबै आकार",
+    "sizeSmall": "सानो",
+    "sizeMedium": "मझौला",
+    "sizeLarge": "ठूलो",
+    "sizeStatement": "भव्य",
+    "sizeSmallRange": "सानो, 40 cm सम्म",
+    "sizeMediumRange": "मझौला, 40 देखि 80 cm",
+    "sizeLargeRange": "ठूलो, 80 देखि 130 cm",
+    "sizeStatementRange": "भव्य, 130 cm भन्दा ठूलो"
+  },
   "common": {
     "loading": "लोड हुँदैछ",
     "error": "केही गडबड भयो",

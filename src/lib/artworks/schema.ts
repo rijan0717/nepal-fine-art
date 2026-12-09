@@ -156,15 +156,44 @@ export const artworkSchema = z
 
 export type ArtworkInput = z.infer<typeof artworkSchema>;
 
+/**
+ * The size bands, in the order they are offered, with the longest edge in
+ * centimetres. `under` is exclusive, and the last band has no upper bound.
+ *
+ * Derivation and the filter UI both read this list, so a band cannot come to
+ * exist in one and not the other, and the thresholds cannot drift away from
+ * the labels a visitor is shown.
+ */
+export const SIZE_BANDS = [
+  { band: "SMALL", slug: "small", under: 40 },
+  { band: "MEDIUM", slug: "medium", under: 80 },
+  { band: "LARGE", slug: "large", under: 130 },
+  { band: "STATEMENT", slug: "statement", under: null },
+] as const;
+
+export type SizeBand = (typeof SIZE_BANDS)[number]["band"];
+
 /** Coarse size band for browse-by-size, derived from the longest edge. */
 export function deriveSizeBand(
   widthCm?: number,
   heightCm?: number,
-): string | undefined {
+): SizeBand | undefined {
   const longest = Math.max(widthCm ?? 0, heightCm ?? 0);
   if (!longest) return undefined;
-  if (longest < 40) return "SMALL";
-  if (longest < 80) return "MEDIUM";
-  if (longest < 130) return "LARGE";
-  return "STATEMENT";
+  return SIZE_BANDS.find((b) => b.under === null || longest < b.under)?.band;
+}
+
+/**
+ * Reads a `?size=` value from the query string.
+ *
+ * Case-insensitive, which also means the stored band name works as well as
+ * the slug, so a link written by hand before this filter existed keeps
+ * resolving. Anything unrecognised comes back undefined rather than reaching
+ * the query, so a mistyped query string shows the whole gallery instead of
+ * an empty one.
+ */
+export function parseSizeBand(value?: string): SizeBand | undefined {
+  if (!value) return undefined;
+  const wanted = value.trim().toLowerCase();
+  return SIZE_BANDS.find((b) => b.slug === wanted)?.band;
 }

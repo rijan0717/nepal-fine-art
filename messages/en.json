@@ -60,6 +60,18 @@
     "previousImage": "Previous image",
     "nextImage": "Next image"
   },
+  "gallery": {
+    "filterBySize": "Filter by size",
+    "anySize": "Any size",
+    "sizeSmall": "Small",
+    "sizeMedium": "Medium",
+    "sizeLarge": "Large",
+    "sizeStatement": "Statement",
+    "sizeSmallRange": "Small, up to 40 cm",
+    "sizeMediumRange": "Medium, 40 to 80 cm",
+    "sizeLargeRange": "Large, 80 to 130 cm",
+    "sizeStatementRange": "Statement, over 130 cm"
+  },
   "common": {
     "loading": "Loading",
     "error": "Something went wrong",
