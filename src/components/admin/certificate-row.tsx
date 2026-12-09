@@ -1,7 +1,11 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { setCertificateRevokedAction } from "@/lib/certificates/actions";
+import {
+  deleteCertificateAction,
+  setCertificateRevokedAction,
+} from "@/lib/certificates/actions";
+import { ConfirmDelete } from "./confirm-delete";
 
 /**
  * One certificate in the admin list.
@@ -70,14 +74,24 @@ export function CertificateRow({
         {!canRevoke ? (
           <span className="text-ink-faint">—</span>
         ) : state ? (
-          <button
-            type="button"
-            disabled={pending}
-            onClick={() => set(false)}
-            className="text-ink-muted hover:text-ink underline underline-offset-4 disabled:opacity-50"
-          >
-            Restore
-          </button>
+          <span className="inline-flex items-center gap-3">
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => set(false)}
+              className="text-ink-muted hover:text-ink underline underline-offset-4 disabled:opacity-50"
+            >
+              Restore
+            </button>
+            {/* Only once it is withdrawn. A live certificate's code is
+                printed on a card in a buyer's hand, and deleting it turns
+                that card into a lookup that fails with no explanation. */}
+            <ConfirmDelete
+              action={() => deleteCertificateAction(id)}
+              label="Delete"
+              question="Delete this withdrawn certificate?"
+            />
+          </span>
         ) : confirming ? (
           <>
             <button
