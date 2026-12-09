@@ -40,30 +40,49 @@ Three defects were found and fixed along the way, all pre-existing:
 
 ---
 
+## Done on 09/12/2026
+
+Branch `feat/size-filter-control`, one commit.
+
+- **Size filter control.** The row of pills that exposes the `?size=`
+  filter the catalogue has always applied. Thresholds now live in one
+  `SIZE_BANDS` list that both `deriveSizeBand` and the UI read, so the
+  labels cannot drift from the centimetre ranges. `parseSizeBand`
+  normalises the query value, so `?size=SMALL` and `?size=small` agree
+  and an unrecognised value shows the whole gallery rather than nothing.
+
+One defect was found and fixed along the way, pre-existing:
+
+1. **The filter rows were discarding each other's parameters.** Category
+   and theme each rebuilt only the other's by hand, so every click threw
+   away `q`, `sort`, `availability` and `place`. A shared `queryWith`
+   helper now carries everything through and drops only `page`. The three
+   rows also render through one `FilterRow`, so their markup and keyboard
+   behaviour cannot diverge.
+
+The Nepali band names are **not yet reviewed** by a Nepali speaker —
+`भव्य` for Statement especially. They sit under the §6.4 gate with the
+rest of the Nepali copy.
+
+---
+
 ## Still to build
 
-### 1. Size filter control — 0.5 day
-The cheapest item on the list. `GalleryFilters.sizeBand` exists,
-`buildFilter` applies it, and `/artworks` already reads `?size=`. The
-only missing piece is the UI: no component renders the options, so the
-filter works if you type the URL by hand and is invisible otherwise.
-Chips alongside the existing category and theme rows.
-
-### 2. 2D scale visualiser — 1.5 days
+### 1. 2D scale visualiser — 1.5 days
 "How big is this on my wall." Self-contained and client-side: the data
 is already there in `widthCm` / `heightCm`. Draw the piece against a
 reference object — a door, a sofa, a person — at a shared scale, with
 the reference switchable. Needs care at phone widths, where the whole
 point is lost if the two objects stop sharing a scale.
 
-### 3. Audio narration — 2 days
+### 2. Audio narration — 2 days
 `audioNarrationEnUrl` and `audioNarrationNeUrl` are **already on the
 artwork model**, so this is upload plus player rather than a data-model
 change. Admin upload through the existing media pipeline, a player on
 the detail page, and the right track per locale. The player must not
 autoplay and must be keyboard operable.
 
-### 4. Browse by colour — 2.5 days
+### 3. Browse by colour — 2.5 days
 `palette: [String]` is **already on the artwork model** and unused.
 Extract dominant colours with sharp at upload time, store them, add a
 filter and a UI of swatches. The judgement is in the bucketing: raw
@@ -71,14 +90,14 @@ dominant colours give a hundred near-identical browns, so they need
 grouping into a dozen or so named families before anybody can browse
 them.
 
-### 5. Scrollytelling exhibition — 3 days
+### 4. Scrollytelling exhibition — 3 days
 A curated narrative page that moves through a sequence of works as the
 reader scrolls. The motion vocabulary in `components/animations` already
 covers the mechanics. The real cost is editorial: it needs a way for the
 gallery to compose one — an ordered list of works with text between them
 — or it is a page only a developer can change.
 
-### 6. Deep-zoom viewer — 4 days
+### 5. Deep-zoom viewer — 4 days
 Decided 08/12/2026: **tiles capped at 3000px and watermarked**, with
 `MAX_EDGE` left at 1400 for everything else and the master untouched
 outside the web root. A reassembled 3000px copy is about 25cm at 300dpi,
