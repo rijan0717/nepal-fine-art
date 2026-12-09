@@ -30,3 +30,36 @@ export async function setInquiryStatusAction(formData: FormData): Promise<void> 
 
   revalidatePath("/admin/enquiries");
 }
+
+/**
+ * Removing an enquiry.
+ *
+ * Enquiries carry a name, an email address and whatever somebody chose to
+ * type into a public form, so "we no longer need this" has to be something
+ * the gallery can act on rather than a status it can only set.
+ *
+ * The record is kept in the audit entry rather than being erased outright:
+ * an enquiry deleted by mistake is a lost sale, and an administrator can
+ * read it back. A genuine erasure request is then a second, deliberate step
+ * against the audit log.
+ */
+export async function deleteInquiryAction(id: string): Promise<void> {
+  const user = await requireRole("ADMIN");
+  if (!/^[a-f0-9]{24}$/i.test(id)) return;
+
+  await connectDb();
+  const before = await Inquiry.findById(id).lean();
+  if (!before) return;
+
+  await Inquiry.deleteOne({ _id: id });
+
+  await AuditLog.create({
+    actor: user.id,
+    action: "inquiry.delete",
+    entityType: "Inquiry",
+    entityId: id,
+    before,
+  });
+
+  revalidatePath("/admin/enquiries");
+}

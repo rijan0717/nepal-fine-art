@@ -2,7 +2,11 @@
 import Link from "next/link";
 import { connectDb, Inquiry } from "@/lib/db";
 import { requireRole } from "@/lib/auth/guards";
-import { setInquiryStatusAction } from "@/lib/inquiries/admin-actions";
+import {
+  deleteInquiryAction,
+  setInquiryStatusAction,
+} from "@/lib/inquiries/admin-actions";
+import { ConfirmDelete } from "@/components/admin/confirm-delete";
 import type { InquiryStatus } from "@/lib/orders/types";
 
 export const metadata = { title: "Enquiries", robots: { index: false } };
@@ -118,6 +122,14 @@ export default async function AdminEnquiriesPage({
                   {e.message}
                 </p>
               )}
+
+              <div className="mb-2">
+                <ConfirmDelete
+                  action={deleteInquiryAction.bind(null, String(e._id))}
+                  label="Delete this enquiry"
+                  question="Delete this enquiry permanently?"
+                />
+              </div>
 
               <form action={setInquiryStatusAction} className="flex items-center gap-2">
                 <input type="hidden" name="id" value={String(e._id)} />

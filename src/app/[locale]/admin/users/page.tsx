@@ -7,7 +7,12 @@ import {
   Pager,
   SortableHead,
 } from "@/components/admin/list-chrome";
-import { setUserRoleAction } from "@/lib/admin/user-actions";
+import {
+  deleteUserAction,
+  restoreUserAction,
+  setUserRoleAction,
+} from "@/lib/admin/user-actions";
+import { ConfirmDelete } from "@/components/admin/confirm-delete";
 import { ROLES } from "@/lib/db/models/people";
 import type { Role } from "@/lib/auth/session";
 
@@ -245,6 +250,26 @@ export default async function AdminUsersPage({
                             </button>
                           </form>
                         )}
+                      {/* Soft: their id is on orders, reviews and
+                          certificates. You cannot remove yourself, and the
+                          action refuses the last administrator. */}
+                      {user.id !== actor.id &&
+                        (user.deletedAt ? (
+                          <form action={restoreUserAction.bind(null, user.id)}>
+                            <button
+                              type="submit"
+                              className="text-xs text-ink-muted underline underline-offset-4"
+                            >
+                              Restore
+                            </button>
+                          </form>
+                        ) : (
+                          <ConfirmDelete
+                            action={deleteUserAction.bind(null, user.id)}
+                            label="Remove"
+                            question="Remove this account?"
+                          />
+                        ))}
                     </div>
                   </td>
 

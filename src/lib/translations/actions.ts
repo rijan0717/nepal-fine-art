@@ -371,3 +371,36 @@ export async function draftFieldAction(
 
   return { ok: true, text: result.text };
 }
+
+/**
+ * Removing a suggestion outright.
+ *
+ * Rejecting marks it REJECTED and keeps it, which is right for a
+ * suggestion that was simply wrong — the record shows a translator looked
+ * at it. This is for the other case: a suggestion that is abuse, or that
+ * contains somebody's personal details, which the gallery cannot leave
+ * sitting in a queue whatever its status says.
+ */
+export async function deleteSuggestionAction(
+  suggestionId: string,
+): Promise<void> {
+  const user = await requireRole("TRANSLATOR");
+  if (!/^[a-f0-9]{24}$/i.test(suggestionId)) return;
+
+  await connectDb();
+  const before = await TranslationSuggestion.findById(suggestionId).lean();
+  if (!before) return;
+
+  await TranslationSuggestion.deleteOne({ _id: suggestionId });
+
+  await AuditLog.create({
+    actor: user.id,
+    action: "suggestion.delete",
+    entityType: "TranslationSuggestion",
+    entityId: suggestionId,
+    before,
+  });
+
+  revalidatePath("/admin/suggestions");
+  revalidatePath("/admin/translations");
+}

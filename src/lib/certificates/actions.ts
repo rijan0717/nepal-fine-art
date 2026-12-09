@@ -45,3 +45,46 @@ export async function setCertificateRevokedAction(
   revalidatePath(`/verify/${certificate.verificationCode}`);
   return { ok: true };
 }
+
+/**
+ * Removing a certificate.
+ *
+ * Only one that has already been REVOKED. A certificate of authenticity is
+ * the thing this gallery's provenance claim rests on, and its code is
+ * printed on a card in a buyer's hand — deleting a live one turns their
+ * card into a lookup that fails with no explanation. Revoking first makes
+ * that a deliberate two-step decision, and leaves /verify able to say the
+ * certificate was withdrawn rather than that it never existed.
+ *
+ * The record goes into the audit entry before it goes, because this is
+ * provenance and "we deleted it" is not an acceptable answer on its own.
+ */
+export async function deleteCertificateAction(
+  id: string,
+): Promise<CertificateActionState> {
+  const user = await requireRole("ADMIN");
+
+  await connectDb();
+  const certificate = await Certificate.findById(id).lean();
+  if (!certificate) return { error: "That certificate no longer exists." };
+
+  if (!certificate.revokedAt) {
+    return {
+      error:
+        "Revoke this certificate before removing it. Its code may be printed on a card a buyer is holding.",
+    };
+  }
+
+  await Certificate.deleteOne({ _id: id });
+
+  await AuditLog.create({
+    actor: user.id,
+    action: "certificate.delete",
+    entityType: "Certificate",
+    entityId: id,
+    before: certificate,
+  });
+
+  revalidatePath("/admin/certificates");
+  return { ok: true };
+}
