@@ -5,6 +5,8 @@ import type { Locale } from "@/i18n/routing";
 import type { PublicPost } from "@/lib/cms/queries";
 import { Reveal, Stagger, StaggerItem, Tap } from "@/components/animations";
 import { CategoryRail, type RailItem } from "./category-rail";
+import { getArtist } from "@/lib/artist/queries";
+import { localise } from "@/lib/content/localise";
 
 /**
  * The sections between the work and the contact form.
@@ -44,6 +46,26 @@ export async function ArtistIntro({ locale }: { locale: Locale }) {
   const t = await getTranslations("homeSections");
   const ne = locale === "ne";
 
+  /**
+   * The record first, the catalogue second.
+   *
+   * The introduction used to be four fixed strings and a grey panel, which
+   * meant the gallery could not put the artist's own name or face on its own
+   * home page. Now that /admin/artist writes the record, whatever is in it
+   * wins — and the built-in wording still covers a gallery that has not
+   * filled it in yet, so nothing is ever blank.
+   */
+  const artist = await getArtist();
+  const name = artist ? localise(artist, "name", locale) : null;
+  const bio = artist ? localise(artist, "bio", locale) : null;
+  const statement = artist ? localise(artist, "statement", locale) : null;
+
+  const heading = name?.value || t("artistTitle");
+  const lead = statement?.value || t("artistLead");
+  // The opening paragraph only: the home page is an introduction, and the
+  // whole biography belongs on the artist page it links to.
+  const body = bio?.value?.split(/\n\s*\n/)[0] || t("artistBody");
+
   // The `rise` class is gone from these sections: it is the CSS
   // scroll-timeline reveal, and leaving it on a section whose contents are
   // now revealed by motion would animate the same content twice, out of
@@ -56,12 +78,22 @@ export async function ArtistIntro({ locale }: { locale: Locale }) {
             artist's page would be worse than none. */}
         <Reveal direction="left">
           <div className="relative aspect-[4/5] w-full max-w-xs mx-auto lg:mx-0 bg-paper-deep">
-            <span
-              aria-hidden="true"
-              className="absolute inset-0 grid place-items-center text-xs uppercase tracking-wider text-ink-faint"
-            >
-              {ne ? "कलाकारको तस्बिर" : "Portrait to come"}
-            </span>
+            {artist?.photoUrl ? (
+              <Image
+                src={artist.photoUrl}
+                alt={name?.value ?? ""}
+                fill
+                sizes="(min-width: 1024px) 20rem, 80vw"
+                className="object-cover"
+              />
+            ) : (
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 grid place-items-center text-xs uppercase tracking-wider text-ink-faint"
+              >
+                {ne ? "कलाकारको तस्बिर" : "Portrait to come"}
+              </span>
+            )}
           </div>
         </Reveal>
 
@@ -69,9 +101,15 @@ export async function ArtistIntro({ locale }: { locale: Locale }) {
           <p className="text-xs uppercase tracking-[0.14em] text-ink-faint mb-4">
             {t("artistEyebrow")}
           </p>
-          <h2 className="text-3xl text-ink mb-5">{t("artistTitle")}</h2>
-          <p className="text-lg text-ink-muted mb-4">{t("artistLead")}</p>
-          <p className="text-ink-muted mb-7">{t("artistBody")}</p>
+          <h2 lang={name?.lang} className="text-3xl text-ink mb-5">
+            {heading}
+          </h2>
+          <p lang={statement?.value ? statement.lang : undefined} className="text-lg text-ink-muted mb-4">
+            {lead}
+          </p>
+          <p lang={bio?.value ? bio.lang : undefined} className="text-ink-muted mb-7 whitespace-pre-line">
+            {body}
+          </p>
           <Link
             href="/artist"
             className="inline-flex items-center gap-2 text-sm text-ink border-b border-line hover:border-ink transition-colors pb-0.5"
