@@ -90,6 +90,8 @@ export default async function EditArtworkPage({
           compareAtNpr:
             artwork.compareAtNpr != null ? String(artwork.compareAtNpr) : null,
           badgeIds: (artwork.badges ?? []).map((b: any) => String(b)),
+          featured: Boolean(artwork.featured),
+          featuredPosition: artwork.featuredPosition ?? 0,
           quantity: artwork.quantity,
           seoTitleEn: artwork.seoTitleEn,
           seoTitleNe: artwork.seoTitleNe,
