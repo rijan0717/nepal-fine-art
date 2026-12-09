@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { Tap } from "@/components/animations";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import {
@@ -63,24 +64,28 @@ export function WishlistButton({
 
   return (
     <div className="space-y-2">
-      <button
-        ref={button}
-        type="button"
-        aria-pressed={saved}
-        onClick={handleToggle}
-        className={`w-full rounded-lg border px-6 py-3 text-sm font-medium inline-flex items-center justify-center gap-2.5 transition-colors ${
-          saved
-            ? "border-[#0a0a0a] bg-stone-50 text-[#0a0a0a]"
-            : "border-line-strong bg-paper text-ink hover:border-[#0a0a0a]"
-        }`}
-      >
-        <HeartIcon filled={saved} popping={popping} />
-        <span>
-          {saved
-            ? t("savedToWishlist")
-            : t("saveToWishlist")}
-        </span>
-      </button>
+      {/* Touch has no hover, so without a press the main wishlist action
+          gives no feedback on a phone until the label changes. */}
+      <Tap hover={1} tap={0.97} className="block w-full">
+        <button
+          ref={button}
+          type="button"
+          aria-pressed={saved}
+          onClick={handleToggle}
+          className={`w-full rounded-lg border px-6 py-3 text-sm font-medium inline-flex items-center justify-center gap-2.5 transition-colors ${
+            saved
+              ? "border-[#0a0a0a] bg-stone-50 text-[#0a0a0a]"
+              : "border-line-strong bg-paper text-ink hover:border-[#0a0a0a]"
+          }`}
+        >
+          <HeartIcon filled={saved} popping={popping} />
+          <span>
+            {saved
+              ? t("savedToWishlist")
+              : t("saveToWishlist")}
+          </span>
+        </button>
+      </Tap>
 
       {saved && (
         <div className="flex justify-center">

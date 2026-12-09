@@ -7,6 +7,7 @@ import { addToCart, useCart } from "@/lib/cart/store";
 import { announceCartAdd, CART_FLY_EVENT } from "@/lib/cart/fly";
 import { CartDrawer } from "./cart-drawer";
 import { FlyToCart } from "./fly-to-cart";
+import { Tap } from "@/components/animations";
 
 export function AddToCartButton({
   artworkId,
@@ -49,25 +50,33 @@ export function AddToCartButton({
         >
           {locale === "ne" ? "कार्टमा थपियो।" : "Added to your cart."}
         </p>
-        <Link
-          href="/cart"
-          className="block w-full rounded-lg bg-ink text-paper px-6 py-3.5 text-sm text-center hover:bg-deep transition-colors"
-        >
-          {locale === "ne" ? "कार्ट हेर्नुहोस्" : "View cart"}
-        </Link>
+        <Tap hover={1} tap={0.97} className="block w-full">
+          <Link
+            href="/cart"
+            className="block w-full rounded-lg bg-ink text-paper px-6 py-3.5 text-sm text-center hover:bg-deep transition-colors"
+          >
+            {locale === "ne" ? "कार्ट हेर्नुहोस्" : "View cart"}
+          </Link>
+        </Tap>
       </div>
     );
   }
 
   return (
-    <button
-      ref={button}
-      type="button"
-      onClick={handleAdd}
-      className="w-full rounded-lg bg-ink text-paper px-6 py-3.5 text-sm hover:bg-deep transition-colors"
-    >
-      {t("addToCart")}
-    </button>
+    /* The press is what a touch device gets instead of the hover: without
+       it, tapping the main call to action on a phone gives no feedback at
+       all until the cart state changes. `hover={1}` leaves the lift off,
+       because the colour change above already covers a mouse. */
+    <Tap hover={1} tap={0.97} className="block w-full">
+      <button
+        ref={button}
+        type="button"
+        onClick={handleAdd}
+        className="w-full rounded-lg bg-ink text-paper px-6 py-3.5 text-sm hover:bg-deep transition-colors"
+      >
+        {t("addToCart")}
+      </button>
+    </Tap>
   );
 }
 
