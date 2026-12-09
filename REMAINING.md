@@ -42,7 +42,7 @@ Three defects were found and fixed along the way, all pre-existing:
 
 ## Done on 09/12/2026
 
-Branch `feat/size-filter-control`, three commits.
+Branch `feat/gallery-size-and-scale`, three commits.
 
 - **Size filter control.** The row of pills that exposes the `?size=`
   filter the catalogue has always applied. Thresholds now live in one
