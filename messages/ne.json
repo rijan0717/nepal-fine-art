@@ -79,7 +79,14 @@
     "scaleRef_door": "ढोका",
     "scaleRef_sofa": "सोफा",
     "scaleSummary": "{title}, {width} × {height} cm, {reference}सँग मापनअनुसार राखिएको।",
-    "scaleCaption": "तुलनाको वस्तु करिब {height} cm छ। यो अनुमानित हो, र ठ्याक्कै नाप मिलाउन होइन, कलाकृतिको उपस्थिति अनुमान गर्न हो।"
+    "scaleCaption": "तुलनाको वस्तु करिब {height} cm छ। यो अनुमानित हो, र ठ्याक्कै नाप मिलाउन होइन, कलाकृतिको उपस्थिति अनुमान गर्न हो।",
+    "narrationTitle": "यो कलाकृति सुन्नुहोस्",
+    "narrationIntro": "यस कलाकृतिको बारेमा बोलिएको विवरण, आफ्नै सुविधाअनुसार सुन्नुहोस्।",
+    "narrationLabel": "यस कलाकृतिको श्रव्य विवरण",
+    "narrationOtherLanguage": "यस कलाकृतिको विवरण {language}मा मात्र रेकर्ड गरिएको छ।",
+    "narrationDownload": "श्रव्य विवरण डाउनलोड गर्नुहोस्",
+    "language_en": "अंग्रेजी",
+    "language_ne": "नेपाली"
   },
   "common": {
     "loading": "लोड हुँदैछ",

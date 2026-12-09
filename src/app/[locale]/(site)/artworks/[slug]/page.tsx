@@ -7,6 +7,7 @@ import { Suspense } from "react";
 import { ArtworkViewer } from "@/components/gallery/artwork-viewer";
 import { Disclosure } from "@/components/ui/disclosure";
 import { ScaleVisualiser } from "@/components/gallery/scale-visualiser";
+import { NarrationPlayer } from "@/components/gallery/narration-player";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -322,6 +323,17 @@ export default async function ArtworkPage({ params }: Props) {
                       </div>
                     ))}
                   </dl>
+                </Disclosure>
+              )}
+
+              {(artwork.audioNarrationEnUrl ||
+                artwork.audioNarrationNeUrl) && (
+                <Disclosure title={g("narrationTitle")}>
+                  <NarrationPlayer
+                    locale={l}
+                    englishUrl={artwork.audioNarrationEnUrl}
+                    nepaliUrl={artwork.audioNarrationNeUrl}
+                  />
                 </Disclosure>
               )}
 

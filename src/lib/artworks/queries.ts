@@ -446,6 +446,11 @@ export async function getArtworkBySlug(slug: string) {
     widthCm: (doc.widthCm ?? null) as number | null,
     heightCm: (doc.heightCm ?? null) as number | null,
     year: (doc.year ?? null) as number | null,
+    // The narration, one track per language. Detail only: a card has
+    // nowhere to put a player, and the list projection is deliberately
+    // narrow.
+    audioNarrationEnUrl: (doc.audioNarrationEnUrl ?? null) as string | null,
+    audioNarrationNeUrl: (doc.audioNarrationNeUrl ?? null) as string | null,
     artist: {
       nameEn: (doc.artist?.nameEn ?? "") as string,
       nameNe: (doc.artist?.nameNe ?? null) as string | null,

@@ -1,5 +1,6 @@
 "use server";
 
+import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { resolve, sep } from "node:path";
 import { revalidatePath, updateTag } from "next/cache";
@@ -9,12 +10,13 @@ import { connectDb, Artwork, AuditLog, MediaAsset } from "@/lib/db";
 import { requireRole } from "@/lib/auth/guards";
 import { ARTWORKS_TAG } from "@/lib/artworks/queries";
 import { MAX_UPLOAD_BYTES, processUpload, type ProcessedImage } from "./process";
+import { ACCEPTED_AUDIO_TYPES, MAX_AUDIO_UPLOAD_BYTES } from "./constants";
 import {
   computeCenteredAspectCrop,
   orientationToRatio,
   type NormalizedCrop,
 } from "./crop";
-import { getStorage } from "./storage";
+import { derivativeKeyFromUrl, getStorage } from "./storage";
 
 export type MediaState = { ok?: boolean; error?: string };
 
@@ -627,6 +629,168 @@ export async function setArtworkImageAltAction(
   if (result.matchedCount === 0) {
     return { error: "That image has already been removed." };
   }
+
+  updateTag(ARTWORKS_TAG);
+  revalidatePath(`/admin/artworks/${artworkId}`);
+  return { ok: true };
+}
+
+/* ---------------------------------------------------------------------- *
+ * Audio narration
+ *
+ * A track per language, stored on the artwork itself rather than in the
+ * media library: a narration belongs to one piece in one language, and it
+ * is never reused the way a photograph is.
+ *
+ * The file is stored and served exactly as it arrives. There is no
+ * transcoding step, which is why `ACCEPTED_AUDIO_TYPES` is narrow — the
+ * alternative is a visitor whose browser plays nothing and a page with
+ * nothing to say about it.
+ * ---------------------------------------------------------------------- */
+
+/** The extension per accepted type. Derived from the type rather than the
+ *  uploaded filename, which is attacker-controlled and routinely wrong.
+ *
+ *  Typed off `ACCEPTED_AUDIO_TYPES`, so adding a format there without giving
+ *  it an extension here fails the build rather than failing at upload. */
+const AUDIO_EXTENSIONS: Record<(typeof ACCEPTED_AUDIO_TYPES)[number], string> = {
+  "audio/mpeg": "mp3",
+  "audio/mp4": "m4a",
+  "audio/x-m4a": "m4a",
+  "audio/aac": "aac",
+  "audio/ogg": "ogg",
+  "audio/wav": "wav",
+  "audio/webm": "weba",
+};
+
+const AUDIO_FIELDS = {
+  en: "audioNarrationEnUrl",
+  ne: "audioNarrationNeUrl",
+} as const;
+
+type NarrationLocale = keyof typeof AUDIO_FIELDS;
+
+function isNarrationLocale(value: string): value is NarrationLocale {
+  return value === "en" || value === "ne";
+}
+
+/** Best effort. A narration file left behind is litter, not a bug, and it
+ *  must never stop the record being updated. */
+async function removeStoredAudio(url: string | null | undefined) {
+  if (!url) return;
+  const key = derivativeKeyFromUrl(url);
+  if (!key) return;
+  try {
+    await getStorage().removeDerivative(key);
+  } catch (error) {
+    console.error("[media] could not remove old narration", error);
+  }
+}
+
+export async function uploadArtworkAudioAction(
+  artworkId: string,
+  locale: string,
+  _prev: MediaState,
+  formData: FormData,
+): Promise<MediaState> {
+  const user = await requireRole("EDITOR");
+
+  if (!isValidId(artworkId)) return { error: "That artwork no longer exists." };
+  if (!isNarrationLocale(locale)) return { error: "Unknown language." };
+
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) {
+    return { error: "Choose an audio file to upload." };
+  }
+
+  if (file.size > MAX_AUDIO_UPLOAD_BYTES) {
+    return {
+      error: `That file is larger than ${Math.round(MAX_AUDIO_UPLOAD_BYTES / 1024 / 1024)}MB.`,
+    };
+  }
+
+  const extension =
+    AUDIO_EXTENSIONS[file.type as (typeof ACCEPTED_AUDIO_TYPES)[number]];
+  if (!extension) {
+    return {
+      error:
+        "That is not an audio format every browser can play. Upload MP3, M4A, OGG, WAV or WebM.",
+    };
+  }
+
+  await connectDb();
+  const artwork = await Artwork.findOne({ _id: artworkId, deletedAt: null });
+  if (!artwork) return { error: "That artwork no longer exists." };
+
+  const field = AUDIO_FIELDS[locale];
+  const previous = artwork.get(field) as string | null | undefined;
+
+  // Unguessable, like every other media key: a predictable one lets someone
+  // walk the catalogue, including pieces that are not published yet.
+  const key = `${randomBytes(9).toString("base64url")}.${extension}`;
+
+  let stored;
+  try {
+    stored = await getStorage().putDerivative(
+      key,
+      Buffer.from(await file.arrayBuffer()),
+      file.type,
+    );
+  } catch (error) {
+    console.error("[media] narration upload failed", error);
+    return { error: "That file could not be stored. Please try again." };
+  }
+
+  artwork.set(field, stored.url);
+  await artwork.save();
+
+  // Only once the record points at the new file, so a failure here leaves a
+  // playable narration rather than a dead URL.
+  await removeStoredAudio(previous);
+
+  await AuditLog.create({
+    actor: user.id,
+    action: "artwork.audio.upload",
+    entityType: "Artwork",
+    entityId: artworkId,
+    before: { [field]: previous ?? null },
+    after: { [field]: stored.url, bytes: file.size, type: file.type },
+  });
+
+  updateTag(ARTWORKS_TAG);
+  revalidatePath(`/admin/artworks/${artworkId}`);
+  return { ok: true };
+}
+
+export async function removeArtworkAudioAction(
+  artworkId: string,
+  locale: string,
+): Promise<MediaState> {
+  const user = await requireRole("EDITOR");
+
+  if (!isValidId(artworkId)) return { error: "That artwork no longer exists." };
+  if (!isNarrationLocale(locale)) return { error: "Unknown language." };
+
+  await connectDb();
+  const artwork = await Artwork.findOne({ _id: artworkId, deletedAt: null });
+  if (!artwork) return { error: "That artwork no longer exists." };
+
+  const field = AUDIO_FIELDS[locale];
+  const previous = artwork.get(field) as string | null | undefined;
+  if (!previous) return { ok: true };
+
+  artwork.set(field, null);
+  await artwork.save();
+  await removeStoredAudio(previous);
+
+  await AuditLog.create({
+    actor: user.id,
+    action: "artwork.audio.remove",
+    entityType: "Artwork",
+    entityId: artworkId,
+    before: { [field]: previous },
+    after: { [field]: null },
+  });
 
   updateTag(ARTWORKS_TAG);
   revalidatePath(`/admin/artworks/${artworkId}`);
