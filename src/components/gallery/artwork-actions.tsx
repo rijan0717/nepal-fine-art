@@ -9,6 +9,7 @@ import {
 } from "@/lib/inquiries/actions";
 import { Field, FormError, inputClass } from "@/components/ui/field";
 import { AddToCartButton } from "@/components/cart/add-to-cart-button";
+import { Tap } from "@/components/animations";
 
 /**
  * The call-to-action block on an artwork page.
@@ -65,41 +66,49 @@ export function ArtworkActions({
 
       {isSold ? (
         <>
-          <a
-            href="#commission"
-            className="block w-full rounded-lg border border-ink text-ink px-6 py-3.5 text-sm text-center hover:bg-ink hover:text-paper transition-colors"
-          >
-            {t("commissionSimilar")}
-          </a>
-          <button
-            type="button"
-            onClick={() => toggle("notify")}
-            aria-expanded={panel === "notify"}
-            className="w-full rounded-lg border border-line-strong text-ink-muted px-6 py-3.5 text-sm hover:border-ink hover:text-ink transition-colors"
-          >
-            {t("notifyMe")}
-          </button>
+          <Tap hover={1} tap={0.97} className="block w-full">
+            <a
+              href="#commission"
+              className="block w-full rounded-lg border border-ink text-ink px-6 py-3.5 text-sm text-center hover:bg-ink hover:text-paper transition-colors"
+            >
+              {t("commissionSimilar")}
+            </a>
+          </Tap>
+          <Tap hover={1} tap={0.97} className="block w-full">
+            <button
+              type="button"
+              onClick={() => toggle("notify")}
+              aria-expanded={panel === "notify"}
+              className="w-full rounded-lg border border-line-strong text-ink-muted px-6 py-3.5 text-sm hover:border-ink hover:text-ink transition-colors"
+            >
+              {t("notifyMe")}
+            </button>
+          </Tap>
         </>
       ) : (
         <>
-          <button
-            type="button"
-            onClick={() => toggle("enquire")}
-            aria-expanded={panel === "enquire"}
-            className="w-full rounded-lg border border-line-strong text-ink px-6 py-3.5 text-sm hover:border-ink transition-colors"
-          >
-            {t("enquire")}
-          </button>
-
-          {isPriceOnRequest && (
+          <Tap hover={1} tap={0.97} className="block w-full">
             <button
               type="button"
-              onClick={() => toggle("offer")}
-              aria-expanded={panel === "offer"}
-              className="w-full rounded-lg border border-line text-ink-muted px-6 py-3.5 text-sm hover:border-ink hover:text-ink transition-colors"
+              onClick={() => toggle("enquire")}
+              aria-expanded={panel === "enquire"}
+              className="w-full rounded-lg border border-line-strong text-ink px-6 py-3.5 text-sm hover:border-ink transition-colors"
             >
-              {t("makeOffer")}
+              {t("enquire")}
             </button>
+          </Tap>
+
+          {isPriceOnRequest && (
+            <Tap hover={1} tap={0.97} className="block w-full">
+              <button
+                type="button"
+                onClick={() => toggle("offer")}
+                aria-expanded={panel === "offer"}
+                className="w-full rounded-lg border border-line text-ink-muted px-6 py-3.5 text-sm hover:border-ink hover:text-ink transition-colors"
+              >
+                {t("makeOffer")}
+              </button>
+            </Tap>
           )}
         </>
       )}

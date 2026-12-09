@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ProtectedImage } from "./protected-image";
 import { resolveArtworkAspectRatio } from "@/lib/media/crop";
 
@@ -25,12 +25,23 @@ export function ArtworkViewer({
   title,
   orientation,
   dimensions,
+  overlay,
   labels,
 }: {
   images: ViewerImage[];
   title: string;
   orientation?: string | null;
   dimensions?: { widthCm?: number | null; heightCm?: number | null } | null;
+  /**
+   * Drawn over the top-left of the work.
+   *
+   * A slot rather than a `badges` prop: this component knows about images
+   * and framing, and giving it an opinion about editorial labels would tie
+   * it to the catalogue. The card keeps its labels under the title because
+   * its two rosettes already claim the image's corners — here the rosettes
+   * sit beside the price, so the corner is free.
+   */
+  overlay?: ReactNode;
   labels: {
     gallery: string;
     view: string;
@@ -58,11 +69,15 @@ export function ArtworkViewer({
           : "aspect-[4/5]";
 
   if (images.length === 0) {
+    // The placeholder still carries the labels. A piece waiting on
+    // photography is exactly the one whose "Best seller" is doing the most
+    // work, and dropping them here would lose them altogether.
     return (
       <div
-        className={`mx-auto w-full max-w-[28rem] ${aspectCss} bg-paper-deep`}
-        aria-hidden="true"
-      />
+        className={`relative mx-auto w-full max-w-[28rem] ${aspectCss} bg-paper-deep`}
+      >
+        <Overlay>{overlay}</Overlay>
+      </div>
     );
   }
 
@@ -167,6 +182,8 @@ export function ArtworkViewer({
                     className="object-cover"
                   />
 
+                  <Overlay>{overlay}</Overlay>
+
                   {images.length > 1 && (
                     <>
                       <ViewerArrow
@@ -205,6 +222,17 @@ export function ArtworkViewer({
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** The labels drawn over the top-left of the work. Defined once so the
+ *  placeholder and the real figure position them identically. */
+function Overlay({ children }: { children?: ReactNode }) {
+  if (!children) return null;
+  return (
+    <div className="absolute top-2 left-2 z-20 flex max-w-[calc(100%-1rem)] flex-wrap gap-1.5">
+      {children}
     </div>
   );
 }
