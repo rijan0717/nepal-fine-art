@@ -10,6 +10,7 @@
     "db:seed": "node scripts/seed.mjs",
     "typecheck": "tsc --noEmit",
     "db:indexes": "node scripts/sync-indexes.mjs",
+    "db:palette": "node --import tsx scripts/backfill-palette.mjs",
     "db:verify": "node scripts/verify-integrity.mjs",
     "test": "node --import tsx --test \"src/**/*.test.ts\"",
     "db:verify:checkout": "node scripts/verify-checkout.mjs",

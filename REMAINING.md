@@ -42,8 +42,8 @@ Three defects were found and fixed along the way, all pre-existing:
 
 ## Done on 09/12/2026
 
-Branches `feat/gallery-size-and-scale` (4 commits) and
-`feat/audio-narration` (1 commit), the second stacked on the first.
+Branches `feat/gallery-size-and-scale` (4 commits), `feat/audio-narration`
+(1) and `feat/browse-by-colour` (1), each stacked on the one before.
 
 - **Size filter control.** The row of pills that exposes the `?size=`
   filter the catalogue has always applied. Thresholds now live in one
@@ -80,30 +80,36 @@ One defect was found and fixed along the way, pre-existing:
   storage adapter and audited; the format list is narrow because files are
   served exactly as uploaded, with no transcoding step.
 
-None of the new Nepali copy — band names, visualiser, narration — has
-been **reviewed by a Nepali speaker** — `भव्य` for Statement especially. They sit under the
+- **Browse by colour.** Twelve named families, not dominant colours — an
+  exact triplet gives a hundred near-identical browns and nobody browses
+  that. Every pixel of a 64px copy is sorted into a family; families
+  covering less than 8% are dropped so stray pixels cannot put a landscape
+  in the pink filter, and the count is capped at 4 so a busy festival scene
+  does not match every swatch, which would be the same as matching none.
+  The top family always survives, so a photographed piece is always
+  findable. Extracted at upload, kept in step with the first photograph on
+  reorder and removal, and backfilled by `npm run db:palette` (idempotent,
+  with `--dry` and `--force`). The swatch row lists only the families the
+  catalogue actually holds, because a chip leading to "nothing here" is a
+  dead end. Covered by tests — which caught raw canvas being filed as
+  orange.
+
+None of the new Nepali copy — band names, visualiser, narration, colour
+names — has been **reviewed by a Nepali speaker** — `भव्य` for Statement especially. They sit under the
 §6.4 gate with the rest of the Nepali copy.
 
 ---
 
 ## Still to build
 
-### 1. Browse by colour — 2.5 days
-`palette: [String]` is **already on the artwork model** and unused.
-Extract dominant colours with sharp at upload time, store them, add a
-filter and a UI of swatches. The judgement is in the bucketing: raw
-dominant colours give a hundred near-identical browns, so they need
-grouping into a dozen or so named families before anybody can browse
-them.
-
-### 2. Scrollytelling exhibition — 3 days
+### 1. Scrollytelling exhibition — 3 days
 A curated narrative page that moves through a sequence of works as the
 reader scrolls. The motion vocabulary in `components/animations` already
 covers the mechanics. The real cost is editorial: it needs a way for the
 gallery to compose one — an ordered list of works with text between them
 — or it is a page only a developer can change.
 
-### 3. Deep-zoom viewer — 4 days
+### 2. Deep-zoom viewer — 4 days
 Decided 08/12/2026: **tiles capped at 3000px and watermarked**, with
 `MAX_EDGE` left at 1400 for everything else and the master untouched
 outside the web root. A reassembled 3000px copy is about 25cm at 300dpi,

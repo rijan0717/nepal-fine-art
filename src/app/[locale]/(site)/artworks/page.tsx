@@ -6,10 +6,12 @@ import { Link } from "@/i18n/navigation";
 import { routing, type Locale } from "@/i18n/routing";
 import {
   listCategories,
+  listColourFamilies,
   listThemes,
   type GalleryFilters,
 } from "@/lib/artworks/queries";
 import { SIZE_BANDS, parseSizeBand, type SizeBand } from "@/lib/artworks/schema";
+import { COLOUR_FAMILIES, parseColourFamily } from "@/lib/media/palette";
 import { localise, slugFor } from "@/lib/content/localise";
 import {
   ArtworkGrid,
@@ -41,7 +43,8 @@ export default async function GalleryPage({
       {/* Three filters, all plain links rather than JS controls, so each
           filtered view is crawlable and shareable. A category says what a
           piece IS; a theme says what it is ABOUT; a size says whether it
-          will fit the wall the visitor has in mind. Which combinations are
+          will fit the wall the visitor has in mind; a colour is how people
+          who are furnishing a room actually shop. Which combinations are
           indexable is governed by the facet policy in section 8.1. */}
       <Suspense fallback={null}>
         <CategoryFilter
@@ -57,6 +60,10 @@ export default async function GalleryPage({
 
       <Suspense fallback={null}>
         <SizeFilter searchParams={searchParams} />
+      </Suspense>
+
+      <Suspense fallback={null}>
+        <ColourFilter searchParams={searchParams} />
       </Suspense>
 
       {/* Only the results depend on searchParams, so the shell above stays
@@ -111,6 +118,10 @@ type FilterOption = {
    *  begins with the visible label, so saying the label still activates the
    *  link under voice control. */
   spokenAs?: string;
+  /** A colour to draw beside the label. Decorative: the name is still the
+   *  label, so the option works without colour vision and when the swatch
+   *  fails to paint. */
+  swatch?: string;
 };
 
 /**
@@ -162,8 +173,15 @@ function FilterRow({
                 lang={option.lang}
                 aria-label={option.spokenAs}
                 aria-current={isActive ? "true" : undefined}
-                className={pillClass(isActive)}
+                className={`${pillClass(isActive)} ${option.swatch ? "inline-flex items-center gap-1.5" : ""}`}
               >
+                {option.swatch && (
+                  <span
+                    aria-hidden="true"
+                    style={{ backgroundColor: option.swatch }}
+                    className="h-3 w-3 shrink-0 rounded-full ring-1 ring-black/15"
+                  />
+                )}
                 {option.label}
               </Link>
             </li>
@@ -264,13 +282,46 @@ async function SizeFilter({
       param="size"
       active={active}
       searchParams={sp}
-      className="mb-8 sm:mb-10"
+      className="mb-3 sm:mb-4"
       ariaLabel={t("filterBySize")}
       allLabel={t("anySize")}
       options={SIZE_BANDS.map((b) => ({
         value: b.slug,
         label: t(SIZE_KEYS[b.band].label),
         spokenAs: t(SIZE_KEYS[b.band].spokenAs),
+      }))}
+    />
+  );
+}
+
+async function ColourFilter({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | undefined>>;
+}) {
+  const sp = await searchParams;
+  const t = await getTranslations("gallery");
+
+  // Only the families the catalogue actually contains, in the canonical
+  // order rather than whatever order the database returned them in.
+  const present = new Set(await listColourFamilies());
+  const options = COLOUR_FAMILIES.filter((c) => present.has(c.family));
+
+  // One swatch is not a filter, it is a label for the whole catalogue.
+  if (options.length < 2) return null;
+
+  return (
+    <FilterRow
+      param="colour"
+      active={parseColourFamily(sp.colour)}
+      searchParams={sp}
+      className="mb-8 sm:mb-10"
+      ariaLabel={t("filterByColour")}
+      allLabel={t("anyColour")}
+      options={options.map(({ family, swatch }) => ({
+        value: family,
+        label: t(`colour_${family}`),
+        swatch,
       }))}
     />
   );
@@ -292,6 +343,7 @@ async function Results({
     category: sp.category,
     place: sp.place,
     sizeBand: parseSizeBand(sp.size),
+    colour: parseColourFamily(sp.colour),
     availability:
       sp.availability === "available" || sp.availability === "sold"
         ? sp.availability

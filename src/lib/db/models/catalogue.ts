@@ -333,6 +333,7 @@ artworkSchema.index({ artist: 1 });
 artworkSchema.index({ themes: 1 });
 artworkSchema.index({ category: 1 });
 artworkSchema.index({ deletedAt: 1, publishedAt: 1 });
+artworkSchema.index({ palette: 1 });
 // Bilingual keyword search until a dedicated search engine is introduced.
 artworkSchema.index({ titleEn: "text", titleNe: "text", storyEn: "text" });
 
@@ -356,6 +357,9 @@ const mediaAssetSchema = new Schema(
     altNe: translatable(),
     focalX: { type: Number, default: 0.5, min: 0, max: 1 },
     focalY: { type: Number, default: 0.5, min: 0, max: 1 },
+    /** Colour families covering this image, so a palette survives the asset
+     *  being re-attached to another artwork without re-analysing it. */
+    palette: [String],
     sourceMediaId: { type: String, default: null },
     createdBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
   },

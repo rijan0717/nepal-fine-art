@@ -73,11 +73,52 @@ async function storeAndRecordAsset(
     altNe: meta.altNe ?? undefined,
     focalX: image.focalX,
     focalY: image.focalY,
+    palette: image.palette,
     sourceMediaId: meta.sourceMediaId ?? null,
     createdBy: actorId,
   });
 
   return { url, thumbUrl };
+}
+
+/**
+ * Keeps an artwork's colour families in step with its first photograph.
+ *
+ * The first image is the one that represents the piece everywhere else — the
+ * grid, the cart, link previews — so it is the one the colour filter should
+ * answer for. Reordering the photographs therefore changes the palette, which
+ * is why this runs after a move and a removal as well as an upload.
+ *
+ * Reads the families off the stored asset rather than re-analysing: the work
+ * was already done at upload time, and an asset re-attached to another piece
+ * brings its palette with it.
+ */
+async function syncArtworkPalette(artworkId: string): Promise<void> {
+  const artwork = await Artwork.findOne({ _id: artworkId, deletedAt: null })
+    .select("images palette")
+    .lean<{ images?: { mediaId?: string; position?: number }[] } | null>();
+  if (!artwork) return;
+
+  const images = [...(artwork.images ?? [])].sort(
+    (a, b) => (a.position ?? 0) - (b.position ?? 0),
+  );
+  const first = images[0]?.mediaId;
+
+  // No photograph means no colour. Clearing rather than leaving the old
+  // palette keeps a piece out of a filter it no longer belongs in.
+  if (!first) {
+    await Artwork.updateOne({ _id: artworkId }, { $set: { palette: [] } });
+    return;
+  }
+
+  const asset = await MediaAsset.findOne({ mediaId: first })
+    .select("palette")
+    .lean<{ palette?: string[] } | null>();
+
+  await Artwork.updateOne(
+    { _id: artworkId },
+    { $set: { palette: asset?.palette ?? [] } },
+  );
 }
 
 async function maybeAspectCrop(
@@ -149,6 +190,7 @@ export async function uploadArtworkImageAction(
   });
 
   await artwork.save();
+  await syncArtworkPalette(artworkId);
 
   await AuditLog.create({
     actor: user.id,
@@ -433,6 +475,7 @@ export async function attachMediaToArtworkAction(
     img.position = idx;
   });
   await artwork.save();
+  await syncArtworkPalette(artworkId);
 
   await AuditLog.create({
     actor: user.id,
@@ -501,6 +544,7 @@ export async function removeArtworkImageAction(
     img.position = i;
   });
   await artwork.save();
+  await syncArtworkPalette(artworkId);
 
   // Only remove physical files if no other artwork or MediaAsset uses it.
   const [otherUsage, hasLibraryAsset] = await Promise.all([
@@ -566,6 +610,7 @@ export async function moveArtworkImageAction(
   });
 
   await artwork.save();
+  await syncArtworkPalette(artworkId);
 
   updateTag(ARTWORKS_TAG);
   revalidatePath(`/admin/artworks/${artworkId}`);

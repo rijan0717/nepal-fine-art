@@ -79,6 +79,8 @@ export type GalleryFilters = {
   category?: string;
   place?: string;
   sizeBand?: string;
+  /** A colour family, not a colour. See `media/palette.ts`. */
+  colour?: string;
   availability?: "available" | "sold";
   sort?: "newest" | "price-asc" | "price-desc";
 };
@@ -242,6 +244,7 @@ async function buildFilter(filters: GalleryFilters): Promise<Record<string, any>
   }
 
   if (filters.sizeBand) where.sizeBand = filters.sizeBand;
+  if (filters.colour) where.palette = filters.colour;
   if (filters.availability === "available") where.status = "AVAILABLE";
   if (filters.availability === "sold") where.status = "SOLD";
 
@@ -512,6 +515,25 @@ export async function listRelated(
     .lean();
 
   return docs.map(toListItem);
+}
+
+/**
+ * The colour families that actually occur in the published catalogue.
+ *
+ * The filter row is built from this rather than from the full list of
+ * families, for the same reason the theme row is built from the themes that
+ * exist: a swatch that leads to "nothing here" is a dead end, and a row of
+ * them reads as a broken filter rather than an empty corner of the
+ * catalogue. As work is photographed, swatches appear on their own.
+ */
+export async function listColourFamilies(): Promise<string[]> {
+  "use cache";
+  cacheTag(ARTWORKS_TAG);
+  cacheLife("hours");
+
+  await connectDb();
+  const families = await Artwork.distinct("palette", PUBLIC_WHERE);
+  return families.filter((f): f is string => typeof f === "string");
 }
 
 export async function listThemes() {
