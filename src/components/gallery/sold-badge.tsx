@@ -21,8 +21,10 @@ import type { Locale } from "@/i18n/routing";
  * screen-reader label rather than being handed a Latin word in a graphic.
  */
 
-/** How many bumps run round the edge. */
-const POINTS = 24;
+/** How many bumps run round the edge. Twenty, matching the reference
+ *  stamp: twenty-four read as a fine saw at card size rather than as the
+ *  chunky bottle-cap edge the mark is supposed to have. */
+const POINTS = 20;
 
 /**
  * The scalloped outline, as one closed path.
@@ -58,7 +60,7 @@ function scallopedPath(outer: number, inner: number): string {
   return `${d} Z`;
 }
 
-const EDGE = scallopedPath(50, 44);
+const EDGE = scallopedPath(50, 42.5);
 
 export function SoldBadge({
   locale,
@@ -80,10 +82,10 @@ export function SoldBadge({
         <circle
           cx="50"
           cy="50"
-          r="39"
+          r="38"
           fill="none"
           stroke="#FFFFFF"
-          strokeWidth="4.5"
+          strokeWidth="4.4"
         />
         <text
           x="50"
@@ -94,9 +96,15 @@ export function SoldBadge({
           /* A system sans at a fixed weight: the display face is a serif
              with a long ascender and would not sit in a 72px circle. */
           fontFamily="ui-sans-serif, system-ui, -apple-system, sans-serif"
-          fontSize="26"
-          fontWeight="800"
-          letterSpacing="-0.3"
+          /* 22, not 26: measured against the reference, where SOLD spans
+             about 60 of 100 units and sits clear inside the ring. At 26 the
+             S and the D crossed the white ring, which is what made the
+             stamp look assembled rather than printed. */
+          fontSize="22"
+          fontWeight="700"
+          /* Open, not tight. The reference sets SOLD wide inside the ring;
+             negative tracking is what made it read as a UI chip. */
+          letterSpacing="1.2"
         >
           SOLD
         </text>
