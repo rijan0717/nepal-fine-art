@@ -48,6 +48,8 @@ type Props = {
     compareAtNpr: string | null;
     badgeIds: string[];
     quantity: number;
+    featured: boolean;
+    featuredPosition: number;
     seoTitleEn: string | null;
     seoTitleNe: string | null;
     seoDescEn: string | null;
@@ -359,6 +361,49 @@ export function ArtworkForm({
               })}
             </div>
           )}
+        </fieldset>
+
+        {/* The home page.
+
+            Separate from badges: a badge is a label a visitor reads on the
+            card, this decides whether the piece is on the front page at
+            all. Before this existed the home page showed whatever had been
+            published most recently, so the gallery's shop window re-ordered
+            itself every time anything was added. */}
+        <fieldset className="border border-line p-5 space-y-3">
+          <legend className="px-2 text-sm uppercase tracking-wider text-ink-faint">
+            Home page
+          </legend>
+
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              name="featured"
+              defaultChecked={defaults.featured}
+            />
+            Feature this work on the home page
+          </label>
+
+          <Field
+            label="Order"
+            htmlFor="featuredPosition"
+            hint="Lower numbers come first. Leave at 0 and the newest featured work leads."
+          >
+            <input
+              id="featuredPosition"
+              name="featuredPosition"
+              type="number"
+              min={0}
+              max={9999}
+              defaultValue={defaults.featuredPosition ?? 0}
+              className={`${inputClass} max-w-32`}
+            />
+          </Field>
+
+          <p className="text-xs text-ink-faint">
+            Only AVAILABLE work is featured. If fewer are chosen than the row
+            holds, the most recent work fills the rest.
+          </p>
         </fieldset>
 
         {quickOpen && (
