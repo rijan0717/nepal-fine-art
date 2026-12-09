@@ -38,7 +38,12 @@ export async function getArtist(): Promise<ArtistRecord | null> {
   cacheLife("hours");
 
   await connectDb();
-  const doc: any = await Artist.findOne().lean();
+  // The LEAD artist, not an arbitrary one. The roster is ordered by
+  // `position` and the lowest leads — that is what the home page
+  // introduces and what /press speaks for. Before the gallery could
+  // represent more than one painter this was `findOne()`, which meant
+  // "whichever the database returned first".
+  const doc: any = await Artist.findOne().sort({ position: 1, nameEn: 1 }).lean();
   if (!doc) return null;
 
   return {

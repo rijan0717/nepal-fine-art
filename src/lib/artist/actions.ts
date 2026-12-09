@@ -1,30 +1,30 @@
 "use server";
 
 import { revalidatePath, updateTag } from "next/cache";
+import { Types } from "mongoose";
 import { z } from "zod";
-import { connectDb, Artist, AuditLog } from "@/lib/db";
+import { connectDb, Artist, Artwork, AuditLog } from "@/lib/db";
 import { requireRole } from "@/lib/auth/guards";
 import { slugify } from "@/lib/artworks/schema";
+import { ARTWORKS_TAG } from "@/lib/artworks/queries";
 import { MAX_UPLOAD_BYTES, processUpload } from "@/lib/media/process";
 import { derivativeKeyFromUrl, getStorage } from "@/lib/media/storage";
 import { ARTIST_TAG } from "./queries";
 
 /**
- * Editing the artist.
+ * Managing the artists.
  *
- * The record carries the biography, the statement, the portrait and the
- * exhibition history, and it is read by `/artist`, `/press` and the home
- * page. Until now nothing wrote it: the only way to change the artist's own
- * biography was a mongosh prompt, which is why the home page has been
- * showing a grey box captioned "Portrait to come".
+ * The gallery opened representing one painter, and the code assumed exactly
+ * one everywhere: `getArtist()` took no argument and `createArtworkAction`
+ * attributed every new work to `Artist.findOne()` — whichever the database
+ * happened to return first. The schema never required that; `artwork.artist`
+ * has always been a ref with an index on it.
+ *
+ * These actions take an artist id. Roster order is `position`, lowest first,
+ * and that is also what decides which artist the home page introduces.
  *
  * EDITOR is the bar. A biography is editorial work, and the gallery should
  * not need an administrator to fix a typo in it.
- *
- * There is exactly ONE artist. This is a single-artist gallery — the whole
- * site is built around that, from `getArtist()` taking no argument to the
- * header saying one name — so these actions operate on the first record and
- * create it if it is missing, rather than pretending to manage a roster.
  */
 
 export type ArtistActionState = {
@@ -33,7 +33,7 @@ export type ArtistActionState = {
   fieldErrors?: Record<string, string[]>;
 };
 
-const artistSchema = z.object({
+const detailsSchema = z.object({
   nameEn: z.string().trim().min(1, "A name is required").max(120),
   nameNe: z.string().trim().max(160).default(""),
   bioEn: z.string().trim().max(6000).default(""),
@@ -46,30 +46,101 @@ function fieldErrors(error: z.ZodError): Record<string, string[]> {
   return z.flattenError(error).fieldErrors as Record<string, string[]>;
 }
 
+function isValidId(value: string): boolean {
+  return Types.ObjectId.isValid(value);
+}
+
 /**
- * The artist appears on three public pages and in the header, so the whole
- * site drops rather than one path. Cheap: it happens when an editor saves.
+ * An artist appears on three public pages, in the header and on every
+ * artwork card, so the whole site drops rather than one path. Cheap: it
+ * happens when an editor saves.
  */
-function revalidateArtist() {
+function revalidateArtists() {
   updateTag(ARTIST_TAG);
+  updateTag(ARTWORKS_TAG);
   revalidatePath("/", "layout");
-  revalidatePath("/admin/artist");
+  revalidatePath("/admin/artists");
 }
 
-/** The one record, created on first save. */
-async function loadOrCreate() {
-  const existing = await Artist.findOne();
-  if (existing) return existing;
-  return new Artist({ slug: "", nameEn: "" });
+/**
+ * A slug that no other artist is using.
+ *
+ * Two painters called Bishnu is not far-fetched in one gallery, and the
+ * field is unique — without this the second one fails on save with a
+ * duplicate-key error that means nothing to an editor.
+ */
+async function uniqueSlug(base: string, exceptId?: string): Promise<string> {
+  const root = slugify(base) || "artist";
+  for (let n = 0; n < 50; n += 1) {
+    const candidate = n === 0 ? root : `${root}-${n + 1}`;
+    const clash = await Artist.findOne({ slug: candidate }).select("_id").lean();
+    if (!clash || (exceptId && String((clash as { _id: unknown })._id) === exceptId)) {
+      return candidate;
+    }
+  }
+  return `${root}-${Date.now()}`;
 }
 
-export async function saveArtistAction(
+export async function createArtistAction(
   _prev: ArtistActionState,
   formData: FormData,
 ): Promise<ArtistActionState> {
   const actor = await requireRole("EDITOR");
 
-  const parsed = artistSchema.safeParse({
+  const parsed = detailsSchema.safeParse({
+    nameEn: formData.get("nameEn"),
+    nameNe: formData.get("nameNe") ?? "",
+    bioEn: formData.get("bioEn") ?? "",
+    bioNe: formData.get("bioNe") ?? "",
+    statementEn: formData.get("statementEn") ?? "",
+    statementNe: formData.get("statementNe") ?? "",
+  });
+
+  if (!parsed.success) {
+    return { error: "That artist could not be added.", fieldErrors: fieldErrors(parsed.error) };
+  }
+
+  await connectDb();
+  const v = parsed.data;
+
+  // Added to the end of the roster, so adding an artist never changes which
+  // one the home page is introducing.
+  const last = await Artist.findOne({}).sort({ position: -1 }).select("position").lean();
+  const position = ((last as { position?: number } | null)?.position ?? -1) + 1;
+
+  const created = await Artist.create({
+    slug: await uniqueSlug(v.nameEn),
+    nameEn: v.nameEn,
+    nameNe: v.nameNe || undefined,
+    bioEn: v.bioEn || undefined,
+    bioNe: v.bioNe || undefined,
+    statementEn: v.statementEn || undefined,
+    statementNe: v.statementNe || undefined,
+    position,
+    exhibitions: [],
+  });
+
+  await AuditLog.create({
+    actor: actor.id,
+    action: "artist.create",
+    entityType: "Artist",
+    entityId: String(created._id),
+    after: v,
+  });
+
+  revalidateArtists();
+  return { ok: `${v.nameEn} added.` };
+}
+
+export async function saveArtistAction(
+  artistId: string,
+  _prev: ArtistActionState,
+  formData: FormData,
+): Promise<ArtistActionState> {
+  const actor = await requireRole("EDITOR");
+  if (!isValidId(artistId)) return { error: "That artist no longer exists." };
+
+  const parsed = detailsSchema.safeParse({
     nameEn: formData.get("nameEn"),
     nameNe: formData.get("nameNe") ?? "",
     bioEn: formData.get("bioEn") ?? "",
@@ -83,10 +154,12 @@ export async function saveArtistAction(
   }
 
   await connectDb();
-  const artist = await loadOrCreate();
-  const before = artist.toObject ? { ...artist.toObject() } : null;
+  const artist = await Artist.findById(artistId);
+  if (!artist) return { error: "That artist no longer exists." };
 
+  const before = { ...artist.toObject() };
   const v = parsed.data;
+
   artist.set("nameEn", v.nameEn);
   artist.set("nameNe", v.nameNe || null);
   artist.set("bioEn", v.bioEn || null);
@@ -94,10 +167,10 @@ export async function saveArtistAction(
   artist.set("statementEn", v.statementEn || null);
   artist.set("statementNe", v.statementNe || null);
 
-  // The slug is derived once and then left alone: it is in the public URL of
-  // every artwork's artist link, and renaming it on every save would break
+  // The slug is set once and then left alone: it is in the public URL behind
+  // every artwork's artist link, and rewriting it on a rename would break
   // whatever has already been shared.
-  if (!artist.get("slug")) artist.set("slug", slugify(v.nameEn) || "artist");
+  if (!artist.get("slug")) artist.set("slug", await uniqueSlug(v.nameEn, artistId));
 
   await artist.save();
 
@@ -105,20 +178,101 @@ export async function saveArtistAction(
     actor: actor.id,
     action: "artist.update",
     entityType: "Artist",
-    entityId: String(artist._id),
+    entityId: artistId,
     before,
     after: v,
   });
 
-  revalidateArtist();
+  revalidateArtists();
   return { ok: "Saved." };
 }
 
+/**
+ * Removing an artist.
+ *
+ * Refused while any artwork still names them. `artwork.artist` is required,
+ * so deleting one out from under its work would leave rows that cannot be
+ * loaded or saved — the catalogue would break rather than the artist simply
+ * disappearing. The editor is told how many works to reattribute first.
+ */
+export async function deleteArtistAction(
+  artistId: string,
+): Promise<ArtistActionState> {
+  const actor = await requireRole("EDITOR");
+  if (!isValidId(artistId)) return { error: "That artist no longer exists." };
+
+  await connectDb();
+  const artist = await Artist.findById(artistId);
+  if (!artist) return { error: "That artist no longer exists." };
+
+  const count = await Artwork.countDocuments({ artist: artistId, deletedAt: null });
+  if (count > 0) {
+    return {
+      error: `${artist.get("nameEn")} still has ${count} ${
+        count === 1 ? "artwork" : "artworks"
+      }. Reattribute them to another artist first.`,
+    };
+  }
+
+  const remaining = await Artist.countDocuments({});
+  if (remaining <= 1) {
+    return { error: "The gallery needs at least one artist." };
+  }
+
+  const photoUrl = artist.get("photoUrl") as string | null;
+  const before = { ...artist.toObject() };
+  await artist.deleteOne();
+
+  if (photoUrl) {
+    const key = derivativeKeyFromUrl(photoUrl);
+    if (key) await getStorage().removeDerivative(key);
+  }
+
+  await AuditLog.create({
+    actor: actor.id,
+    action: "artist.delete",
+    entityType: "Artist",
+    entityId: artistId,
+    before,
+  });
+
+  revalidateArtists();
+  return { ok: "Artist removed." };
+}
+
+/** The roster order, as a list of ids. Lowest position leads the home page. */
+export async function reorderArtistsAction(
+  ids: string[],
+): Promise<ArtistActionState> {
+  const actor = await requireRole("EDITOR");
+  if (ids.some((id) => !isValidId(id))) return { error: "That order is not valid." };
+
+  await connectDb();
+  await Promise.all(
+    ids.map((id, index) =>
+      Artist.updateOne({ _id: id }, { $set: { position: index } }),
+    ),
+  );
+
+  await AuditLog.create({
+    actor: actor.id,
+    action: "artist.reorder",
+    entityType: "Artist",
+    entityId: "roster",
+    after: { order: ids },
+  });
+
+  revalidateArtists();
+  return { ok: "Order saved." };
+}
+
 export async function uploadArtistPhotoAction(
+  artistId: string,
   _prev: ArtistActionState,
   formData: FormData,
 ): Promise<ArtistActionState> {
   const actor = await requireRole("EDITOR");
+  if (!isValidId(artistId)) return { error: "That artist no longer exists." };
 
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) {
@@ -161,11 +315,11 @@ export async function uploadArtistPhotoAction(
   }
 
   await connectDb();
-  const artist = await loadOrCreate();
+  const artist = await Artist.findById(artistId);
+  if (!artist) return { error: "That artist no longer exists." };
+
   const previous = artist.get("photoUrl") as string | null;
   artist.set("photoUrl", url);
-  if (!artist.get("nameEn")) artist.set("nameEn", "The artist");
-  if (!artist.get("slug")) artist.set("slug", "artist");
   await artist.save();
 
   // Only once the record points at the new file.
@@ -178,21 +332,24 @@ export async function uploadArtistPhotoAction(
     actor: actor.id,
     action: "artist.photo.upload",
     entityType: "Artist",
-    entityId: String(artist._id),
+    entityId: artistId,
     before: { photoUrl: previous },
     after: { photoUrl: url },
   });
 
-  revalidateArtist();
+  revalidateArtists();
   return { ok: "Portrait updated." };
 }
 
-export async function removeArtistPhotoAction(): Promise<ArtistActionState> {
+export async function removeArtistPhotoAction(
+  artistId: string,
+): Promise<ArtistActionState> {
   const actor = await requireRole("EDITOR");
+  if (!isValidId(artistId)) return { error: "That artist no longer exists." };
 
   await connectDb();
-  const artist = await Artist.findOne();
-  if (!artist) return { error: "There is no artist record yet." };
+  const artist = await Artist.findById(artistId);
+  if (!artist) return { error: "That artist no longer exists." };
 
   const previous = artist.get("photoUrl") as string | null;
   if (!previous) return { ok: "There was no portrait to remove." };
@@ -207,12 +364,12 @@ export async function removeArtistPhotoAction(): Promise<ArtistActionState> {
     actor: actor.id,
     action: "artist.photo.remove",
     entityType: "Artist",
-    entityId: String(artist._id),
+    entityId: artistId,
     before: { photoUrl: previous },
     after: { photoUrl: null },
   });
 
-  revalidateArtist();
+  revalidateArtists();
   return { ok: "Portrait removed." };
 }
 
@@ -232,10 +389,12 @@ function toDate(value: string): Date | null {
 }
 
 export async function addExhibitionAction(
+  artistId: string,
   _prev: ArtistActionState,
   formData: FormData,
 ): Promise<ArtistActionState> {
   const actor = await requireRole("EDITOR");
+  if (!isValidId(artistId)) return { error: "That artist no longer exists." };
 
   const parsed = exhibitionSchema.safeParse({
     titleEn: formData.get("titleEn"),
@@ -250,9 +409,8 @@ export async function addExhibitionAction(
   }
 
   await connectDb();
-  const artist = await loadOrCreate();
-  if (!artist.get("nameEn")) artist.set("nameEn", "The artist");
-  if (!artist.get("slug")) artist.set("slug", "artist");
+  const artist = await Artist.findById(artistId);
+  if (!artist) return { error: "That artist no longer exists." };
 
   const v = parsed.data;
   artist.get("exhibitions").push({
@@ -268,22 +426,24 @@ export async function addExhibitionAction(
     actor: actor.id,
     action: "artist.exhibition.add",
     entityType: "Artist",
-    entityId: String(artist._id),
+    entityId: artistId,
     after: v,
   });
 
-  revalidateArtist();
+  revalidateArtists();
   return { ok: "Exhibition added." };
 }
 
 export async function removeExhibitionAction(
+  artistId: string,
   exhibitionId: string,
 ): Promise<ArtistActionState> {
   const actor = await requireRole("EDITOR");
+  if (!isValidId(artistId)) return { error: "That artist no longer exists." };
 
   await connectDb();
-  const artist = await Artist.findOne();
-  if (!artist) return { error: "There is no artist record yet." };
+  const artist = await Artist.findById(artistId);
+  if (!artist) return { error: "That artist no longer exists." };
 
   const list = artist.get("exhibitions");
   const index = list.findIndex(
@@ -298,10 +458,10 @@ export async function removeExhibitionAction(
     actor: actor.id,
     action: "artist.exhibition.remove",
     entityType: "Artist",
-    entityId: String(artist._id),
+    entityId: artistId,
     before: removed,
   });
 
-  revalidateArtist();
+  revalidateArtists();
   return { ok: "Exhibition removed." };
 }

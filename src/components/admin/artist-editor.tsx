@@ -15,16 +15,19 @@ import { Field, FormError, inputClass } from "@/components/ui/field";
 import { MAX_UPLOAD_BYTES } from "@/lib/media/constants";
 
 /**
- * The artist.
+ * One artist's editor, shown inside an open row of the roster.
  *
  * Three separate forms rather than one, for the reason the artwork screen
  * splits photographs off the record: an upload is a multi-second job with
  * its own failure modes, and bundling it into the main save would mean a
  * failed upload losing a rewritten biography.
+ *
+ * Every action is bound to this artist's id, so two rows open in sequence
+ * cannot write to each other.
  */
 export function ArtistEditor({ artist }: { artist: AdminArtist }) {
   return (
-    <div className="space-y-10">
+    <div className="space-y-8 border-t border-line p-5">
       <PortraitSection artist={artist} />
       <DetailsSection artist={artist} />
       <ExhibitionsSection artist={artist} />
@@ -49,22 +52,24 @@ function Status({ state }: { state: ArtistActionState }) {
 }
 
 function PortraitSection({ artist }: { artist: AdminArtist }) {
+  const upload = uploadArtistPhotoAction.bind(null, artist.id);
   const [state, action, uploading] = useActionState<ArtistActionState, FormData>(
-    uploadArtistPhotoAction,
+    upload,
     {},
   );
   const [removing, startRemove] = useTransition();
   const [removeError, setRemoveError] = useState<string | null>(null);
 
   return (
-    <section className="border border-line p-6 space-y-4">
+    <section className="space-y-4">
       <div>
-        <h2 className="text-xl text-ink">Portrait</h2>
+        <h3 className="text-sm uppercase tracking-wider text-ink-faint">
+          Portrait
+        </h3>
         <p className="text-sm text-ink-muted mt-1">
-          Shown on the home page and the artist page. Until one is uploaded
-          both show a grey panel reading &ldquo;Portrait to come&rdquo;.
-          Uploads go through the same pipeline as artwork photography, so the
-          file is resized and stripped of EXIF.
+          Shown on the artist page, and on the home page for whichever artist
+          leads the roster. Uploads go through the same pipeline as artwork
+          photography, so the file is resized and stripped of EXIF.
         </p>
       </div>
 
@@ -76,7 +81,7 @@ function PortraitSection({ artist }: { artist: AdminArtist }) {
           {artist.photoUrl ? (
             <Image
               src={artist.photoUrl}
-              alt="The current portrait"
+              alt={`Portrait of ${artist.nameEn}`}
               fill
               sizes="128px"
               className="object-cover"
@@ -92,13 +97,13 @@ function PortraitSection({ artist }: { artist: AdminArtist }) {
           <form action={action} className="space-y-3">
             <Field
               label={artist.photoUrl ? "Replace the portrait" : "Upload a portrait"}
-              htmlFor="artist-photo"
+              htmlFor={`photo-${artist.id}`}
               hint={`JPEG, PNG, WebP, AVIF or TIFF, up to ${Math.round(
                 MAX_UPLOAD_BYTES / 1024 / 1024,
               )}MB. A portrait crop works best.`}
             >
               <input
-                id="artist-photo"
+                id={`photo-${artist.id}`}
                 name="file"
                 type="file"
                 required
@@ -122,7 +127,7 @@ function PortraitSection({ artist }: { artist: AdminArtist }) {
               onClick={() => {
                 setRemoveError(null);
                 startRemove(async () => {
-                  const res = await removeArtistPhotoAction();
+                  const res = await removeArtistPhotoAction(artist.id);
                   if (res.error) setRemoveError(res.error);
                 });
               }}
@@ -138,29 +143,29 @@ function PortraitSection({ artist }: { artist: AdminArtist }) {
 }
 
 function DetailsSection({ artist }: { artist: AdminArtist }) {
+  const save = saveArtistAction.bind(null, artist.id);
   const [state, action, saving] = useActionState<ArtistActionState, FormData>(
-    saveArtistAction,
+    save,
     {},
   );
 
   return (
-    <section className="border border-line p-6 space-y-5">
-      <div>
-        <h2 className="text-xl text-ink">Name, biography and statement</h2>
-        <p className="text-sm text-ink-muted mt-1">
-          The biography appears on the artist page; its opening also carries
-          the home page introduction. The statement is the artist&rsquo;s own
-          words about the work.
-        </p>
-      </div>
+    <section className="space-y-5">
+      <h3 className="text-sm uppercase tracking-wider text-ink-faint">
+        Name, biography and statement
+      </h3>
 
       <form action={action} className="space-y-5">
         <Status state={state} />
 
         <div className="grid gap-5 lg:grid-cols-2">
-          <Field label="Name (English)" htmlFor="nameEn" errors={state.fieldErrors?.nameEn}>
+          <Field
+            label="Name (English)"
+            htmlFor={`nameEn-${artist.id}`}
+            errors={state.fieldErrors?.nameEn}
+          >
             <input
-              id="nameEn"
+              id={`nameEn-${artist.id}`}
               name="nameEn"
               required
               defaultValue={artist.nameEn}
@@ -169,12 +174,12 @@ function DetailsSection({ artist }: { artist: AdminArtist }) {
           </Field>
           <Field
             label="Name (Nepali)"
-            htmlFor="nameNe"
+            htmlFor={`nameNe-${artist.id}`}
             hint="Left blank, the English name is shown in both languages."
             errors={state.fieldErrors?.nameNe}
           >
             <input
-              id="nameNe"
+              id={`nameNe-${artist.id}`}
               name="nameNe"
               lang="ne-NP"
               defaultValue={artist.nameNe}
@@ -183,11 +188,15 @@ function DetailsSection({ artist }: { artist: AdminArtist }) {
           </Field>
         </div>
 
-        <Field label="Biography (English)" htmlFor="bioEn" errors={state.fieldErrors?.bioEn}>
+        <Field
+          label="Biography (English)"
+          htmlFor={`bioEn-${artist.id}`}
+          errors={state.fieldErrors?.bioEn}
+        >
           <textarea
-            id="bioEn"
+            id={`bioEn-${artist.id}`}
             name="bioEn"
-            rows={8}
+            rows={7}
             defaultValue={artist.bioEn}
             className={inputClass}
           />
@@ -195,14 +204,14 @@ function DetailsSection({ artist }: { artist: AdminArtist }) {
 
         <Field
           label="Biography (Nepali)"
-          htmlFor="bioNe"
+          htmlFor={`bioNe-${artist.id}`}
           hint="Flagged for Nepali review before it is published — see CONTRIBUTING §6.4."
           errors={state.fieldErrors?.bioNe}
         >
           <textarea
-            id="bioNe"
+            id={`bioNe-${artist.id}`}
             name="bioNe"
-            rows={8}
+            rows={7}
             lang="ne-NP"
             defaultValue={artist.bioNe}
             className={inputClass}
@@ -212,26 +221,26 @@ function DetailsSection({ artist }: { artist: AdminArtist }) {
         <div className="grid gap-5 lg:grid-cols-2">
           <Field
             label="Statement (English)"
-            htmlFor="statementEn"
+            htmlFor={`statementEn-${artist.id}`}
             errors={state.fieldErrors?.statementEn}
           >
             <textarea
-              id="statementEn"
+              id={`statementEn-${artist.id}`}
               name="statementEn"
-              rows={5}
+              rows={4}
               defaultValue={artist.statementEn}
               className={inputClass}
             />
           </Field>
           <Field
             label="Statement (Nepali)"
-            htmlFor="statementNe"
+            htmlFor={`statementNe-${artist.id}`}
             errors={state.fieldErrors?.statementNe}
           >
             <textarea
-              id="statementNe"
+              id={`statementNe-${artist.id}`}
               name="statementNe"
-              rows={5}
+              rows={4}
               lang="ne-NP"
               defaultValue={artist.statementNe}
               className={inputClass}
@@ -244,7 +253,7 @@ function DetailsSection({ artist }: { artist: AdminArtist }) {
           disabled={saving}
           className="bg-ink text-paper px-6 py-3 text-sm hover:bg-deep transition-colors disabled:opacity-50"
         >
-          {saving ? "Saving…" : "Save the artist"}
+          {saving ? "Saving…" : "Save this artist"}
         </button>
       </form>
     </section>
@@ -252,17 +261,20 @@ function DetailsSection({ artist }: { artist: AdminArtist }) {
 }
 
 function ExhibitionsSection({ artist }: { artist: AdminArtist }) {
+  const add = addExhibitionAction.bind(null, artist.id);
   const [state, action, adding] = useActionState<ArtistActionState, FormData>(
-    addExhibitionAction,
+    add,
     {},
   );
   const [removing, startRemove] = useTransition();
   const [removeError, setRemoveError] = useState<string | null>(null);
 
   return (
-    <section className="border border-line p-6 space-y-5">
+    <section className="space-y-4">
       <div>
-        <h2 className="text-xl text-ink">Exhibitions</h2>
+        <h3 className="text-sm uppercase tracking-wider text-ink-faint">
+          Exhibitions
+        </h3>
         <p className="text-sm text-ink-muted mt-1">
           Listed on the artist page and the press page, newest first. An
           exhibition with no dates still shows; the dates are what order it.
@@ -274,7 +286,10 @@ function ExhibitionsSection({ artist }: { artist: AdminArtist }) {
       {artist.exhibitions.length > 0 ? (
         <ul className="divide-y divide-line border-y border-line">
           {artist.exhibitions.map((e) => (
-            <li key={e.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-3">
+            <li
+              key={e.id}
+              className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-3"
+            >
               <span className="text-ink">{e.titleEn}</span>
               {e.venue && <span className="text-sm text-ink-muted">{e.venue}</span>}
               <span className="text-sm text-ink-faint tabular-nums">
@@ -286,7 +301,7 @@ function ExhibitionsSection({ artist }: { artist: AdminArtist }) {
                 onClick={() => {
                   setRemoveError(null);
                   startRemove(async () => {
-                    const res = await removeExhibitionAction(e.id);
+                    const res = await removeExhibitionAction(artist.id, e.id);
                     if (res.error) setRemoveError(res.error);
                   });
                 }}
@@ -301,27 +316,51 @@ function ExhibitionsSection({ artist }: { artist: AdminArtist }) {
         <p className="text-sm text-ink-muted">No exhibitions recorded yet.</p>
       )}
 
-      <form action={action} className="space-y-4 border-t border-line pt-5">
+      <form action={action} className="space-y-4 border-t border-line pt-4">
         <Status state={state} />
 
         <div className="grid gap-4 lg:grid-cols-2">
-          <Field label="Title (English)" htmlFor="ex-titleEn" errors={state.fieldErrors?.titleEn}>
-            <input id="ex-titleEn" name="titleEn" required className={inputClass} />
+          <Field
+            label="Title (English)"
+            htmlFor={`ex-title-${artist.id}`}
+            errors={state.fieldErrors?.titleEn}
+          >
+            <input
+              id={`ex-title-${artist.id}`}
+              name="titleEn"
+              required
+              className={inputClass}
+            />
           </Field>
-          <Field label="Title (Nepali)" htmlFor="ex-titleNe">
-            <input id="ex-titleNe" name="titleNe" lang="ne-NP" className={inputClass} />
+          <Field label="Title (Nepali)" htmlFor={`ex-titleNe-${artist.id}`}>
+            <input
+              id={`ex-titleNe-${artist.id}`}
+              name="titleNe"
+              lang="ne-NP"
+              className={inputClass}
+            />
           </Field>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Venue" htmlFor="ex-venue">
-            <input id="ex-venue" name="venue" className={inputClass} />
+          <Field label="Venue" htmlFor={`ex-venue-${artist.id}`}>
+            <input id={`ex-venue-${artist.id}`} name="venue" className={inputClass} />
           </Field>
-          <Field label="Opened" htmlFor="ex-startsAt">
-            <input id="ex-startsAt" name="startsAt" type="date" className={inputClass} />
+          <Field label="Opened" htmlFor={`ex-start-${artist.id}`}>
+            <input
+              id={`ex-start-${artist.id}`}
+              name="startsAt"
+              type="date"
+              className={inputClass}
+            />
           </Field>
-          <Field label="Closed" htmlFor="ex-endsAt">
-            <input id="ex-endsAt" name="endsAt" type="date" className={inputClass} />
+          <Field label="Closed" htmlFor={`ex-end-${artist.id}`}>
+            <input
+              id={`ex-end-${artist.id}`}
+              name="endsAt"
+              type="date"
+              className={inputClass}
+            />
           </Field>
         </div>
 

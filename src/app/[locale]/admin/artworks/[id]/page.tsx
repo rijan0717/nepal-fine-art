@@ -8,6 +8,7 @@ import {
 } from "@/lib/artworks/actions";
 import { ArtworkForm } from "@/components/admin/artwork-form";
 import { listBadgeOptions } from "@/lib/admin/badges";
+import { listArtistOptions } from "@/lib/artist/admin";
 import { ImageManager } from "@/components/admin/image-manager";
 import { NarrationManager } from "@/components/admin/narration-manager";
 import { listAdminMediaLibrary } from "@/lib/media/queries";
@@ -24,13 +25,14 @@ export default async function EditArtworkPage({
   const { id } = await params;
 
   await connectDb();
-  const [artwork, categories, places, themes, mediaLib, badges] = await Promise.all([
+  const [artwork, categories, places, themes, mediaLib, badges, artists] = await Promise.all([
     Artwork.findById(id).lean() as Promise<any>,
     Category.find().sort({ position: 1 }).lean(),
     Place.find().sort({ nameEn: 1 }).lean(),
     Theme.find().sort({ position: 1 }).lean(),
     listAdminMediaLibrary(),
     listBadgeOptions(),
+    listArtistOptions(),
   ]);
 
   if (!artwork) notFound();
@@ -63,6 +65,7 @@ export default async function EditArtworkPage({
       </div>
 
       <ArtworkForm
+        artists={artists}
         action={update}
         submitLabel="Save changes"
         categories={categories.map((c) => ({ id: String(c._id), label: c.nameEn }))}
@@ -89,6 +92,7 @@ export default async function EditArtworkPage({
           priceNpr: artwork.priceNpr != null ? String(artwork.priceNpr) : null,
           compareAtNpr:
             artwork.compareAtNpr != null ? String(artwork.compareAtNpr) : null,
+          artistId: artwork.artist ? String(artwork.artist) : null,
           badgeIds: (artwork.badges ?? []).map((b: any) => String(b)),
           featured: Boolean(artwork.featured),
           featuredPosition: artwork.featuredPosition ?? 0,

@@ -75,6 +75,7 @@ function parse(formData: FormData) {
     year: formData.get("year"),
     priceNpr: formData.get("priceNpr"),
     compareAtNpr: formData.get("compareAtNpr"),
+    artistId: formData.get("artistId") ?? "",
     badgeIds: formData.getAll("badgeIds").map(String).filter(Boolean),
     featured: formData.get("featured") === "on",
     featuredPosition: formData.get("featuredPosition") || undefined,
@@ -100,9 +101,11 @@ export async function createArtworkAction(
 
   await connectDb();
 
-  const artist = await Artist.findOne().select("_id").lean();
+  // The artist the form chose, not whichever one came back first. The
+  // schema has always required this field; nothing ever asked for it.
+  const artist = await Artist.findById(v.artistId).select("_id").lean();
   if (!artist) {
-    return { error: "No artist exists yet. Seed the database first." };
+    return { error: "That artist no longer exists." };
   }
 
   const slugEn = await uniqueSlug(v.slugEn || slugify(v.titleEn), "slugEn");
@@ -191,6 +194,7 @@ export async function updateArtworkAction(
           : before.slugNe,
         storyEn: v.storyEn,
         storyNe: v.storyNe,
+        artist: v.artistId,
         category: v.categoryId || null,
         place: v.placeId || null,
         themes: v.themeIds,
