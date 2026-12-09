@@ -93,6 +93,11 @@ export const artworkSchema = z
     badgeIds: z.array(z.string().regex(/^[a-f0-9]{24}$/i)).default([]),
     quantity: optionalNumber,
 
+    /** Chosen for the home page. A checkbox arrives as "on" or not at all,
+     *  so this is coerced at the edge rather than validated as a boolean. */
+    featured: z.boolean().default(false),
+    featuredPosition: optionalNumber,
+
     seoTitleEn: optionalShort,
     seoTitleNe: optionalShort,
     seoDescEn: optionalShort,

@@ -294,6 +294,20 @@ const artworkSchema = new Schema(
     palette: [String],
     sizeBand: { type: String, index: true },
 
+    /**
+     * Chosen for the home page.
+     *
+     * The home page used to show whatever was published most recently, so
+     * the gallery's shop window re-ordered itself every time anything was
+     * added. This is the gallery saying which work represents it.
+     *
+     * `featuredPosition` orders the chosen ones; equal values fall back to
+     * publication date, so a gallery that only ticks boxes still gets a
+     * sensible order without numbering anything.
+     */
+    featured: { type: Boolean, default: false, index: true },
+    featuredPosition: { type: Number, default: 0 },
+
     provenance: String,
     conditionReport: String,
     audioNarrationEnUrl: String,

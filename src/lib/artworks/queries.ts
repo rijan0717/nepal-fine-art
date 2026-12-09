@@ -294,15 +294,49 @@ export async function listFeatured(take = 6): Promise<ArtworkListItem[]> {
   cacheLife("hours");
 
   await connectDb();
-  const docs = await Artwork.find({ ...PUBLIC_WHERE, status: "AVAILABLE" })
-    .select(LIST_FIELDS)
-    .populate("themes", "nameEn nameNe slugEn slugNe")
-      .populate({ path: "badges", match: { published: { $ne: false } }, select: "nameEn nameNe tone position", options: { sort: { position: 1 } } })
-    .sort({ publishedAt: -1 })
+
+  const withThemesAndBadges = (q: ReturnType<typeof Artwork.find>) =>
+    q
+      .select(LIST_FIELDS)
+      .populate("themes", "nameEn nameNe slugEn slugNe")
+      .populate({ path: "badges", match: { published: { $ne: false } }, select: "nameEn nameNe tone position", options: { sort: { position: 1 } } });
+
+  /**
+   * What the gallery chose, in the order it chose.
+   *
+   * `featuredPosition` first, then publication date, so a gallery that only
+   * ticks boxes still gets a sensible order without having to number
+   * anything — every unnumbered piece shares position 0 and falls back to
+   * newest first.
+   */
+  const chosen = await withThemesAndBadges(
+    Artwork.find({ ...PUBLIC_WHERE, status: "AVAILABLE", featured: true }),
+  )
+    .sort({ featuredPosition: 1, publishedAt: -1 })
     .limit(take)
     .lean();
 
-  return docs.map(toListItem);
+  if (chosen.length >= take) return chosen.map(toListItem);
+
+  /**
+   * Topped up with the most recent work.
+   *
+   * A gallery that has not chosen anything yet sees exactly what it saw
+   * before, and one that has chosen three still gets a full row rather than
+   * a short one. The chosen pieces keep their place at the front.
+   */
+  const fill = await withThemesAndBadges(
+    Artwork.find({
+      ...PUBLIC_WHERE,
+      status: "AVAILABLE",
+      _id: { $nin: chosen.map((d) => d._id) },
+    }),
+  )
+    .sort({ publishedAt: -1 })
+    .limit(take - chosen.length)
+    .lean();
+
+  return [...chosen, ...fill].map(toListItem);
 }
 
 /**
