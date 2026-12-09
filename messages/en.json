@@ -70,7 +70,15 @@
     "sizeSmallRange": "Small, up to 40 cm",
     "sizeMediumRange": "Medium, 40 to 80 cm",
     "sizeLargeRange": "Large, 80 to 130 cm",
-    "sizeStatementRange": "Statement, over 130 cm"
+    "sizeStatementRange": "Statement, over 130 cm",
+    "scaleTitle": "Size on your wall",
+    "scaleIntro": "Both drawings are to the same scale, with the work hung at eye level.",
+    "scaleCompareWith": "Compare with",
+    "scaleRef_person": "A person",
+    "scaleRef_door": "A door",
+    "scaleRef_sofa": "A sofa",
+    "scaleSummary": "{title}, {width} by {height} cm, drawn to scale beside {reference}.",
+    "scaleCaption": "The reference is about {height} cm. Approximate, and meant for judging presence rather than fit."
   },
   "common": {
     "loading": "Loading",
