@@ -46,6 +46,17 @@ const artistSchema = new Schema(
     statementNe: translatable(),
     photoUrl: String,
     socialLinks: { type: Map, of: String },
+    /**
+     * Where this artist sits in the roster.
+     *
+     * The gallery opened representing one painter and the code assumed it
+     * everywhere. Now that it can represent several, something has to decide
+     * which one the home page introduces and the order the roster reads in —
+     * and "whichever the database returned first" is not a decision.
+     *
+     * Lowest position leads. See `getArtist()`.
+     */
+    position: { type: Number, default: 0, index: true },
     // Embedded: exhibitions are always read with the artist and never queried
     // on their own, which is exactly when embedding beats a separate
     // collection.

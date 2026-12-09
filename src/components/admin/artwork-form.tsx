@@ -21,6 +21,7 @@ type Props = {
     state: ArtworkFormState,
     formData: FormData,
   ) => Promise<ArtworkFormState>;
+  artists: { id: string; nameEn: string }[];
   categories: Option[];
   places: Option[];
   themes: Option[];
@@ -36,6 +37,7 @@ type Props = {
     status: string;
     orientation: string;
     physicalLocation: string;
+    artistId: string | null;
     categoryId: string | null;
     placeId: string | null;
     themeIds: string[];
@@ -60,6 +62,7 @@ type Props = {
 
 export function ArtworkForm({
   action,
+  artists,
   categories,
   places,
   themes,
@@ -72,6 +75,11 @@ export function ArtworkForm({
   const [placeOptions, setPlaceOptions] = useState(places);
   const [themeOptions, setThemeOptions] = useState(themes);
 
+  // Falls back to the first artist on the roster, which for a single-artist
+  // gallery means the field is already right and nobody has to touch it.
+  const [selectedArtistId, setSelectedArtistId] = useState(
+    defaults.artistId ?? artists[0]?.id ?? "",
+  );
   const [selectedCategoryId, setSelectedCategoryId] = useState(
     defaults.categoryId ?? "",
   );
@@ -173,6 +181,31 @@ export function ArtworkForm({
             Manage categories, places &amp; themes →
           </Link>
         </div>
+
+        {/* Who painted it.
+
+            The schema has always required this and nothing ever asked:
+            every new work was attributed to whichever artist the database
+            returned first, which was invisible while the gallery
+            represented one painter and wrong the moment it represented
+            two. */}
+        <Field label="Artist" htmlFor="artistId">
+          <select
+            id="artistId"
+            name="artistId"
+            required
+            value={selectedArtistId}
+            onChange={(e) => setSelectedArtistId(e.target.value)}
+            className={inputClass}
+          >
+            {artists.length === 0 && <option value="">No artists yet</option>}
+            {artists.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.nameEn}
+              </option>
+            ))}
+          </select>
+        </Field>
 
         <div className="grid gap-5 md:grid-cols-3">
           <div>

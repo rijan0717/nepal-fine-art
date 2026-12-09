@@ -90,6 +90,9 @@ export const artworkSchema = z
     /** What it used to cost, for the discount badge. See discount.ts —
      *  the percentage itself is never stored. */
     compareAtNpr: optionalNumber,
+    /** Who painted it. Required by the schema and, until now, filled in
+     *  by whichever artist the database returned first. */
+    artistId: z.string().regex(/^[a-f0-9]{24}$/i, "Choose an artist"),
     badgeIds: z.array(z.string().regex(/^[a-f0-9]{24}$/i)).default([]),
     quantity: optionalNumber,
 

@@ -3,11 +3,13 @@ import { requireRole } from "@/lib/auth/guards";
 import { createArtworkAction } from "@/lib/artworks/actions";
 import { ArtworkForm } from "@/components/admin/artwork-form";
 import { listBadgeOptions } from "@/lib/admin/badges";
+import { listArtistOptions } from "@/lib/artist/admin";
 
 export const metadata = { title: "Add artwork", robots: { index: false } };
 
 export default async function NewArtworkPage() {
   await requireRole("EDITOR");
+  const artists = await listArtistOptions();
 
   await connectDb();
   const [categories, places, themes, badges] = await Promise.all([
@@ -25,6 +27,7 @@ export default async function NewArtworkPage() {
       </p>
 
       <ArtworkForm
+        artists={artists}
         action={createArtworkAction}
         submitLabel="Create artwork"
         categories={categories.map((c) => ({ id: String(c._id), label: c.nameEn }))}
