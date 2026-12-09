@@ -74,6 +74,22 @@ const PRIVATE_DIR = process.env.MEDIA_PRIVATE_DIR ?? ".private-uploads";
 const PUBLIC_PREFIX = process.env.MEDIA_PUBLIC_PREFIX ?? "/media";
 
 /**
+ * The storage key behind a derivative URL, for deleting a file that a record
+ * refers to only by URL.
+ *
+ * Here rather than at the call site because the prefix is this module's
+ * business: a caller that rebuilt the key by slicing a hard-coded "/media/"
+ * would quietly stop deleting anything the day the prefix is configured.
+ * Null for anything this storage did not write.
+ */
+export function derivativeKeyFromUrl(url: string): string | null {
+  const prefix = `${PUBLIC_PREFIX}/`;
+  if (!url.startsWith(prefix)) return null;
+  const key = url.slice(prefix.length);
+  return key.length > 0 ? key : null;
+}
+
+/**
  * The default: the local filesystem.
  *
  * Correct for a single server and for development. On a platform with an

@@ -33,3 +33,28 @@ export const ACCEPTED_TYPES = [
   "image/avif",
   "image/tiff",
 ] as const;
+
+/**
+ * Narration limits.
+ *
+ * A narration is a few minutes of speech, which is about 5MB at a sensible
+ * bitrate; 20MB leaves room for a generous export without letting someone
+ * upload an uncompressed master that every visitor then has to download.
+ */
+export const MAX_AUDIO_UPLOAD_BYTES = 20 * 1024 * 1024;
+
+/**
+ * What a phone or a recorder actually produces, narrowed to what browsers
+ * can all play. The file is stored and served as it arrives — there is no
+ * transcoding step — so an exotic container here becomes a visitor who
+ * cannot hear anything, with nothing in the UI to explain why.
+ */
+export const ACCEPTED_AUDIO_TYPES = [
+  "audio/mpeg",
+  "audio/mp4",
+  "audio/x-m4a",
+  "audio/aac",
+  "audio/ogg",
+  "audio/wav",
+  "audio/webm",
+] as const;

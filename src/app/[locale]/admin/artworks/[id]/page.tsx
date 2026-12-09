@@ -9,6 +9,7 @@ import {
 import { ArtworkForm } from "@/components/admin/artwork-form";
 import { listBadgeOptions } from "@/lib/admin/badges";
 import { ImageManager } from "@/components/admin/image-manager";
+import { NarrationManager } from "@/components/admin/narration-manager";
 import { listAdminMediaLibrary } from "@/lib/media/queries";
 import { describeStorage } from "@/lib/media/storage";
 
@@ -116,6 +117,17 @@ export default async function EditArtworkPage({
             focalX: i.focalX ?? 0.5,
             focalY: i.focalY ?? 0.5,
           }))}
+        />
+      </div>
+
+      {/* Narration, separate again and for the same reason: a long upload
+          must not be able to lose an edit to the record. */}
+      <div className="mt-10">
+        <NarrationManager
+          artworkId={artworkId}
+          storage={describeStorage()}
+          englishUrl={artwork.audioNarrationEnUrl ?? null}
+          nepaliUrl={artwork.audioNarrationNeUrl ?? null}
         />
       </div>
     </div>

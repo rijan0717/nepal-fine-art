@@ -78,7 +78,14 @@
     "scaleRef_door": "A door",
     "scaleRef_sofa": "A sofa",
     "scaleSummary": "{title}, {width} by {height} cm, drawn to scale beside {reference}.",
-    "scaleCaption": "The reference is about {height} cm. Approximate, and meant for judging presence rather than fit."
+    "scaleCaption": "The reference is about {height} cm. Approximate, and meant for judging presence rather than fit.",
+    "narrationTitle": "Listen to this work",
+    "narrationIntro": "A spoken description of this piece, in your own time.",
+    "narrationLabel": "Audio narration of this work",
+    "narrationOtherLanguage": "Only a {language} narration has been recorded for this piece.",
+    "narrationDownload": "Download the narration",
+    "language_en": "English",
+    "language_ne": "Nepali"
   },
   "common": {
     "loading": "Loading",
