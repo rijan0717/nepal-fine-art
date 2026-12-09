@@ -5,6 +5,9 @@ import { ACCEPTED_TYPES, MAX_EDGE, MAX_UPLOAD_BYTES, THUMB_EDGE } from "./consta
 import { computePixelCrop, type NormalizedCrop } from "./crop";
 
 export { ACCEPTED_TYPES, MAX_EDGE, MAX_UPLOAD_BYTES, THUMB_EDGE };
+export { extractPalette };
+import { extractPalette } from "./extract-palette";
+import type { ColourFamily } from "./palette";
 
 /**
  * Turning a photographer's file into what the site serves.
@@ -46,6 +49,8 @@ export type ProcessedImage = {
   focalY: number;
   /** Tiny inline placeholder, for `blurDataURL`. */
   blurDataUrl: string;
+  /** Colour families covering the image. See `palette.ts`. */
+  palette: ColourFamily[];
   renditions: ProcessedRendition[];
   master: { key: string; data: Buffer };
 };
@@ -232,6 +237,7 @@ export async function processUpload(
   // Analysed from the already-resized copy rather than the original: the
   // answer is the same and it is far cheaper on a 24-megapixel file.
   const focal = await findFocalPoint(sized.data, width, height);
+  const palette = await extractPalette(sized.data);
 
   // AVIF first, WebP second, JPEG last. Compressed for crisp storefront loads.
   const [avif, webp, jpeg, thumbAvif, thumbWebp, thumbJpeg, blur] =
@@ -284,6 +290,7 @@ export async function processUpload(
       focalX: focal.focalX,
       focalY: focal.focalY,
       blurDataUrl: `data:image/webp;base64,${blur.toString("base64")}`,
+      palette,
       renditions,
       // The master keeps its original bytes, EXIF and all — it is never
       // served, and stripping it would destroy the photographer's record.

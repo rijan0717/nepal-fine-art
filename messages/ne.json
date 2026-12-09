@@ -86,7 +86,21 @@
     "narrationOtherLanguage": "यस कलाकृतिको विवरण {language}मा मात्र रेकर्ड गरिएको छ।",
     "narrationDownload": "श्रव्य विवरण डाउनलोड गर्नुहोस्",
     "language_en": "अंग्रेजी",
-    "language_ne": "नेपाली"
+    "language_ne": "नेपाली",
+    "filterByColour": "रङअनुसार छान्नुहोस्",
+    "anyColour": "सबै रङ",
+    "colour_red": "रातो",
+    "colour_orange": "सुन्तला",
+    "colour_gold": "सुनौलो",
+    "colour_green": "हरियो",
+    "colour_teal": "सामुद्रिक नीलो",
+    "colour_blue": "नीलो",
+    "colour_violet": "बैजनी",
+    "colour_pink": "गुलाबी",
+    "colour_brown": "खैरो",
+    "colour_cream": "क्रिम",
+    "colour_grey": "खरानी",
+    "colour_black": "कालो"
   },
   "common": {
     "loading": "लोड हुँदैछ",

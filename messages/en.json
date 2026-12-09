@@ -85,7 +85,21 @@
     "narrationOtherLanguage": "Only a {language} narration has been recorded for this piece.",
     "narrationDownload": "Download the narration",
     "language_en": "English",
-    "language_ne": "Nepali"
+    "language_ne": "Nepali",
+    "filterByColour": "Filter by colour",
+    "anyColour": "Any colour",
+    "colour_red": "Red",
+    "colour_orange": "Orange",
+    "colour_gold": "Gold",
+    "colour_green": "Green",
+    "colour_teal": "Teal",
+    "colour_blue": "Blue",
+    "colour_violet": "Violet",
+    "colour_pink": "Pink",
+    "colour_brown": "Brown",
+    "colour_cream": "Cream",
+    "colour_grey": "Grey",
+    "colour_black": "Black"
   },
   "common": {
     "loading": "Loading",
