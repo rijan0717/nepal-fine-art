@@ -199,6 +199,12 @@ const GROUPS: { heading: string; items: Item[] }[] = [
         icon: "users",
       },
       {
+        href: "/admin/site",
+        label: "Gallery details",
+        minimum: "ADMIN",
+        icon: "settings",
+      },
+      {
         href: "/admin/settings",
         label: "System status",
         minimum: "ADMIN",
