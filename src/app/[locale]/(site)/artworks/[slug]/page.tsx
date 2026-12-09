@@ -168,6 +168,18 @@ export default async function ArtworkPage({ params }: Props) {
             title={title.value}
             orientation={artwork.orientation}
             dimensions={{ widthCm: artwork.widthCm, heightCm: artwork.heightCm }}
+            /* On the photograph, not beside the price. They describe the
+               piece, so they belong on it — and unlike a card, this image
+               has its corners free: the sold rosette and the discount
+               rosette both sit with the figure in the details column. */
+            overlay={artwork.badges.map((badge) => (
+              <BadgePill
+                key={badge.id}
+                badge={badge}
+                locale={l}
+                className="drop-shadow-[0_2px_6px_rgba(28,25,23,0.35)]"
+              />
+            ))}
             images={artwork.images.map((image: ArtworkImage) => ({
               id: String(image.id),
               url: image.url,
@@ -203,16 +215,6 @@ export default async function ArtworkPage({ params }: Props) {
             <p className="text-ink-muted mb-8">
               {localise(artwork.artist, "name", l).value}
             </p>
-
-            {/* The editorial labels, above the price: they describe the
-                piece, and a buyer reads them on the way to the figure. */}
-            {artwork.badges.length > 0 && (
-              <p className="mb-4 flex flex-wrap gap-1.5">
-                {artwork.badges.map((badge) => (
-                  <BadgePill key={badge.id} badge={badge} locale={l} />
-                ))}
-              </p>
-            )}
 
             <div className="mb-8">
               {isSold ? (
