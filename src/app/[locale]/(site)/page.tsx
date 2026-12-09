@@ -15,6 +15,7 @@ import { localise, slugFor } from "@/lib/content/localise";
 import { localePath } from "@/lib/seo/urls";
 import type { RailItem } from "@/components/home/category-rail";
 import { listPublishedPosts } from "@/lib/cms/queries";
+import { getSiteSettings } from "@/lib/settings/queries";
 import { ThemeCard } from "@/components/gallery/theme-card";
 import {
   ArtistIntro,
@@ -47,7 +48,7 @@ export default async function HomePage({
   const common = await getTranslations("common");
   const contact = await getTranslations("contact");
 
-  const [featured, themes, heroWorks, posts, categories, places, counts] =
+  const [featured, themes, heroWorks, posts, categories, places, counts, settings] =
     await Promise.all([
       listFeatured(8),
       listThemesWithCovers(),
@@ -56,7 +57,22 @@ export default async function HomePage({
       listCategories(),
       listPlaces(),
       countsByTaxonomy(),
+      getSiteSettings(),
     ]);
+
+  /**
+   * The gallery's own details, with the message catalogue as the fallback.
+   *
+   * `||` and not `??`: a setting that was never written is absent, and one
+   * cleared through the admin form has to behave the same way. The page
+   * should not know the difference.
+   */
+  const detail = (key: string, fallbackKey: string) =>
+    (l === "ne" ? settings[`${key}Ne`] || settings[key] : settings[key]) ||
+    contact(fallbackKey);
+
+  const contactEmail = detail("contactEmail", "emailValue");
+  const contactPhone = detail("contactPhone", "phoneValue");
 
   /**
    * The browse rail.
@@ -283,25 +299,25 @@ export default async function HomePage({
             <dl className="space-y-4 max-w-md mx-auto lg:mx-0 mb-8 text-left">
               <ContactDetail label={contact("emailLabel")}>
                 <a
-                  href={`mailto:${contact("emailValue")}`}
+                  href={`mailto:${contactEmail}`}
                   className="text-ink underline underline-offset-4 decoration-line hover:decoration-ink"
                 >
-                  {contact("emailValue")}
+                  {contactEmail}
                 </a>
               </ContactDetail>
               <ContactDetail label={contact("phoneLabel")}>
                 <a
-                  href={`tel:${contact("phoneValue").replace(/[^+\d]/g, "")}`}
+                  href={`tel:${contactPhone.replace(/[^+\d]/g, "")}`}
                   className="text-ink underline underline-offset-4 decoration-line hover:decoration-ink"
                 >
-                  {contact("phoneValue")}
+                  {contactPhone}
                 </a>
               </ContactDetail>
               <ContactDetail label={contact("addressLabel")}>
-                {contact("addressValue")}
+                {detail("contactAddress", "addressValue")}
               </ContactDetail>
               <ContactDetail label={contact("hoursLabel")}>
-                {contact("hoursValue")}
+                {detail("contactHours", "hoursValue")}
               </ContactDetail>
             </dl>
 

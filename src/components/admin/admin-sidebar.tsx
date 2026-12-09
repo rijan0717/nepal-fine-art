@@ -143,6 +143,12 @@ const GROUPS: { heading: string; items: Item[] }[] = [
         icon: "taxonomy",
       },
       {
+        href: "/admin/artist",
+        label: "The artist",
+        minimum: "EDITOR",
+        icon: "artworks",
+      },
+      {
         href: "/admin/media",
         label: "Media library",
         minimum: "EDITOR",
@@ -197,6 +203,12 @@ const GROUPS: { heading: string; items: Item[] }[] = [
         label: "Users & roles",
         minimum: "ADMIN",
         icon: "users",
+      },
+      {
+        href: "/admin/site",
+        label: "Gallery details",
+        minimum: "ADMIN",
+        icon: "settings",
       },
       {
         href: "/admin/settings",
