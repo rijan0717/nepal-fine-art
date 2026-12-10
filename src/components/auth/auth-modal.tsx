@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useId, useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { Locale } from "@/i18n/routing";
@@ -32,11 +33,17 @@ export type AuthMode = "register" | "login";
 export function AuthModal({
   locale,
   initialMode = "register",
+  note,
   onClose,
   onSignedIn,
 }: {
   locale: Locale;
   initialMode?: AuthMode;
+  /** Why the caller needs an account — "ratings come from account holders
+   *  only", and whatever reason the next caller has. Shown under the lead
+   *  in BOTH modes, because the reason does not stop being true when the
+   *  visitor turns out to have an account already. */
+  note?: string;
   onClose: () => void;
   /** Called after the session exists and the page has been refreshed. */
   onSignedIn?: () => void;
@@ -80,12 +87,35 @@ export function AuthModal({
       width="md"
       autoFocus="first-field"
     >
-      <h2 id={titleId} className="font-display text-2xl text-ink pr-8">
+      {/*
+        The gallery's mark, over the form.
+
+        A dialog asking for a name, an email address and a password is the
+        one place on the site where a visitor is entitled to ask whose form
+        this is — it appears over whatever they were reading, and it looks
+        like every other sign-up box on the web. The mark answers that
+        before they type.
+
+        `next/image` directly rather than `BrandMark`, which reads the
+        filesystem at module load and so cannot cross into a client
+        component. `alt=""` because the heading below already names the
+        gallery, and a screen reader does not need to hear it twice.
+      */}
+      <Image
+        src="/brand/logo.svg"
+        alt=""
+        width={56}
+        height={54}
+        className="h-auto w-14"
+      />
+
+      <h2 id={titleId} className="mt-4 font-display text-2xl text-ink pr-8">
         {isRegister ? t("createAccount") : t("signIn")}
       </h2>
       <p className="mt-2 text-sm text-ink-muted">
         {isRegister ? t("registerLead") : t("loginLead")}
       </p>
+      {note && <p className="mt-2 text-sm text-ink-muted">{note}</p>}
 
       {/* `key` on the form, so switching between the two modes clears the
           fields rather than carrying a half-typed registration into the

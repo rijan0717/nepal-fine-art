@@ -2,7 +2,7 @@
 
 import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
-import { connectDb, Review } from "@/lib/db";
+import { connectDb, AuditLog, Review } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireRole } from "@/lib/auth/guards";
 import { autoPlacement } from "./placement";
@@ -151,6 +151,40 @@ export async function moderateReviewAction(formData: FormData): Promise<void> {
       moderatedAt: new Date(),
       moderatedBy: editor.id,
     },
+  });
+
+  updateTag(REVIEWS_TAG);
+  revalidatePath("/admin/reviews");
+}
+
+/**
+ * Removing a review outright.
+ *
+ * Moderation hides a review; this removes it. The two are not the same
+ * thing and both are needed: a rejected review stays on file as the record
+ * of a decision, but a review containing a phone number, an abusive
+ * paragraph or someone's address has to actually go.
+ *
+ * The whole document goes into the audit entry before it is deleted, so an
+ * accidental removal can still be reconstructed by an administrator. That
+ * is the only copy left, which is the point of recording it.
+ */
+export async function deleteReviewAction(reviewId: string): Promise<void> {
+  const editor = await requireRole("EDITOR");
+  if (!/^[a-f0-9]{24}$/i.test(reviewId)) return;
+
+  await connectDb();
+  const review = await Review.findById(reviewId).lean();
+  if (!review) return;
+
+  await Review.deleteOne({ _id: reviewId });
+
+  await AuditLog.create({
+    actor: editor.id,
+    action: "review.delete",
+    entityType: "Review",
+    entityId: reviewId,
+    before: review,
   });
 
   updateTag(REVIEWS_TAG);

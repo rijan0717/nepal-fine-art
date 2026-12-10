@@ -19,11 +19,14 @@ export async function ArtworkGrid({
   page,
   locale,
   query,
+  view = "grid",
 }: {
   filters: GalleryFilters;
   page: number;
   locale: Locale;
   query: Record<string, string | undefined>;
+  /** Chosen in the toolbar and carried in the query string. */
+  view?: "grid" | "list";
 }) {
   const { items, total } = await listArtworks(filters, {
     skip: (page - 1) * PAGE_SIZE,
@@ -69,6 +72,8 @@ export async function ArtworkGrid({
    * that failed to load rather than a small collection — so a short list
    * is centred at a comfortable width instead of stretched.
    */
+  const isList = view === "list";
+
   const columns =
     items.length === 1
       ? "grid-cols-1 max-w-sm"
@@ -88,15 +93,28 @@ export async function ArtworkGrid({
           pages and search, so staggering it here is what gives all of
           them the same arrival. */}
       <Stagger
-        className={`grid gap-x-4 gap-y-8 sm:gap-x-6 sm:gap-y-12 ${columns} ${items.length < 3 ? "mx-auto" : ""}`}
+        className={
+          isList
+            ? "flex flex-col divide-y divide-line border-y border-line"
+            : `grid gap-x-4 gap-y-8 sm:gap-x-6 sm:gap-y-12 ${columns} ${items.length < 3 ? "mx-auto" : ""}`
+        }
       >
         {items.map((artwork, i) => (
-          <StaggerItem key={artwork.id} direction="up">
+          <StaggerItem
+            key={artwork.id}
+            /* Rows arrive from the left, cards rise from below: a list
+               reads along its rows, and movement that agrees with the
+               reading direction is the half of this that nobody
+               notices. */
+            direction={isList ? "left" : "up"}
+            className={isList ? "py-5 sm:py-6" : undefined}
+          >
             <Tap>
               <ArtworkCard
                 artwork={artwork}
                 locale={locale}
                 priority={i === 0}
+                layout={view}
               />
             </Tap>
           </StaggerItem>

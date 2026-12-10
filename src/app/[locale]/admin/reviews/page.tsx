@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { requireRole } from "@/lib/auth/guards";
 import { listReviewsForAdmin } from "@/lib/reviews/queries";
-import { moderateReviewAction } from "@/lib/reviews/actions";
+import { deleteReviewAction, moderateReviewAction } from "@/lib/reviews/actions";
+import { ConfirmDelete } from "@/components/admin/confirm-delete";
 import {
   explainAuto,
   PLACEMENT_LABELS,
@@ -104,6 +105,16 @@ export default async function AdminReviewsPage({
               <p className="mt-3 text-xs text-ink-faint">
                 {explainAuto(row.rating)}
               </p>
+
+              {/* Removal sits apart from moderation on purpose: holding a
+                  review and destroying it are different decisions. */}
+              <div className="mt-4 border-t border-line pt-3">
+                <ConfirmDelete
+                  action={deleteReviewAction.bind(null, row.id)}
+                  label="Delete this review"
+                  question="Delete this review permanently?"
+                />
+              </div>
 
               <form
                 action={moderateReviewAction}

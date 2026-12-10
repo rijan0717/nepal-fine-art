@@ -277,6 +277,25 @@ export default async function AdminArtworksPage({
                               </span>
                             )}
                           </div>
+                          {/*
+                            The page a buyer gets, drafts included.
+
+                            A new tab, deliberately: previewing is
+                            something you do WHILE working on a record,
+                            and sending the editor away from a half-read
+                            list to come back by the back button is how
+                            the feature stops being used. See the route
+                            for why it is by id.
+                          */}
+                          <Link
+                            href={`/preview/artworks/${id}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="mt-0.5 inline-block text-xs text-ink-muted underline underline-offset-4 hover:text-ink"
+                          >
+                            Preview
+                            <span className="sr-only"> {a.titleEn} as a visitor sees it</span>
+                          </Link>
                         </td>
 
                         <td className="px-4 py-3" lang="ne">

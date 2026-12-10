@@ -145,3 +145,77 @@ export async function setUserRoleAction(
   revalidatePath("/admin/users");
   revalidatePath(`/admin/users/${userId}`);
 }
+
+/**
+ * Removing a user.
+ *
+ * SOFT, not hard. A customer's id is on their orders, their reviews and
+ * their certificates; deleting the row would leave those pointing at
+ * nothing and the order history would stop loading. `deletedAt` is already
+ * how this schema expresses "gone" — `setUserRoleAction` counts admins with
+ * it — so this uses the same thing rather than inventing a second meaning.
+ *
+ * Their sessions are revoked in the same breath. A soft-deleted account
+ * whose access token still works is not deleted in any sense that matters.
+ *
+ * Two guards, both the same ones role changes already carry: you cannot
+ * remove yourself, and you cannot remove the last administrator — either
+ * would lock the gallery out of its own admin.
+ */
+export async function deleteUserAction(userId: string): Promise<void> {
+  const actor = await requireRole("ADMIN");
+
+  if (!/^[a-f0-9]{24}$/i.test(userId)) return;
+  if (userId === actor.id) return;
+
+  await connectDb();
+
+  const before = await User.findById(userId).select("name email role deletedAt").lean();
+  if (!before || before.deletedAt) return;
+
+  if (before.role === "ADMIN") {
+    const admins = await User.countDocuments({ role: "ADMIN", deletedAt: null });
+    if (admins <= 1) return;
+  }
+
+  await User.updateOne({ _id: userId }, { $set: { deletedAt: new Date() } });
+  await Session.updateMany(
+    { user: userId, revokedAt: null },
+    { $set: { revokedAt: new Date() } },
+  );
+
+  await AuditLog.create({
+    actor: actor.id,
+    action: "user.delete",
+    entityType: "User",
+    entityId: userId,
+    before: { email: before.email, role: before.role, deletedAt: null },
+    after: { deletedAt: new Date() },
+  });
+
+  revalidatePath("/admin/users");
+}
+
+/** Putting one back. The counterpart to the above, so a mis-click is not
+ *  permanent and an account can be reinstated with its history intact. */
+export async function restoreUserAction(userId: string): Promise<void> {
+  const actor = await requireRole("ADMIN");
+  if (!/^[a-f0-9]{24}$/i.test(userId)) return;
+
+  await connectDb();
+  const before = await User.findById(userId).select("email deletedAt").lean();
+  if (!before || !before.deletedAt) return;
+
+  await User.updateOne({ _id: userId }, { $set: { deletedAt: null } });
+
+  await AuditLog.create({
+    actor: actor.id,
+    action: "user.restore",
+    entityType: "User",
+    entityId: userId,
+    before: { deletedAt: before.deletedAt },
+    after: { deletedAt: null },
+  });
+
+  revalidatePath("/admin/users");
+}

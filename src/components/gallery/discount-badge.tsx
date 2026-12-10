@@ -83,42 +83,39 @@ export function DiscountBadge({
         />
         <path d={BURST} fill="#ED1C24" />
 
-        {/* Baseline-aligned rather than centred as a block: "17" and "%"
-            share a baseline in the reference, with OFF tucked under the
-            percent sign. Centring the whole group instead would float
-            the number. */}
+        {/*
+          TWO CENTRED LINES, NOT THREE PLACED PIECES.
+
+          The number, the percent sign and OFF used to be positioned
+          independently to copy a reference stamp. Two digits at 40 units
+          are about 44 wide, so "63" ran from 24 to 68 and the percent
+          sign sat at 70 — they collided, and on a 48px badge the result
+          was an unreadable red blob with a figure smeared through it.
+          One string for the figure means the glyphs cannot overlap
+          whatever the number, and "OFF" centred beneath it reads at card
+          size, which the old arrangement did not.
+        */}
         <text
-          x="46"
-          y="50"
-          textAnchor="middle"
-          fill="#FFFFFF"
-          fontFamily="ui-sans-serif, system-ui, -apple-system, sans-serif"
-          fontSize="40"
-          fontWeight="800"
-          letterSpacing="-1.5"
-        >
-          {shown}
-        </text>
-        <text
-          x="70"
+          x="50"
           y="38"
           textAnchor="middle"
           fill="#FFFFFF"
           fontFamily="ui-sans-serif, system-ui, -apple-system, sans-serif"
-          fontSize="20"
+          fontSize="30"
           fontWeight="800"
+          letterSpacing="-0.5"
         >
-          %
+          {shown}%
         </text>
         <text
-          x="71"
-          y="55"
+          x="50"
+          y="61"
           textAnchor="middle"
           fill="#FFFFFF"
           fontFamily="ui-sans-serif, system-ui, -apple-system, sans-serif"
-          fontSize="14"
+          fontSize="16"
           fontWeight="800"
-          letterSpacing="0.5"
+          letterSpacing="1"
         >
           OFF
         </text>

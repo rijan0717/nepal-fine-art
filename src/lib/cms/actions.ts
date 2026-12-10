@@ -1,10 +1,11 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireRole } from "@/lib/auth/guards";
 import { cmsDb } from "./prisma";
+import { CMS_TAG } from "./queries";
 import { sanitiseBody } from "./sanitise";
 import { isReservedSlug, parseTags, slugify } from "./slug";
 
@@ -231,9 +232,10 @@ export async function saveContentAction(
     }
   }
 
-  // The public routes read straight from SQLite rather than through a
-  // cached query, but the pages themselves are cached, so both the list and
-  // the item have to be invalidated.
+  // Two layers to drop: the cached reads in `queries.ts`, and the cached
+  // pages rendered from them. The tag covers the first, the paths the
+  // second — and the item needs invalidating alongside its list.
+  updateTag(CMS_TAG);
   revalidatePath(kind === "post" ? "/blog" : "/");
   revalidatePath(kind === "post" ? `/blog/${savedSlug}` : `/${savedSlug}`);
   revalidatePath(`/admin/${kind}s`);
@@ -255,6 +257,7 @@ export async function deleteContentAction(
     await cmsDb.page.delete({ where: { id } }).catch(() => {});
   }
 
+  updateTag(CMS_TAG);
   revalidatePath(kind === "post" ? "/blog" : "/");
   revalidatePath(`/admin/${kind}s`);
   redirect(`/admin/${kind}s`);
@@ -296,6 +299,7 @@ export async function toggleStatusAction(
     revalidatePath(`/${page.slug}`);
   }
 
+  updateTag(CMS_TAG);
   revalidatePath(`/admin/${kind}s`);
   return { ok: true };
 }
