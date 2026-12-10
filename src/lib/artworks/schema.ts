@@ -41,6 +41,21 @@ const optionalShort = z
   .nullish()
   .transform((v) => (v == null || v === "" ? undefined : v));
 
+/**
+ * The short description.
+ *
+ * A limit of its own rather than `optionalShort`'s 200, and still a tight
+ * one: this line is read in a list of twenty works, where a paragraph is
+ * skipped and three sentences are no faster to read than the title alone.
+ * The form says as much; the schema is what makes it true.
+ */
+const optionalSummary = z
+  .string()
+  .trim()
+  .max(300)
+  .nullish()
+  .transform((v) => (v == null || v === "" ? undefined : v));
+
 /** Empty string from a form field means "not provided", not zero. */
 const optionalNumber = z
   .union([z.string(), z.number()])
@@ -57,6 +72,14 @@ export const artworkSchema = z
     titleNe: optionalShort,
     slugEn: optionalShort,
     slugNe: optionalShort,
+
+    /** One or two lines, shown in the gallery's list view and anywhere the
+     *  full story will not fit. Separate from `storyEn` on purpose: the
+     *  first sentence of a story is written to open a paragraph, not to
+     *  stand alone, and a story cut at a word boundary reads like a fault
+     *  in the page rather than a summary. */
+    summaryEn: optionalSummary,
+    summaryNe: optionalSummary,
 
     storyEn: optionalText,
     storyNe: optionalText,

@@ -165,7 +165,7 @@ export async function listWishlist(userId: string): Promise<{
 
   const docs = await Artwork.find({ ...PUBLIC_WHERE, _id: { $in: ids } })
     .select(
-      "slugEn slugNe titleEn titleNe status physicalLocation type orientation priceNpr compareAtNpr mediumEn mediumNe widthCm heightCm year sizeBand images themes badges",
+      "slugEn slugNe titleEn titleNe summaryEn summaryNe status physicalLocation type orientation priceNpr compareAtNpr mediumEn mediumNe widthCm heightCm year sizeBand images themes badges",
     )
     .populate("themes", "nameEn nameNe slugEn slugNe")
     .populate({ path: "badges", match: { published: { $ne: false } }, select: "nameEn nameNe tone position", options: { sort: { position: 1 } } })
@@ -186,6 +186,8 @@ export async function listWishlist(userId: string): Promise<{
       slugNe: doc.slugNe,
       titleEn: doc.titleEn,
       titleNe: doc.titleNe ?? null,
+      summaryEn: doc.summaryEn ?? null,
+      summaryNe: doc.summaryNe ?? null,
       status: doc.status,
       physicalLocation: doc.physicalLocation ?? null,
       type: doc.type,

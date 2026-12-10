@@ -29,10 +29,20 @@ export async function ArtworkCard({
   artwork,
   locale,
   priority = false,
+  layout = "grid",
 }: {
   artwork: ArtworkListItem;
   locale: Locale;
   priority?: boolean;
+  /**
+   * How the card arranges itself.
+   *
+   * The SAME card either way — same photograph, same badges, same price,
+   * same links. Only the direction changes. A separate "row" component
+   * would be the third place the sold badge has to be remembered, and the
+   * one that would be forgotten.
+   */
+  layout?: "grid" | "list";
 }) {
   const t = await getTranslations("artwork");
 
@@ -57,8 +67,19 @@ export async function ArtworkCard({
     focalY: candidate.focalY,
   }));
 
-  return (
-    <article className="group">
+  const isList = layout === "list";
+
+  // Localised once, and only where it is read. `localise` falls back to the
+  // English line when the Nepali one is missing and reports which language
+  // came back, so the paragraph can carry the right `lang` rather than
+  // telling a screen reader to pronounce English as Nepali.
+  // The emptiness is tested AFTER localising, not before: a piece with a
+  // Nepali line and no English one is still described in Nepali.
+  const localisedSummary = localise(artwork, "summary", locale);
+  const summary = localisedSummary.value.trim() ? localisedSummary : null;
+
+  const figure = (
+    <>
       {/*
         The figure is NOT inside the anchor.
 
@@ -82,7 +103,14 @@ export async function ArtworkCard({
           <CardSlideshow
             images={slides}
             priority={priority}
-            sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 90vw"
+            /* The list column is 208px at most, so telling the browser
+                it may be 30vw makes it fetch a desktop-sized file for a
+                thumbnail on every row. */
+            sizes={
+              isList
+                ? "(min-width: 640px) 208px, 120px"
+                : "(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 90vw"
+            }
             className="transition-transform duration-500 group-hover:scale-[1.02]"
             labels={{ previous: t("previousImage"), next: t("nextImage") }}
             overlay={
@@ -129,7 +157,28 @@ export async function ArtworkCard({
         {isSold ? (
           <SoldBadge
             locale={locale}
-            className="absolute top-2 left-2 z-20 block h-12 w-12 sm:h-14 sm:w-14 drop-shadow-[0_2px_6px_rgba(28,25,23,0.35)]"
+            /*
+              ACROSS THE CORNER, NOT ALONG THE TOP.
+
+              Laid flat, the ribbon ran straight into the wishlist heart
+              in the opposite corner: in the list the picture is 120px
+              wide on a phone, and a ribbon wide enough to read plus a
+              44px target left nothing between them. Turned through the
+              corner it crosses the one part of a framed work that is
+              least often the subject, clears the heart at every width,
+              and is the way a "sold" band is drawn on a real picture
+              anyway.
+
+              The tail runs off the left edge, which the figure's
+              `overflow-hidden` crops — that is what makes it read as a
+              length of ribbon passing behind the work rather than a
+              sticker placed on it.
+
+              Width only; the ribbon keeps its own 3:1 proportion.
+            */
+            className={`absolute left-[-14%] z-20 block -rotate-[32deg] drop-shadow-[0_2px_6px_rgba(28,25,23,0.35)] ${
+              isList ? "top-[14%] w-[72%] sm:w-[62%]" : "top-[11%] w-[52%] sm:w-[46%]"
+            }`}
           />
         ) : (
           discount && (
@@ -141,12 +190,16 @@ export async function ArtworkCard({
           )
         )}
       </div>
+    </>
+  );
 
+  const details = (
+    <>
       <Link
         href={{ pathname: "/artworks/[slug]", params: { slug } }}
         className="block"
       >
-        <div className="pt-2.5 sm:pt-3">
+        <div className={isList ? "" : "pt-2.5 sm:pt-3"}>
           {artwork.themes[0] && (
             <p className="text-[11px] sm:text-xs uppercase tracking-wider text-ink-faint mb-1 truncate">
               {localise(artwork.themes[0], "name", locale).value}
@@ -165,6 +218,28 @@ export async function ArtworkCard({
               .filter(Boolean)
               .join(" · ")}
           </p>
+
+          {/* The short description, IN THE LIST ONLY.
+
+              The list exists because a row has width the grid has not, and
+              this is what that width is for: the one line that says what a
+              visitor is looking at before they open it. In the grid the
+              same sentence would push the price out of a card and turn a
+              wall of pictures into a wall of text, which is the opposite of
+              what someone scanning a gallery wants.
+
+              Clamped at three lines rather than truncated by hand, so a
+              long sentence costs a row some height and never cuts a word
+              in half. Absent on a piece without one — a row that is a
+              title, a medium and a price is the row we already shipped. */}
+          {isList && summary && (
+            <p
+              lang={summary.lang}
+              className="mt-1.5 text-xs sm:text-sm text-ink-muted leading-relaxed line-clamp-3"
+            >
+              {summary.value}
+            </p>
+          )}
 
           {/* Editorial labels under the title, not over the photograph.
               The two rosettes already claim the image's corners, and a
@@ -232,6 +307,27 @@ export async function ArtworkCard({
           <span className="sr-only"> — {title.value}</span>
         </Link>
       </p>
+    </>
+  );
+
+  /*
+    LIST IS A GRID OF TWO COLUMNS, NOT A FLEX ROW.
+
+    A flex row sizes the picture from the picture, so a landscape work and
+    a portrait one beside each other give two different column widths and
+    the titles down the page stop lining up. A fixed first column means
+    every row starts its text at the same place, which is the only reason
+    to offer a list at all.
+  */
+  return isList ? (
+    <article className="group grid grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-4 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-6">
+      {figure}
+      <div className="min-w-0">{details}</div>
+    </article>
+  ) : (
+    <article className="group">
+      {figure}
+      {details}
     </article>
   );
 }

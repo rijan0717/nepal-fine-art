@@ -59,6 +59,8 @@ function parse(formData: FormData) {
     titleNe: formData.get("titleNe"),
     slugEn: formData.get("slugEn"),
     slugNe: formData.get("slugNe"),
+    summaryEn: formData.get("summaryEn"),
+    summaryNe: formData.get("summaryNe"),
     storyEn: formData.get("storyEn"),
     storyNe: formData.get("storyNe"),
     type: formData.get("type"),
@@ -116,6 +118,8 @@ export async function createArtworkAction(
     titleNe: v.titleNe,
     slugEn,
     slugNe,
+    summaryEn: v.summaryEn,
+    summaryNe: v.summaryNe,
     storyEn: v.storyEn,
     storyNe: v.storyNe,
     artist: artist._id,
@@ -192,6 +196,8 @@ export async function updateArtworkAction(
         slugNe: v.slugNe
           ? await uniqueSlug(v.slugNe, "slugNe", id)
           : before.slugNe,
+        summaryEn: v.summaryEn,
+        summaryNe: v.summaryNe,
         storyEn: v.storyEn,
         storyNe: v.storyNe,
         artist: v.artistId,

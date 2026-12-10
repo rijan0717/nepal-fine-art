@@ -250,6 +250,8 @@ const artworkSchema = new Schema(
     slugNe: { type: String, required: true, unique: true, trim: true },
     titleEn: translatable(true),
     titleNe: translatable(),
+    summaryEn: translatable(),
+    summaryNe: translatable(),
     storyEn: translatable(),
     storyNe: translatable(),
     mediumEn: translatable(),

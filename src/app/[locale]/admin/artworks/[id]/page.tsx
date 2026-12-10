@@ -43,30 +43,49 @@ export default async function EditArtworkPage({
 
   return (
     <div>
-      <div className="flex items-start justify-between gap-6 mb-8">
-        <div>
-          <h1 className="text-3xl text-ink mb-1">{artwork.titleEn}</h1>
-          <p className="text-sm text-ink-muted">
-            {artwork.status} · {artwork.type} · last updated{" "}
-            {new Date(artwork.updatedAt).toLocaleDateString("en-GB")}
-          </p>
-        </div>
-
-        {user.role === "ADMIN" && (
-          <form action={remove}>
-            <button
-              type="submit"
-              className="border border-danger text-danger px-4 py-2 text-sm hover:bg-danger hover:text-paper transition-colors"
-            >
-              Archive
-            </button>
-          </form>
-        )}
+      {/* The title only. Preview, Archive and Save now sit together in
+          the form's own action bar — see `secondaryActions` below. */}
+      <div className="mb-6">
+        <h1 className="text-3xl text-ink mb-1">{artwork.titleEn}</h1>
+        <p className="text-sm text-ink-muted">
+          {artwork.status} · {artwork.type} · last updated{" "}
+          {new Date(artwork.updatedAt).toLocaleDateString("en-GB")}
+        </p>
       </div>
 
       <ArtworkForm
         artists={artists}
         action={update}
+        secondaryActions={
+          <>
+            <a
+              href={`/preview/artworks/${artworkId}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="border border-line bg-paper px-4 py-2.5 text-sm text-ink hover:border-ink transition-colors"
+            >
+              Preview
+            </a>
+
+            {/*
+              A button with `formAction`, not a nested <form>, which is
+              invalid HTML inside the artwork form. `formNoValidate`
+              because archiving must not be blocked by a required field
+              the editor has not filled in — a record you cannot save is
+              exactly the one you may want to archive.
+            */}
+            {user.role === "ADMIN" && (
+              <button
+                type="submit"
+                formAction={remove}
+                formNoValidate
+                className="border border-danger text-danger px-4 py-2.5 text-sm hover:bg-danger hover:text-paper transition-colors"
+              >
+                Archive
+              </button>
+            )}
+          </>
+        }
         submitLabel="Save changes"
         categories={categories.map((c) => ({ id: String(c._id), label: c.nameEn }))}
         places={places.map((p) => ({ id: String(p._id), label: p.nameEn }))}
@@ -75,6 +94,8 @@ export default async function EditArtworkPage({
         defaults={{
           titleEn: artwork.titleEn,
           titleNe: artwork.titleNe,
+          summaryEn: artwork.summaryEn,
+          summaryNe: artwork.summaryNe,
           storyEn: artwork.storyEn,
           storyNe: artwork.storyNe,
           type: artwork.type,
