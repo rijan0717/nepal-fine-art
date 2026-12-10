@@ -8,10 +8,15 @@ import { AuthModal, type AuthMode } from "@/components/auth/auth-modal";
 /**
  * Rate a piece, and say why.
  *
- * THE SIGNED-OUT PATH. A visitor who is not signed in still sees the
- * stars and can press one — being told "sign in first" before you have
- * expressed any interest is a worse experience than being told it at
- * the moment it becomes true. Pressing a star opens the modal below.
+ * THE SIGNED-OUT PATH. A visitor who is not signed in sees the whole
+ * form and can use all of it — choose a rating, write their paragraph —
+ * and is asked for an account at Submit, the one point where it is
+ * actually required. Being told "sign in first" for touching a star is
+ * being refused before you have asked for anything.
+ *
+ * What they are asked for is the sign-up form itself, over the page,
+ * carrying the reason above the fields. Nothing typed is lost to it:
+ * the dialog sits above this form rather than navigating away from it.
  *
  * The check that MATTERS is on the server: `submitReviewAction` refuses
  * without a session whatever this component believes, and returns
@@ -44,21 +49,24 @@ export function ReviewForm({
   /**
    * The modal opens for two reasons, and neither is stored twice.
    *
-   * One is local — a signed-out visitor pressed a star. The other is the
+   * One is local — a signed-out visitor pressed Submit. The other is the
    * server refusing a submission for want of an account, which arrives
    * as `needsAccount` on the action's state. Copying that flag into
    * state inside an effect is a cascading render; deriving it is not.
    * Dismissal remembers WHICH result was dismissed, so the next refusal
    * opens the dialog again rather than being swallowed by a stale flag.
    */
-  const [openedByStar, setOpenedByStar] = useState(false);
+  const [openedBySubmit, setOpenedBySubmit] = useState(false);
   const [dismissed, setDismissed] = useState<ReviewState | null>(null);
-  /** Which auth form is over the prompt, if any. */
-  const [authMode, setAuthMode] = useState<AuthMode | null>(null);
-  const modal = openedByStar || (Boolean(state.needsAccount) && dismissed !== state);
+  /** Which form the dialog opens on. Registering, unless they say otherwise
+   *  inside it — somebody stopped at a review by the want of an account is,
+   *  far more often than not, somebody who has not got one. */
+  const [authMode] = useState<AuthMode>("register");
+  const modal =
+    openedBySubmit || (Boolean(state.needsAccount) && dismissed !== state);
 
   function closeModal() {
-    setOpenedByStar(false);
+    setOpenedBySubmit(false);
     setDismissed(state);
   }
 
@@ -123,15 +131,16 @@ export function ReviewForm({
                 name="ratingChoice"
                 value={value}
                 checked={rating === value}
-                onChange={() => {
-                  // Signed out: say why, and do not pretend the star
-                  // was accepted.
-                  if (!signedIn) {
-                    setOpenedByStar(true);
-                    return;
-                  }
-                  setRating(value);
-                }}
+                /* The star is accepted whoever presses it, signed in or
+                   not. Interrupting at the star was the wrong moment: a
+                   visitor who has not yet decided to say anything is
+                   handed a sign-up form for pointing at a rating, and
+                   the dialog arrives before they have spent anything
+                   worth protecting. The account is asked for at submit,
+                   where it is genuinely required — and by then the
+                   rating is already theirs to lose, which is what makes
+                   the ask reasonable. */
+                onChange={() => setRating(value)}
                 className="sr-only peer"
               />
               <StarGlyph
@@ -175,7 +184,7 @@ export function ReviewForm({
           onClick={(event) => {
             if (!signedIn) {
               event.preventDefault();
-              setOpenedByStar(true);
+              setOpenedBySubmit(true);
             }
           }}
           className="bg-ink text-paper px-5 py-2.5 text-sm hover:bg-deep transition-colors disabled:opacity-60"
@@ -190,19 +199,27 @@ export function ReviewForm({
         </button>
       </form>
 
-      {modal && !authMode && (
-        <AccountModal
-          locale={locale}
-          onClose={closeModal}
-          onAuth={setAuthMode}
-        />
-      )}
+      {/*
+        ONE DIALOG, NOT TWO.
 
-      {authMode && (
+        This used to open on a prompt — "please create an account to
+        review" over two buttons — and the real form only arrived after a
+        second press. That is a door in front of a door: the explanation
+        it carried fits above the fields perfectly well, and every press
+        between a visitor and the thing they came to do is somewhere to
+        give up. The sign-in form is one line below, for the minority who
+        already have an account.
+      */}
+      {modal && (
         <AuthModal
           locale={locale}
           initialMode={authMode}
-          onClose={() => setAuthMode(null)}
+          note={
+            ne
+              ? "मूल्याङ्कन र समीक्षाहरू खाता भएका आगन्तुकबाट मात्र लिइन्छ, ताकि हरेक समीक्षा कसले लेखेको हो थाहा होस्। किन्नका लागि भने खाता चाहिँदैन।"
+              : "Ratings come from account holders only, so every review on the site belongs to someone. You still do not need an account to buy."
+          }
+          onClose={closeModal}
           /* Signed in. Drop the prompt as well, so the refreshed page
              shows the form ready to submit rather than the dialog that
              asked them to sign in a moment ago. */
@@ -210,124 +227,6 @@ export function ReviewForm({
         />
       )}
     </>
-  );
-}
-
-/**
- * "Please create an account to review."
- *
- * A real modal dialog: focus moves into it, Escape closes it, a click on
- * the backdrop closes it, and focus returns to where it came from. The
- * cross in the corner is the obvious way out and is a real button with a
- * name, not a decorative ×.
- */
-function AccountModal({
-  locale,
-  onClose,
-  onAuth,
-}: {
-  locale: Locale;
-  onClose: () => void;
-  /** Swap this prompt for the real sign-up / sign-in form. */
-  onAuth: (mode: AuthMode) => void;
-}) {
-  const ne = locale === "ne";
-  const panel = useRef<HTMLDivElement>(null);
-  const closeButton = useRef<HTMLButtonElement>(null);
-  const returnTo = useRef<Element | null>(null);
-
-  useEffect(() => {
-    returnTo.current = document.activeElement;
-    closeButton.current?.focus();
-
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-
-    // The page behind must not scroll while a dialog is over it.
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = previous;
-      (returnTo.current as HTMLElement | null)?.focus?.();
-    };
-  }, [onClose]);
-
-  return (
-    <div
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-ink/40 p-4"
-      // A click that both starts and ends on the backdrop closes it. A
-      // drag that began inside the panel does not, which is what makes
-      // selecting text in the dialog not dismiss it.
-      onMouseDown={(event) => {
-        if (!panel.current?.contains(event.target as Node)) onClose();
-      }}
-    >
-      <div
-        ref={panel}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="review-account-title"
-        className="relative w-full max-w-sm border border-line bg-paper p-6 shadow-[0_24px_64px_rgba(28,25,23,0.2)]"
-      >
-        <button
-          ref={closeButton}
-          type="button"
-          onClick={onClose}
-          className="absolute right-3 top-3 text-ink-faint hover:text-ink transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            className="h-5 w-5"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            aria-hidden="true"
-          >
-            <path d="m6 6 12 12M18 6 6 18" />
-          </svg>
-          <span className="sr-only">{ne ? "बन्द गर्नुहोस्" : "Close"}</span>
-        </button>
-
-        <h2 id="review-account-title" className="text-xl text-ink pr-8">
-          {ne
-            ? "समीक्षा लेख्न खाता बनाउनुहोस्"
-            : "Please create an account to review"}
-        </h2>
-
-        <p className="mt-2 text-sm text-ink-muted">
-          {ne
-            ? "मूल्याङ्कन र समीक्षाहरू खाता भएका आगन्तुकबाट मात्र लिइन्छ, ताकि हरेक समीक्षा कसले लेखेको हो थाहा होस्। किन्नका लागि भने खाता चाहिँदैन।"
-            : "Ratings come from account holders only, so every review on the site belongs to someone. You still do not need an account to buy."}
-        </p>
-
-        {/* Buttons, not links to /register and /login.
-            A visitor who has just chosen a rating and typed a paragraph
-            and then follows a link loses both — they come back, if they
-            come back, to an empty form. These open the same forms over
-            the page instead, and the rating and text survive. */}
-        <div className="mt-6 flex flex-wrap gap-3">
-          <button
-            type="button"
-            onClick={() => onAuth("register")}
-            className="bg-ink text-paper px-4 py-2.5 text-sm hover:bg-deep transition-colors"
-          >
-            {ne ? "खाता बनाउनुहोस्" : "Create an account"}
-          </button>
-          <button
-            type="button"
-            onClick={() => onAuth("login")}
-            className="border border-line px-4 py-2.5 text-sm text-ink hover:border-ink transition-colors"
-          >
-            {ne ? "साइन इन" : "Sign in"}
-          </button>
-        </div>
-      </div>
-    </div>
   );
 }
 
