@@ -33,9 +33,30 @@ export type ContactChannels = {
   whatsapp: string | null;
 };
 
-export function contactChannels(): ContactChannels {
-  const phone = process.env.NEXT_PUBLIC_GALLERY_PHONE?.trim() || null;
-  const whatsapp = digits(process.env.NEXT_PUBLIC_WHATSAPP_NUMBER);
+/**
+ * The environment is now the FALLBACK, not the source.
+ *
+ * Both numbers moved into `/admin/site` for the reason the address and the
+ * viewing hours did: they are facts about the business, and a business
+ * should not need a deploy to change the number people ring. The env vars
+ * stay as the floor so an environment with nothing in the database — a
+ * fresh install, a restored backup — behaves exactly as it did before.
+ *
+ * `||` throughout and never `??`: a setting cleared in the admin is stored
+ * as absent, and one that was never written is also absent. Nothing here
+ * should be able to tell the difference.
+ */
+export function contactChannels(
+  settings?: Record<string, string>,
+): ContactChannels {
+  const phone =
+    settings?.contactPhone?.trim() ||
+    process.env.NEXT_PUBLIC_GALLERY_PHONE?.trim() ||
+    null;
+  const whatsapp = digits(
+    settings?.contactWhatsapp?.trim() ||
+      process.env.NEXT_PUBLIC_WHATSAPP_NUMBER,
+  );
 
   return {
     phoneDisplay: phone,

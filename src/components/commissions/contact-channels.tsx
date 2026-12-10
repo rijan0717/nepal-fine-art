@@ -1,5 +1,6 @@
 import type { Locale } from "@/i18n/routing";
 import { contactChannels, whatsappLink } from "@/lib/contact/channels";
+import { getSiteSettings } from "@/lib/settings/queries";
 
 /**
  * Call and WhatsApp, beside the brief form.
@@ -9,7 +10,7 @@ import { contactChannels, whatsappLink } from "@/lib/contact/channels";
  * a record with a brief, a size and a budget in it, and a phone call
  * produces a memory. Both are offered; only one is emphasised.
  */
-export function ContactChannels({
+export async function ContactChannels({
   locale,
   message,
 }: {
@@ -18,7 +19,10 @@ export function ContactChannels({
    *  "about a commission" and "about this painting" are different openings. */
   message: string;
 }) {
-  const channels = contactChannels();
+  // Read here rather than taken as a prop: every caller would otherwise
+  // have to remember to pass the settings, and the one that forgot would
+  // silently fall back to the environment and show the old number.
+  const channels = contactChannels(await getSiteSettings());
   if (!channels.phoneDial && !channels.whatsapp) return null;
 
   const ne = locale === "ne";

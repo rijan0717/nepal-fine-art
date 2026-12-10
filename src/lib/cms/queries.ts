@@ -1,4 +1,5 @@
 import "server-only";
+import { cacheLife, cacheTag } from "next/cache";
 import { cmsDb } from "./prisma";
 import { excerpt } from "./sanitise";
 
@@ -85,6 +86,20 @@ export async function getPageForAdmin(id: string) {
 // Public
 // ---------------------------------------------------------------------------
 
+/**
+ * One tag for all editorial content.
+ *
+ * The public reads below sit inside `"use cache"` because `cacheComponents`
+ * is on: a prerendered route may not touch the database at request time, and
+ * Prisma's own use of the clock is enough to fail the build. Caching them is
+ * also what the rest of the app does — see `ARTWORKS_TAG` and `SETTINGS_TAG`.
+ *
+ * Posts and pages share a tag rather than holding one each. Saving either
+ * changes the home page and the blog index together, and a second tag would
+ * only be a second thing to forget in `actions.ts`.
+ */
+export const CMS_TAG = "cms";
+
 export type PublicPost = {
   slug: string;
   title: string;
@@ -97,6 +112,10 @@ export type PublicPost = {
 };
 
 export async function listPublishedPosts(tag?: string): Promise<PublicPost[]> {
+  "use cache";
+  cacheTag(CMS_TAG);
+  cacheLife("hours");
+
   const rows = await cmsDb.post.findMany({
     where: { status: "PUBLISHED" },
     orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
@@ -124,6 +143,10 @@ export async function listPublishedPosts(tag?: string): Promise<PublicPost[]> {
 }
 
 export async function getPublishedPost(slug: string): Promise<PublicPost | null> {
+  "use cache";
+  cacheTag(CMS_TAG);
+  cacheLife("hours");
+
   const p = await cmsDb.post.findFirst({ where: { slug, status: "PUBLISHED" } });
   if (!p) return null;
 
@@ -142,6 +165,10 @@ export async function getPublishedPost(slug: string): Promise<PublicPost | null>
 export type PublicPage = Omit<PublicPost, "tags">;
 
 export async function getPublishedPage(slug: string): Promise<PublicPage | null> {
+  "use cache";
+  cacheTag(CMS_TAG);
+  cacheLife("hours");
+
   const p = await cmsDb.page.findFirst({ where: { slug, status: "PUBLISHED" } });
   if (!p) return null;
 
@@ -158,6 +185,10 @@ export async function getPublishedPage(slug: string): Promise<PublicPage | null>
 
 /** Every published slug, for the sitemap and for static generation. */
 export async function listPublishedSlugs() {
+  "use cache";
+  cacheTag(CMS_TAG);
+  cacheLife("hours");
+
   const [posts, pages] = await Promise.all([
     cmsDb.post.findMany({
       where: { status: "PUBLISHED" },
@@ -173,6 +204,10 @@ export async function listPublishedSlugs() {
 
 /** Distinct tags across published posts, for the blog's filter row. */
 export async function listPublishedTags(): Promise<string[]> {
+  "use cache";
+  cacheTag(CMS_TAG);
+  cacheLife("hours");
+
   const rows = await cmsDb.post.findMany({
     where: { status: "PUBLISHED" },
     select: { tagsJson: true },

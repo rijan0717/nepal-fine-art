@@ -1,110 +1,83 @@
 import type { Locale } from "@/i18n/routing";
 
 /**
- * The "sold" rosette.
+ * The "sold" ribbon.
  *
  * Replaces a grey text pill that read as a caption rather than a stamp —
  * on a gallery where a sold piece stays on the site permanently, the one
  * thing a visitor must not have to look twice at is whether the work in
  * front of them can still be bought.
  *
+ * WHY A RIBBON AND NOT THE ROSETTE IT WAS. The rosette was square, and a
+ * square badge over a photograph eats a corner of the picture: at 72px on
+ * the detail page it covered a hand's worth of the painting, and on a card
+ * it competed with the work for the eye. A banner is the same message in a
+ * band a third as tall, it sits across the image rather than on top of it,
+ * and — the practical reason — a word set along a ribbon can be read at
+ * card size, where a word set inside a circle cannot.
+ *
  * INLINE SVG RATHER THAN THE PNG it was drawn from. The artwork behind it
  * is a photograph being sold on its detail; a bitmap badge over it would
- * be the only soft-edged thing on the card at 2x, and at the sizes used
- * here (28–72px from a 512px source) the browser would be downscaling a
- * quarter-megapixel image to a thumbnail on every card in the grid. The
- * path is a few hundred bytes, sharp at any size, and matches the "inline
- * SVG rather than an icon package" choice already made in social-links.
+ * be the only soft-edged thing on the card at 2x. The path is a few
+ * hundred bytes, sharp at any size, and matches the "inline SVG rather
+ * than an icon package" choice already made in social-links.
+ *
+ * IT IS SIZED BY WIDTH ALONE. The drawing is 3:1 and keeps its own
+ * proportion, so a caller sets `w-24` and never a height — passing both,
+ * as the square version required, is what would squash it.
  *
  * It is `aria-hidden` and paired with real text: the stamp says SOLD in
  * English, and a Nepali visitor gets the word in Nepali from the
  * screen-reader label rather than being handed a Latin word in a graphic.
  */
 
-/** How many bumps run round the edge. Twenty, matching the reference
- *  stamp: twenty-four read as a fine saw at card size rather than as the
- *  chunky bottle-cap edge the mark is supposed to have. */
-const POINTS = 20;
-
 /**
- * The scalloped outline, as one closed path.
+ * The banner outline.
  *
- * Built by walking the circle and alternating between two radii, joining
- * each pair with a quadratic curve so the edge reads as petals rather than
- * as a saw. Computed once at module load from constants — identical on the
- * server and in the browser, so there is nothing here for hydration to
- * disagree about.
+ * A swallowtail notched into the left end and a point drawn out of the
+ * right, which is what makes it read as a length of ribbon rather than as
+ * a rectangle with angled corners. Written out rather than computed: six
+ * points are clearer as six numbers than as a loop.
  */
-function scallopedPath(outer: number, inner: number): string {
-  const cx = 50;
-  const cy = 50;
-  const step = (Math.PI * 2) / POINTS;
-  let d = "";
+const BANNER = "M0 0 H101 L120 20 L101 40 H0 L17 20 Z";
 
-  for (let i = 0; i < POINTS; i += 1) {
-    const angle = i * step - Math.PI / 2;
-    const next = (i + 1) * step - Math.PI / 2;
-    const mid = angle + step / 2;
-
-    const x = cx + Math.cos(angle) * inner;
-    const y = cy + Math.sin(angle) * inner;
-    const cxp = cx + Math.cos(mid) * outer;
-    const cyp = cy + Math.sin(mid) * outer;
-    const nx = cx + Math.cos(next) * inner;
-    const ny = cy + Math.sin(next) * inner;
-
-    d += i === 0 ? `M${x.toFixed(2)} ${y.toFixed(2)}` : "";
-    d += ` Q${cxp.toFixed(2)} ${cyp.toFixed(2)} ${nx.toFixed(2)} ${ny.toFixed(2)}`;
-  }
-
-  return `${d} Z`;
-}
-
-const EDGE = scallopedPath(50, 42.5);
+/** The fold behind the left notch. One darker triangle is the whole
+ *  illusion of the ribbon turning back on itself. */
+const FOLD = "M0 0 L17 20 L0 40 Z";
 
 export function SoldBadge({
   locale,
   className = "",
 }: {
   locale: Locale;
-  /** Sizing and placement belong to the caller. */
+  /** Placement and WIDTH belong to the caller. Never a height. */
   className?: string;
 }) {
   const label = locale === "ne" ? "बिक्री भइसकेको" : "Sold";
 
   return (
     <span className={className} role="img" aria-label={label}>
-      <svg viewBox="0 0 100 100" className="h-full w-full" aria-hidden="true">
-        <path d={EDGE} fill="#ED1C24" />
-        {/* The inner ring is a stroked circle rather than a second filled
-            shape, so the red shows through and the badge stays two
-            colours at any size. */}
-        <circle
-          cx="50"
-          cy="50"
-          r="38"
-          fill="none"
-          stroke="#FFFFFF"
-          strokeWidth="4.4"
-        />
+      <svg
+        viewBox="0 0 120 40"
+        className="block h-auto w-full"
+        aria-hidden="true"
+      >
+        <path d={BANNER} fill="#ED1C24" />
+        <path d={FOLD} fill="#B3141D" />
         <text
-          x="50"
-          y="50"
+          x="63"
+          y="21"
           textAnchor="middle"
           dominantBaseline="central"
           fill="#FFFFFF"
           /* A system sans at a fixed weight: the display face is a serif
-             with a long ascender and would not sit in a 72px circle. */
+             with a long ascender and would not sit in a 40-unit band. */
           fontFamily="ui-sans-serif, system-ui, -apple-system, sans-serif"
-          /* 22, not 26: measured against the reference, where SOLD spans
-             about 60 of 100 units and sits clear inside the ring. At 26 the
-             S and the D crossed the white ring, which is what made the
-             stamp look assembled rather than printed. */
           fontSize="22"
-          fontWeight="700"
-          /* Open, not tight. The reference sets SOLD wide inside the ring;
-             negative tracking is what made it read as a UI chip. */
-          letterSpacing="1.2"
+          fontWeight="800"
+          /* Open, not tight. A ribbon sets its word wide; negative
+             tracking is what made the old stamp read as a UI chip. */
+          letterSpacing="2.5"
         >
           SOLD
         </text>
