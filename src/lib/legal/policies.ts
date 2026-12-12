@@ -121,7 +121,6 @@ export const POLICIES: Policy[] = [
         bodyEn: [
           "When you place an order the gallery holds your name, email address, telephone number and delivery address, together with the order itself. When you create an account it holds your name, email address and a cryptographic hash of your password — never the password.",
           "When you make an enquiry, request a commission or join a waitlist, it holds what you wrote and the address to reply to.",
-          "If you upload a payment receipt, the gallery holds that file. Receipts commonly show a bank account number, so they are stored outside the public web root and there is no URL that serves one. They can be read only by gallery staff who are signed in.",
         ],
       },
       {

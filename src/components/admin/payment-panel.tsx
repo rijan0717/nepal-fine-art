@@ -1,15 +1,15 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { verifyBankTransferAction } from "@/lib/orders/actions";
+import { recordPaymentReceivedAction } from "@/lib/orders/actions";
 
 /**
- * Verifying a bank transfer.
+ * Recording that a cash-on-delivery payment arrived.
  *
  * The decision that moves money, so it states the amount next to the
  * buttons rather than relying on the administrator remembering what they
- * opened. Approving here only marks the PAYMENT confirmed — advancing the
- * ORDER, which is what releases the artwork, is still a separate,
+ * opened. Marking it received only marks the PAYMENT confirmed — advancing
+ * the ORDER, which is what releases the artwork, is still a separate,
  * deliberate step in the panel above.
  */
 export function PaymentPanel({
@@ -17,14 +17,12 @@ export function PaymentPanel({
   method,
   status,
   amountLabel,
-  receiptKey,
   verifiedAt,
 }: {
   paymentId: string;
   method: string;
   status: string;
   amountLabel: string;
-  receiptKey: string | null;
   verifiedAt: string | null;
 }) {
   const [pending, startTransition] = useTransition();
@@ -36,7 +34,7 @@ export function PaymentPanel({
   function decide(approve: boolean) {
     setError(null);
     startTransition(async () => {
-      const result = await verifyBankTransferAction(paymentId, approve);
+      const result = await recordPaymentReceivedAction(paymentId, approve);
       if (result.error) setError(result.error);
       else setDone(approve ? "Marked as received." : "Marked as not received.");
     });
@@ -52,27 +50,6 @@ export function PaymentPanel({
         <Row label="Status" value={status.replace(/_/g, " ").toLowerCase()} />
         {verifiedAt && <Row label="Verified" value={verifiedAt} />}
       </dl>
-
-      {receiptKey ? (
-        <p className="text-sm mb-4">
-          {/*
-            A plain anchor, not next/link: this is a file download from a
-            route handler, not a page navigation. It downloads rather than
-            opening inline — a PDF rendered in this origin is a risk the
-            gallery does not need to take.
-          */}
-          <a
-            href={`/api/receipts/${receiptKey}`}
-            className="text-ink underline underline-offset-4"
-          >
-            Download the buyer&rsquo;s receipt
-          </a>
-        </p>
-      ) : (
-        <p className="text-sm text-ink-faint mb-4">
-          The buyer has not sent proof of payment yet.
-        </p>
-      )}
 
       {error && (
         <p role="alert" className="text-sm text-danger mb-3">

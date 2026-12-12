@@ -14,8 +14,6 @@ import { clearCart, useCart, type CartLine } from "@/lib/cart/store";
 import { beginCheckoutAction } from "@/lib/cart/actions";
 import { placeOrderAction } from "@/lib/orders/actions-checkout";
 import {
-  codAvailable,
-  COD_MAX_NPR,
   DISTRICTS,
   PROVINCES,
   quoteShipping,
@@ -103,9 +101,6 @@ export function CheckoutForm() {
   const [holdResult, setHoldResult] = useState<HoldState | null>(null);
   const [province, setProvince] = useState<ProvinceCode | "">("");
   const [district, setDistrict] = useState("");
-  const [chosenMethod, setMethod] = useState<
-    "BANK_TRANSFER" | "CASH_ON_DELIVERY"
-  >("BANK_TRANSFER");
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const [pending, startTransition] = useTransition();
@@ -149,18 +144,6 @@ export function CheckoutForm() {
     ? quoteShipping(district, lines.length, subtotal)
     : null;
   const total = subtotal + (shipping?.amountNpr ?? 0);
-  const codOk = district ? codAvailable(district, total) : false;
-
-  /**
-   * The method actually in force.
-   *
-   * Derived rather than corrected: choosing cash on delivery and then
-   * changing the district to one that cannot take it falls back to bank
-   * transfer on the next render, with no effect writing state back and no
-   * moment in between where the form holds an illegal combination.
-   */
-  const method: "BANK_TRANSFER" | "CASH_ON_DELIVERY" =
-    chosenMethod === "CASH_ON_DELIVERY" && !codOk ? "BANK_TRANSFER" : chosenMethod;
 
   // Null until the browser's clock is running, so a server render never
   // decides the hold has lapsed.
@@ -205,7 +188,7 @@ export function CheckoutForm() {
         district: String(formData.get("district") ?? ""),
         province: String(formData.get("province") ?? ""),
         postalCode: String(formData.get("postalCode") ?? "") || undefined,
-        paymentMethod: method,
+        paymentMethod: "CASH_ON_DELIVERY",
         note: String(formData.get("note") ?? "") || undefined,
         website: String(formData.get("website") ?? "") || undefined,
       });
@@ -398,26 +381,15 @@ export function CheckoutForm() {
         <fieldset className="space-y-4">
           <legend className="text-xl text-ink mb-4">{t("sectionPayment")}</legend>
 
-          <PaymentOption
-            checked={method === "BANK_TRANSFER"}
-            onSelect={() => setMethod("BANK_TRANSFER")}
-            label={t("payBankTransfer")}
-            note={t("payBankTransferNote")}
-          />
-
-          <PaymentOption
-            checked={method === "CASH_ON_DELIVERY"}
-            onSelect={() => setMethod("CASH_ON_DELIVERY")}
-            disabled={!codOk}
-            label={t("payCod")}
-            note={
-              district && !codOk
-                ? t("payCodUnavailable")
-                : t("payCodNote", { max: COD_MAX_NPR.toLocaleString("en-IN") })
-            }
-          />
-
-          <p className="text-xs text-ink-faint pt-2">{t("payGatewaySoon")}</p>
+          {/*
+            One method, so this states it rather than asking. A radio group
+            with a single option is a question whose answer is already
+            known, and it invites the reader to look for the others.
+          */}
+          <div className="border border-line p-4">
+            <p className="text-ink">{t("payCod")}</p>
+            <p className="text-xs text-ink-faint mt-1">{t("payCodNote")}</p>
+          </div>
         </fieldset>
       </div>
 
@@ -491,37 +463,3 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-function PaymentOption({
-  checked,
-  onSelect,
-  label,
-  note,
-  disabled,
-}: {
-  checked: boolean;
-  onSelect: () => void;
-  label: string;
-  note: string;
-  disabled?: boolean;
-}) {
-  return (
-    <label
-      className={`flex gap-3 border p-4 cursor-pointer ${
-        checked ? "border-accent" : "border-line"
-      } ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
-    >
-      <input
-        type="radio"
-        name="paymentMethod"
-        checked={checked}
-        disabled={disabled}
-        onChange={onSelect}
-        className="mt-1"
-      />
-      <span>
-        <span className="block text-ink">{label}</span>
-        <span className="block text-xs text-ink-faint mt-1">{note}</span>
-      </span>
-    </label>
-  );
-}

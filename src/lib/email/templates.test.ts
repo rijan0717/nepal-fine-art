@@ -16,7 +16,7 @@ const SAMPLES = {
     name: "Sita Gurung",
     totalNpr: 185_000,
     items: ["Sunrise over Phewa Lake"],
-    paymentMethod: "BANK_TRANSFER" as const,
+    paymentMethod: "CASH_ON_DELIVERY" as const,
     trackingToken: "tok_abc123",
   },
   ORDER_STATUS: {

@@ -8,7 +8,7 @@ import { STATUS_LABEL, nextStatuses } from "@/lib/orders/state-machine";
 import type { OrderStatus } from "@/lib/orders/types";
 import { OrderStatusForm } from "@/components/admin/order-status-form";
 import { PROVINCES } from "@/lib/shipping/nepal";
-import { getPaymentForOrder } from "@/lib/payments/receipts";
+import { getPaymentForOrder } from "@/lib/payments/queries";
 import { PaymentPanel } from "@/components/admin/payment-panel";
 
 /** Province codes are what the order stores; people read names. */
@@ -137,7 +137,6 @@ export default async function AdminOrderPage({
               method={payment.method}
               status={payment.status}
               amountLabel={`NPR ${payment.amountNpr.toLocaleString("en-IN")}`}
-              receiptKey={payment.receiptKey}
               verifiedAt={
                 payment.verifiedAt
                   ? new Date(payment.verifiedAt).toLocaleString("en-GB")

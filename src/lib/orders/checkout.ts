@@ -36,7 +36,17 @@ import { generateOrderNo } from "./order-number";
  *      set this deployment does not assume.
  */
 
-export const PAYMENT_CHOICES = ["BANK_TRANSFER", "CASH_ON_DELIVERY"] as const;
+/**
+ * What a buyer may choose at checkout.
+ *
+ * One entry, deliberately. Khalti, eSewa and Fonepay were dropped on
+ * 12/12/2026 — merchant onboarding is a long lead the gallery is not
+ * pursuing — and bank transfer went with them, so cash on delivery is the
+ * whole of it. Left as a list because the schema, the form and the Payment
+ * record all read it, so adding a gateway later is an entry here and a
+ * branch at the Payment write, not a rewrite of the checkout.
+ */
+export const PAYMENT_CHOICES = ["CASH_ON_DELIVERY"] as const;
 export type PaymentChoice = (typeof PAYMENT_CHOICES)[number];
 
 const provinceCodes = PROVINCES.map((p) => p.code) as [string, ...string[]];
@@ -251,16 +261,13 @@ export async function placeOrder(
   const shipping = quoteShipping(data.district, lines.length, subtotalNpr);
   const totalNpr = subtotalNpr + shipping.amountNpr;
 
-  // Cash on delivery is restricted by zone and value. The form hides the
-  // option outside those bounds; this is what makes hiding it meaningful.
-  if (
-    data.paymentMethod === "CASH_ON_DELIVERY" &&
-    !codAvailable(data.district, totalNpr)
-  ) {
+  // Cash on delivery is the only method, and it is offered everywhere.
+  // Kept as a check rather than deleted so that reinstating a bound is one
+  // edit in `shipping/nepal.ts` and nothing here.
+  if (!codAvailable()) {
     return {
       ok: false,
-      error:
-        "Cash on delivery is not available for this address or order value. Please choose bank transfer.",
+      error: "Cash on delivery is not available for this order.",
       fieldErrors: { paymentMethod: ["Not available for this order"] },
     };
   }
@@ -303,9 +310,9 @@ export async function placeOrder(
    * Attach the holds to the order.
    *
    * They stay ACTIVE — the piece is not SOLD until payment is confirmed — but
-   * once `order` is set the expiry sweep leaves them alone. A buyer paying by
-   * bank transfer must not lose the painting because a fifteen-minute timer
-   * ran out while they were at the bank.
+   * once `order` is set the expiry sweep leaves them alone. An order that
+   * has been placed must not lose its painting to a fifteen-minute timer
+   * while it is waiting on the courier.
    */
   await Reservation.updateMany(
     { _id: { $in: holds.map((h) => h._id) }, status: "ACTIVE", order: null },
@@ -323,10 +330,9 @@ export async function placeOrder(
   await Payment.create({
     order: orderId,
     method: data.paymentMethod,
-    status:
-      data.paymentMethod === "BANK_TRANSFER"
-        ? "AWAITING_VERIFICATION"
-        : "PENDING",
+    // Cash on delivery is PENDING until the courier hands the money over;
+    // nothing the buyer does at checkout can advance it.
+    status: "PENDING",
     amountNpr: totalNpr,
     idempotencyKey: `order:${orderId}:initial`,
   }).catch((error: unknown) => {

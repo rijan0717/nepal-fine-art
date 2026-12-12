@@ -257,12 +257,8 @@
     "chooseProvince": "Choose a province",
     "chooseDistrict": "Choose a district",
     "note": "Anything the gallery should know",
-    "payBankTransfer": "Bank transfer",
-    "payBankTransferNote": "We send account details with your confirmation. The gallery releases the piece once the transfer clears.",
     "payCod": "Cash on delivery",
-    "payCodNote": "Inside the Kathmandu Valley, on orders up to NPR {max}.",
-    "payCodUnavailable": "Cash on delivery is not available for this address or order value.",
-    "payGatewaySoon": "Khalti, eSewa and Fonepay are not yet connected. Bank transfer is available today.",
+    "payCodNote": "Pay the courier when the piece reaches you. Please have the exact amount ready — the courier will call before arriving.",
     "subtotal": "Subtotal",
     "shipping": "Delivery",
     "shippingFree": "Included",
@@ -290,8 +286,6 @@
       "REFUNDED": "Refunded"
     },
     "placedOn": "Placed on",
-    "bankDetailsTitle": "Paying by bank transfer",
-    "bankDetailsBody": "The gallery will send account details to your email address. Quote your order number as the payment reference.",
     "codTitle": "Paying on delivery",
     "codBody": "Have the exact amount ready. The courier will call before arriving.",
     "trackTitle": "Track an order",
@@ -301,13 +295,7 @@
     "trackSearching": "Searching…",
     "trackNothing": "No order found.",
     "courier": "Courier",
-    "trackingNo": "Tracking number",
-    "receiptLabel": "Photo or PDF of the transfer",
-    "receiptHint": "A screenshot from your banking app is fine. Make sure the amount and the reference are readable. Up to 10MB.",
-    "receiptSend": "Send proof of payment",
-    "receiptSending": "Uploading…",
-    "receiptThanks": "Thank you. The gallery will check it and confirm your order by email.",
-    "receiptReceived": "We have your proof of payment and are checking it. You will hear from the gallery shortly."
+    "trackingNo": "Tracking number"
   },
   "verify": {
     "title": "Verify a certificate",
