@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState, useTransition } from "react";
+import { useActionState, useState, useTransition, type ReactNode } from "react";
 import type { ArtworkFormState } from "@/lib/artworks/actions";
 import {
   quickCreateTaxonomyAction,
@@ -21,6 +21,7 @@ type Props = {
     state: ArtworkFormState,
     formData: FormData,
   ) => Promise<ArtworkFormState>;
+  artists: { id: string; nameEn: string }[];
   categories: Option[];
   places: Option[];
   themes: Option[];
@@ -30,12 +31,15 @@ type Props = {
     titleNe: string | null;
     slugEn: string;
     slugNe: string;
+    summaryEn: string | null;
+    summaryNe: string | null;
     storyEn: string | null;
     storyNe: string | null;
     type: string;
     status: string;
     orientation: string;
     physicalLocation: string;
+    artistId: string | null;
     categoryId: string | null;
     placeId: string | null;
     themeIds: string[];
@@ -56,22 +60,39 @@ type Props = {
     seoDescNe: string | null;
   }>;
   submitLabel: string;
+  /**
+   * Buttons that belong beside Save — Preview, Archive — rendered INSIDE
+   * the form so they sit in the same row as it.
+   *
+   * Anything passed here must not be a `<form>`: a form inside a form is
+   * invalid HTML and the browser drops the inner one. An action other
+   * than saving belongs on a `<button formAction>` instead, with
+   * `formNoValidate` so an empty required field cannot block it.
+   */
+  secondaryActions?: ReactNode;
 };
 
 export function ArtworkForm({
   action,
+  artists,
   categories,
   places,
   themes,
   badges,
   defaults = {},
   submitLabel,
+  secondaryActions,
 }: Props) {
   const [state, formAction, pending] = useActionState(action, {});
   const [categoryOptions, setCategoryOptions] = useState(categories);
   const [placeOptions, setPlaceOptions] = useState(places);
   const [themeOptions, setThemeOptions] = useState(themes);
 
+  // Falls back to the first artist on the roster, which for a single-artist
+  // gallery means the field is already right and nobody has to touch it.
+  const [selectedArtistId, setSelectedArtistId] = useState(
+    defaults.artistId ?? artists[0]?.id ?? "",
+  );
   const [selectedCategoryId, setSelectedCategoryId] = useState(
     defaults.categoryId ?? "",
   );
@@ -99,6 +120,28 @@ export function ArtworkForm({
 
   return (
     <form action={formAction} className="space-y-10">
+      {/*
+        SAVE AT THE TOP, NOT THE BOTTOM.
+
+        This form is eight sections long. The button that commits it used
+        to sit under the last of them, which meant every small correction
+        — a price, a status, one Nepali title — ended in a scroll to the
+        bottom of a page the editor had no other reason to visit. Sticky,
+        so it is still there after the scroll that a long edit needs, and
+        in the same row as Preview and Archive because those are the three
+        things you do to a record and they belong together.
+      */}
+      <div className="sticky top-0 z-20 -mt-2 flex flex-wrap items-center justify-end gap-3 border-b border-line bg-paper/95 py-3 backdrop-blur">
+        {secondaryActions}
+        <button
+          type="submit"
+          disabled={pending}
+          className="bg-ink text-paper px-6 py-2.5 text-sm hover:bg-deep transition-colors disabled:opacity-50"
+        >
+          {pending ? "Saving…" : submitLabel}
+        </button>
+      </div>
+
       <FormError message={state.error} />
 
       {/* ------------------------------------------------------------------ */}
@@ -130,6 +173,45 @@ export function ArtworkForm({
               name="titleNe"
               lang="ne"
               defaultValue={defaults.titleNe ?? ""}
+              className={inputClass}
+            />
+          </Field>
+
+          {/* The short description, above the story and spanning the two
+              columns. It is the line a buyer reads in the gallery's list
+              view, where there is room for a sentence beside the picture
+              and none for a story. Left empty, the list shows the medium
+              and the year as before — so this is an addition to a row, not
+              a hole in one. */}
+          <Field
+            label="Short description (English)"
+            htmlFor="summaryEn"
+            errors={err("summaryEn")}
+            hint="One or two lines, shown in the gallery's list view. 300 characters at most."
+          >
+            <textarea
+              id="summaryEn"
+              name="summaryEn"
+              rows={2}
+              maxLength={300}
+              defaultValue={defaults.summaryEn ?? ""}
+              className={inputClass}
+            />
+          </Field>
+
+          <Field
+            label="Short description (Nepali)"
+            htmlFor="summaryNe"
+            errors={err("summaryNe")}
+            hint="Leave empty to fall back to English."
+          >
+            <textarea
+              id="summaryNe"
+              name="summaryNe"
+              lang="ne"
+              rows={2}
+              maxLength={300}
+              defaultValue={defaults.summaryNe ?? ""}
               className={inputClass}
             />
           </Field>
@@ -173,6 +255,31 @@ export function ArtworkForm({
             Manage categories, places &amp; themes →
           </Link>
         </div>
+
+        {/* Who painted it.
+
+            The schema has always required this and nothing ever asked:
+            every new work was attributed to whichever artist the database
+            returned first, which was invisible while the gallery
+            represented one painter and wrong the moment it represented
+            two. */}
+        <Field label="Artist" htmlFor="artistId">
+          <select
+            id="artistId"
+            name="artistId"
+            required
+            value={selectedArtistId}
+            onChange={(e) => setSelectedArtistId(e.target.value)}
+            className={inputClass}
+          >
+            {artists.length === 0 && <option value="">No artists yet</option>}
+            {artists.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.nameEn}
+              </option>
+            ))}
+          </select>
+        </Field>
 
         <div className="grid gap-5 md:grid-cols-3">
           <div>
@@ -504,29 +611,47 @@ export function ArtworkForm({
             figure a buyer sees cannot disagree with the figure the
             gallery meant.
           */}
-          <Field
-            label="Was (NPR)"
-            htmlFor="compareAtNpr"
-            errors={err("compareAtNpr")}
-            hint="Leave blank for no discount. Must be above the price."
-          >
-            <input
-              id="compareAtNpr"
-              name="compareAtNpr"
-              type="number"
-              min="0"
-              step="1"
-              value={compareAtNpr}
-              onChange={(e) => setCompareAtNpr(e.target.value)}
-              className={inputClass}
-            />
-            <div className="mt-2 flex items-center gap-3">
+          {/* One grid cell holding the field AND its preview. Without the
+              wrapper the preview becomes a cell of its own and takes the
+              place of the next control in the row. */}
+          <div className="space-y-2.5">
+            <Field
+              label="Was (NPR)"
+              htmlFor="compareAtNpr"
+              errors={err("compareAtNpr")}
+              hint="Leave blank for no discount. Must be above the price."
+            >
+              <input
+                id="compareAtNpr"
+                name="compareAtNpr"
+                type="number"
+                min="0"
+                step="1"
+                value={compareAtNpr}
+                onChange={(e) => setCompareAtNpr(e.target.value)}
+                className={inputClass}
+              />
+            </Field>
+
+            {/*
+              OUTSIDE THE FIELD, NOT INSIDE IT.
+
+              `Field` renders its hint and its error AFTER whatever it is
+              given, so a preview passed as a child landed between the
+              input and the sentence explaining the input — a 56px rosette
+              wedged into the gap, overlapping the hint beneath it and
+              pushing the next row of the grid out of alignment. It is its
+              own block now, under the complete field, at a size that
+              belongs in a form: an editor needs to see WHICH badge and
+              WHAT figure, not the badge at the size a buyer sees it.
+            */}
+            <div className="flex items-center gap-2.5 border-t border-line pt-2.5">
               {discount ? (
                 <>
                   <DiscountBadge
                     percent={discount.percent}
                     locale="en"
-                    className="block h-14 w-14 shrink-0"
+                    className="block h-9 w-9 shrink-0"
                   />
                   <p className="text-xs text-ink-muted">
                     {discount.percent}% off — the buyer keeps{" "}
@@ -544,7 +669,7 @@ export function ArtworkForm({
                 </p>
               )}
             </div>
-          </Field>
+          </div>
 
           <Field
             label="Quantity"
@@ -645,15 +770,6 @@ export function ArtworkForm({
         </div>
       </section>
 
-      <div className="flex items-center gap-4">
-        <button
-          type="submit"
-          disabled={pending}
-          className="bg-ink text-paper px-6 py-3 text-sm hover:bg-deep transition-colors disabled:opacity-50"
-        >
-          {pending ? "Saving…" : submitLabel}
-        </button>
-      </div>
     </form>
   );
 }

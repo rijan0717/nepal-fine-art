@@ -39,6 +39,22 @@ const schema = z.object({
   contactAddressNe: z.string().trim().max(200).default(""),
   contactHours: z.string().trim().max(200).default(""),
   contactHoursNe: z.string().trim().max(200).default(""),
+  /**
+   * Validated harder than the telephone number, because this one is not
+   * read by a person. A wa.me link takes digits only, so a value that does
+   * not reduce to a plausible number produces a button that opens WhatsApp
+   * on an error page — and the gallery would never find out, because from
+   * the admin screen it still looks like a number.
+   */
+  contactWhatsapp: z
+    .string()
+    .trim()
+    .max(40)
+    .default("")
+    .refine(
+      (value) => value === "" || /^\d{7,15}$/.test(value.replace(/\D/g, "")),
+      "Enter the number in full international form, for example +977 98XXXXXXXX",
+    ),
 });
 
 export async function saveSiteSettingsAction(

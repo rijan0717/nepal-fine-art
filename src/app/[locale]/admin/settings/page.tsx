@@ -6,6 +6,7 @@ import { machineProvider } from "@/lib/translations/machine";
 import { outboxHealth } from "@/lib/email/outbox";
 import { contactChannels } from "@/lib/contact/channels";
 import { systemWarnings } from "@/lib/admin/system-status";
+import { getSiteSettings } from "@/lib/settings/queries";
 
 export const metadata = { title: "System status", robots: { index: false } };
 
@@ -31,7 +32,7 @@ export default async function SystemStatusPage() {
   const storage = describeStorage();
   const translate = machineProvider();
   const outbox = await outboxHealth();
-  const channels = contactChannels();
+  const channels = contactChannels(await getSiteSettings());
   const warnings = await systemWarnings();
 
   const rows = [
@@ -90,8 +91,8 @@ export default async function SystemStatusPage() {
           : "Not set",
       detail:
         channels.phoneDial || channels.whatsapp
-          ? "Shown on the commissions pages."
-          : "The call and WhatsApp buttons are hidden until NEXT_PUBLIC_GALLERY_PHONE or NEXT_PUBLIC_WHATSAPP_NUMBER is set.",
+          ? "Shown on the commissions pages, and as the chat button on every artwork page."
+          : "The call and WhatsApp buttons are hidden until a number is entered under Gallery details, or NEXT_PUBLIC_GALLERY_PHONE / NEXT_PUBLIC_WHATSAPP_NUMBER is set.",
     },
   ];
 
@@ -143,6 +144,13 @@ export default async function SystemStatusPage() {
           className="underline underline-offset-4 hover:text-ink"
         >
           Keys &amp; services
+        </Link>
+        ; the telephone and WhatsApp numbers are edited under{" "}
+        <Link
+          href="/admin/site"
+          className="underline underline-offset-4 hover:text-ink"
+        >
+          Gallery details
         </Link>
         . The rest comes from the environment — see the README.{" "}
         <Link

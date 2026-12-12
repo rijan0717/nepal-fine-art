@@ -1,17 +1,17 @@
 import {
   LoadingShell,
   SkeletonHeading,
-  SkeletonForm,
+  SkeletonRows,
 } from "@/components/ui/skeleton";
 
 /**
- * The artist's own page.
+ * The roster of artists the gallery represents.
  */
-export default function AdminArtistLoading() {
+export default function AdminArtistsLoading() {
   return (
     <LoadingShell>
       <SkeletonHeading />
-      <SkeletonForm fields={5} />
+      <SkeletonRows count={6} />
     </LoadingShell>
   );
 }

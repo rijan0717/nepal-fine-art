@@ -143,8 +143,8 @@ const GROUPS: { heading: string; items: Item[] }[] = [
         icon: "taxonomy",
       },
       {
-        href: "/admin/artist",
-        label: "The artist",
+        href: "/admin/artists",
+        label: "Artists",
         minimum: "EDITOR",
         icon: "artworks",
       },

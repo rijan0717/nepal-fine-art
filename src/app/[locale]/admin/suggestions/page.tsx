@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { ConfirmDelete } from "@/components/admin/confirm-delete";
 import { requireRole } from "@/lib/auth/guards";
 import { listSuggestions } from "@/lib/translations/queries";
 import {
   acceptSuggestionAction,
+  deleteSuggestionAction,
   rejectSuggestionAction,
 } from "@/lib/translations/actions";
 import { KINDS, isTranslatableKind } from "@/lib/translations/registry";
@@ -107,6 +109,11 @@ export default async function SuggestionsPage({
                         Accept and apply
                       </button>
                     </form>
+                    <ConfirmDelete
+                      action={deleteSuggestionAction.bind(null, row.id)}
+                      label="Delete"
+                      question="Delete this suggestion?"
+                    />
                     <form action={rejectSuggestionAction.bind(null, row.id)}>
                       <button
                         type="submit"

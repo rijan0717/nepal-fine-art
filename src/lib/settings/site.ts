@@ -53,6 +53,21 @@ export const SITE_SETTING_FIELDS = [
     fallback: "hoursValue",
     translatable: true,
   },
+  {
+    key: "contactWhatsapp",
+    label: "WhatsApp number",
+    /**
+     * The only field here with no catalogue fallback, and deliberately so.
+     * An address printed slightly wrong is a nuisance; a chat button that
+     * opens a conversation with a number the gallery does not own means a
+     * stranger reading enquiries about work they are not selling. Unset
+     * renders no button at all.
+     */
+    hint: "Full international form — +977 98XXXXXXXX. Shows a WhatsApp button on every artwork page. Blank hides it.",
+    type: "tel",
+    fallback: null,
+    translatable: false,
+  },
 ] as const;
 
 export type SiteSettingField = (typeof SITE_SETTING_FIELDS)[number];

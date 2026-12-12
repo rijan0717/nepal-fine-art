@@ -125,6 +125,13 @@ export const routing = defineRouting({
     "/admin/translations/[id]": "/admin/translations/[id]",
     "/admin/suggestions": "/admin/suggestions",
 
+    // The admin's preview of an artwork, rendered in the STOREFRONT chrome
+    // so an editor checks their work against the page a buyer gets. It is
+    // staff-only and noindex, so like the admin it keeps one path in both
+    // languages — but it sits in the site route group, which is what gives
+    // it the real header and footer.
+    "/preview/artworks/[id]": "/preview/artworks/[id]",
+
     "/type-test": "/type-test",
 
     // CMS pages, at the root. Declared LAST: next-intl matches in order

@@ -29,6 +29,9 @@ export default async function AdminSitePage() {
   // so an empty box is never a mystery.
   const fallbacks: Record<string, string> = {};
   for (const field of SITE_SETTING_FIELDS) {
+    // Not every field has one: a blank WhatsApp number renders no button
+    // rather than a built-in wording, so there is nothing to preview.
+    if (!field.fallback) continue;
     fallbacks[field.key] = en(field.fallback);
     if (field.translatable) fallbacks[`${field.key}Ne`] = ne(field.fallback);
   }

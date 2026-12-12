@@ -130,12 +130,19 @@ export function SkeletonHeading({
  * keeping a second copy — two placeholders for one grid drift apart,
  * and the drift shows as a jump at exactly the moment the skeleton
  * exists to prevent one.
+ *
+ * The full-width case only: the real grid narrows to one or two
+ * centred columns when it holds fewer than four pieces, and the
+ * placeholder cannot know the count before the query answers. Guessing
+ * the wide layout is right, because that is what a full page of results
+ * looks like and a short list settles upwards rather than pushing the
+ * page down.
  */
 export function SkeletonCardGrid({ count = 8 }: { count?: number }) {
   return (
     <div
       aria-hidden="true"
-      className="grid gap-x-6 gap-y-12 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+      className="grid gap-x-4 gap-y-8 sm:gap-x-6 sm:gap-y-12 grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
     >
       {Array.from({ length: count }, (_, i) => (
         <div key={i}>

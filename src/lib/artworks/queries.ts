@@ -27,7 +27,7 @@ const PUBLIC_WHERE = {
 } as const;
 
 const LIST_FIELDS =
-  "slugEn slugNe titleEn titleNe status physicalLocation type orientation priceNpr compareAtNpr mediumEn mediumNe widthCm heightCm year sizeBand images themes badges";
+  "slugEn slugNe titleEn titleNe summaryEn summaryNe status physicalLocation type orientation priceNpr compareAtNpr mediumEn mediumNe widthCm heightCm year sizeBand images themes badges";
 
 export type ArtworkListItem = {
   id: string;
@@ -35,6 +35,10 @@ export type ArtworkListItem = {
   slugNe: string;
   titleEn: string;
   titleNe: string | null;
+  /** The short description. Shown in the list view, where a row has the
+   *  width for a sentence and the grid does not. */
+  summaryEn: string | null;
+  summaryNe: string | null;
   status: string;
   physicalLocation: string | null;
   type: string;
@@ -82,7 +86,16 @@ export type GalleryFilters = {
   /** A colour family, not a colour. See `media/palette.ts`. */
   colour?: string;
   availability?: "available" | "sold";
-  sort?: "newest" | "price-asc" | "price-desc";
+  /**
+   * ONLY WHAT THE DATA CAN ANSWER.
+   *
+   * No "popularity" and no "best selling": this catalogue sells
+   * one-of-a-kind originals, so a sales count is 0 or 1 for almost every
+   * record and an order built on it would be noise presented as a
+   * ranking. A sort the shop cannot honestly compute does not belong in
+   * the menu that offers it.
+   */
+  sort?: "newest" | "price-asc" | "price-desc" | "title-asc";
 };
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -95,6 +108,8 @@ function toListItem(doc: any): ArtworkListItem {
     slugNe: doc.slugNe,
     titleEn: doc.titleEn,
     titleNe: doc.titleNe ?? null,
+    summaryEn: doc.summaryEn ?? null,
+    summaryNe: doc.summaryNe ?? null,
     status: doc.status,
     physicalLocation: doc.physicalLocation ?? null,
     type: doc.type,
@@ -257,6 +272,11 @@ function sortFor(sort: GalleryFilters["sort"]): Record<string, SortOrder> {
       return { priceNpr: 1, publishedAt: -1 };
     case "price-desc":
       return { priceNpr: -1, publishedAt: -1 };
+    case "title-asc":
+      // English, because that is the field every record is guaranteed to
+      // have — a Nepali title is optional and sorting on it would put
+      // every untranslated work in one lump at the end.
+      return { titleEn: 1 };
     default:
       return { publishedAt: -1 };
   }
@@ -434,24 +454,14 @@ export async function listHeroArtworks(take = 6): Promise<HeroArtwork[]> {
 
 /** Resolves a slug from EITHER locale, so an English link shared with a
  *  Nepali reader still opens the right piece. */
-export async function getArtworkBySlug(slug: string) {
-  "use cache";
-  cacheTag(ARTWORKS_TAG);
-  cacheLife("hours");
-
-  await connectDb();
-  const doc: any = await Artwork.findOne({
-    ...PUBLIC_WHERE,
-    $or: [{ slugEn: slug }, { slugNe: slug }],
-  })
-    .populate("artist")
-    .populate("place")
-    .populate("themes")
-    .populate({ path: "badges", match: { published: { $ne: false } }, select: "nameEn nameNe tone position", options: { sort: { position: 1 } } })
-    .lean();
-
-  if (!doc) return null;
-
+/**
+ * One artwork document, as the detail page wants it.
+ *
+ * Shared by the public page and the admin preview so the two cannot
+ * drift: a preview that maps its own fields is a preview that eventually
+ * shows a field the shop does not, which defeats the point of having one.
+ */
+function toArtworkDetail(doc: any) {
   return {
     id: String(doc._id),
     slugEn: doc.slugEn as string,
@@ -520,6 +530,61 @@ export async function getArtworkBySlug(slug: string) {
     })),
   };
 }
+
+/** The populate chain the detail mapping expects. Written once so a
+ *  field added to one reader cannot be missing from the other. */
+function withDetailRelations<T extends { populate: (...args: any[]) => T }>(
+  query: T,
+): T {
+  return query
+    .populate("artist")
+    .populate("place")
+    .populate("themes")
+    .populate({
+      path: "badges",
+      match: { published: { $ne: false } },
+      select: "nameEn nameNe tone position",
+      options: { sort: { position: 1 } },
+    });
+}
+
+export async function getArtworkBySlug(slug: string) {
+  "use cache";
+  cacheTag(ARTWORKS_TAG);
+  cacheLife("hours");
+
+  await connectDb();
+  const doc: any = await withDetailRelations(
+    Artwork.findOne({
+      ...PUBLIC_WHERE,
+      $or: [{ slugEn: slug }, { slugNe: slug }],
+    }),
+  ).lean();
+
+  if (!doc) return null;
+  return toArtworkDetail(doc);
+}
+
+/**
+ * The same artwork, by id, WITHOUT the published filter.
+ *
+ * For the admin's preview and nothing else — every caller must have
+ * checked a role first; this function cannot, because it is the query
+ * layer and has no session. It is deliberately NOT cached: an editor
+ * pressing "Preview" straight after saving must see what they just
+ * saved, and `cacheLife("hours")` would hand them the version from
+ * before their edit and let them publish believing it was right.
+ */
+export async function getArtworkForPreview(id: string) {
+  await connectDb();
+  const doc: any = await withDetailRelations(
+    Artwork.findOne({ _id: id, deletedAt: null }),
+  ).lean();
+
+  if (!doc) return null;
+  return toArtworkDetail(doc);
+}
+
 
 export type ArtworkDetail = NonNullable<
   Awaited<ReturnType<typeof getArtworkBySlug>>

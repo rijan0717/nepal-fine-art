@@ -249,6 +249,11 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
  * expiring and the next request that can legitimately rotate it.
  */
 export async function peekSessionUser(): Promise<SessionUser | null> {
+  // Request-bound for the same reason `readSessionUser` is: verifying the
+  // access token reads the clock, and the prerender pass flags that even on
+  // a route the cookie read has already made dynamic.
+  await connection();
+
   const jar = await cookies();
   const access = jar.get(ACCESS_COOKIE)?.value;
   if (!access) return null;
