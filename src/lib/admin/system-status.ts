@@ -23,7 +23,7 @@ export type SystemWarning = {
 };
 
 export async function systemWarnings(): Promise<SystemWarning[]> {
-  const mail = describeTransport();
+  const mail = await describeTransport();
   const storage = describeStorage();
   const outbox = await outboxHealth();
 
@@ -32,7 +32,9 @@ export async function systemWarnings(): Promise<SystemWarning[]> {
   if (!mail.delivers) {
     warnings.push({
       key: "email",
-      label: "No email is being delivered",
+      label: mail.suppressed
+        ? "Email sending is switched off"
+        : "No email is being delivered",
       severity: "high",
     });
   }

@@ -23,7 +23,7 @@ import { defaultLocale, locales, type Locale } from "@/i18n/routing";
 const TTL_SECONDS = 600;
 
 export async function GET(request: NextRequest) {
-  const config = googleConfig();
+  const config = await googleConfig();
   if (!config) {
     return NextResponse.json(
       { error: "Google sign-in is not configured on this deployment." },

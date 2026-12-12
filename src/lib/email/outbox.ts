@@ -89,7 +89,7 @@ export type ProcessSummary = {
 export async function processOutbox(limit = 20): Promise<ProcessSummary> {
   await connectDb();
 
-  const transport = getTransport();
+  const transport = await getTransport();
   const summary: ProcessSummary = {
     claimed: 0,
     sent: 0,

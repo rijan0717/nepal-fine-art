@@ -28,6 +28,25 @@ npm run dev
 
 Open http://localhost:3000.
 
+### Keys the gallery enters for itself
+
+Email delivery and Google sign-in are configured in the admin area, under
+**Keys & services** (`/admin/integrations`), not in `.env.local`. Paste a
+Resend key and queued mail starts being delivered; paste a Google client ID
+and secret and "Continue with Google" appears on the sign-in and
+create-account pages. Nothing is rendered or sent while a key is absent.
+
+Stored keys are encrypted with AES-256-GCM before they are written, using a
+key derived from `AUTH_SECRET` — so **rotating `AUTH_SECRET` means entering
+them again**, and the screen reports them as unset rather than pretending
+otherwise. The encryption protects a leaked database dump, not a
+compromised server: anything that can read `AUTH_SECRET` can read the keys.
+
+The environment variables below still work and are reported on that screen
+as coming from the environment, which suits a platform secret store. A
+value entered in the admin area takes precedence, because that is the one
+the gallery can change.
+
 ### Environment
 
 Set these in `.env.local`:
@@ -37,14 +56,14 @@ Set these in `.env.local`:
 | `MONGODB_URI` | Connection string. Defaults to `mongodb://127.0.0.1:27017/nepal_fine_art`, so a local `mongod` needs no configuration at all. |
 | `AUTH_SECRET` | Signs session tokens. Minimum 16 characters — `openssl rand -base64 32`. |
 | `NEXT_PUBLIC_SITE_URL` | Absolute origin for canonical URLs, sitemap and Open Graph. Also builds the Google redirect URI. |
-| `GOOGLE_CLIENT_ID` | Optional. Google OAuth client. Leave unset and the "Continue with Google" button is simply not rendered. |
+| `GOOGLE_CLIENT_ID` | Optional fallback for the client ID entered under Keys & services. Unset in both and the "Continue with Google" button is simply not rendered. |
 | `GOOGLE_CLIENT_SECRET` | Optional, as above. |
 | `CRON_SECRET` | Required by `/api/cron/sweep`. Minimum 16 characters. Without it the sweep endpoint refuses every request, so reservations never expire. |
-| `EMAIL_TRANSPORT` | `log` (default) or `resend`. With `log`, messages are written to the server log and nothing is delivered. |
-| `RESEND_API_KEY` | Required when `EMAIL_TRANSPORT=resend`. |
-| `EMAIL_FROM` | Sender address, e.g. `Nepal Fine Art Gallery <orders@example.com>`. |
+| `EMAIL_TRANSPORT` | Optional override. Only `log` is meaningful: it suppresses delivery even when a key is present, which is what a staging deployment wants. Otherwise the presence of a Resend key decides, so there is no pair of settings that can disagree. |
+| `RESEND_API_KEY` | Optional fallback for the key entered under Keys & services. |
+| `EMAIL_FROM` | Sender address, e.g. `Nepal Fine Art Gallery <orders@example.com>`. Also editable under Keys & services. |
 | `CMS_DATABASE_URL` | SQLite file for the blog and pages CMS. Defaults to `file:./prisma/cms.db`. |
-| `MEDIA_PRIVATE_DIR` | Where payment receipts are written. Must stay outside the web root. Defaults to `.private-uploads`. |
+| `MEDIA_PRIVATE_DIR` | Where private uploads — commission reference photographs — are written. Must stay outside the web root. Defaults to `.private-uploads`. |
 | `MEDIA_STORAGE` | `local` (default). Where processed images are written. |
 | `MEDIA_WATERMARK` | Optional text drawn into the corner of every derivative. Unset means no watermark. |
 | `MEDIA_PUBLIC_DIR` / `MEDIA_MASTER_DIR` | Override the derivative and master directories. Masters must stay outside the web root. |

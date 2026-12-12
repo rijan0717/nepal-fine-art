@@ -47,7 +47,7 @@ export default async function LoginPage({
       <CredentialsForm
         mode="login"
         action={loginAction}
-        googleEnabled={isGoogleEnabled()}
+        googleEnabled={await isGoogleEnabled()}
         notice={key ? t(key) : undefined}
         next={isNextKey(next) ? next : undefined}
       />

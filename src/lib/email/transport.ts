@@ -1,4 +1,5 @@
 import "server-only";
+import { emailCredentials } from "@/lib/integrations/config";
 import type { RenderedEmail } from "./templates";
 
 /**
@@ -10,6 +11,11 @@ import type { RenderedEmail } from "./templates";
  * finished and tested now, and the provider becomes a config change later.
  *
  * Nothing above this file knows which transport is in use.
+ *
+ * The credentials come from `integrations/config`, which reads what the
+ * gallery entered on the admin screen and falls back to the environment.
+ * That is why everything here is async now: choosing a transport involves
+ * a database read, where it used to be a look at process.env.
  */
 
 export type SendResult =
@@ -21,9 +27,7 @@ export type Transport = {
   send(to: string, message: RenderedEmail): Promise<SendResult>;
 };
 
-function from(): string {
-  return process.env.EMAIL_FROM ?? "Nepal Fine Art Gallery <onboarding@resend.dev>";
-}
+const DEFAULT_FROM = "Nepal Fine Art Gallery <onboarding@resend.dev>";
 
 /**
  * The default. Writes the message to the server log and reports success.
@@ -54,20 +58,26 @@ const logTransport: Transport = {
 const resendTransport: Transport = {
   name: "resend",
   async send(to, message) {
-    const key = process.env.RESEND_API_KEY;
-    if (!key) {
-      return { ok: false, error: "RESEND_API_KEY is not set", retryable: false };
+    const { apiKey, from } = await emailCredentials();
+    if (!apiKey) {
+      return {
+        ok: false,
+        // Not retryable: no amount of waiting will produce a key. The
+        // message stays queued for the next run, when there may be one.
+        error: "No Resend API key is set, under Keys and services.",
+        retryable: false,
+      };
     }
 
     try {
       const response = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: {
-          authorization: `Bearer ${key}`,
+          authorization: `Bearer ${apiKey}`,
           "content-type": "application/json",
         },
         body: JSON.stringify({
-          from: from(),
+          from: from ?? DEFAULT_FROM,
           to: [to],
           subject: message.subject,
           text: message.text,
@@ -93,30 +103,41 @@ const resendTransport: Transport = {
   },
 };
 
-export function getTransport(): Transport {
-  switch (process.env.EMAIL_TRANSPORT) {
-    case "resend":
-      return resendTransport;
-    case "log":
-    case undefined:
-    case "":
-      return logTransport;
-    default:
-      // An unrecognised name is a typo in the environment. Falling back to
-      // the log transport is safer than throwing inside the worker, but it
-      // must be loud.
-      console.warn(
-        `[email] unknown EMAIL_TRANSPORT ${JSON.stringify(process.env.EMAIL_TRANSPORT)}; falling back to the log transport`,
-      );
-      return logTransport;
-  }
+/**
+ * Which transport is in force.
+ *
+ * THE KEY DECIDES. There is no longer a variable naming a provider to
+ * keep in step with the credential for it: a key entered under Keys and
+ * services means mail is sent, and no key means it is logged. The pair of
+ * settings that could disagree with each other is gone, and so is the
+ * commonest way an outbox goes quiet — a provider named with no key, or a
+ * key present with nothing selected.
+ *
+ * `EMAIL_TRANSPORT=log` is still honoured as an explicit override, which
+ * is what a staging deployment wants: real credentials present, nothing
+ * actually leaving the building.
+ */
+export async function getTransport(): Promise<Transport> {
+  if (process.env.EMAIL_TRANSPORT === "log") return logTransport;
+
+  const { apiKey } = await emailCredentials();
+  return apiKey ? resendTransport : logTransport;
 }
 
 /** For the admin dashboard: whether real mail is going anywhere. */
-export function describeTransport(): { name: string; delivers: boolean } {
-  const transport = getTransport();
+export async function describeTransport(): Promise<{
+  name: string;
+  delivers: boolean;
+  /** True when a key exists but sending is switched off on purpose. */
+  suppressed: boolean;
+}> {
+  const { apiKey } = await emailCredentials();
+  const suppressed = process.env.EMAIL_TRANSPORT === "log" && Boolean(apiKey);
+  const transport = await getTransport();
+
   return {
     name: transport.name,
-    delivers: transport.name !== "log" && Boolean(process.env.RESEND_API_KEY),
+    delivers: transport.name === "resend",
+    suppressed,
   };
 }

@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { createRemoteJWKSet, jwtVerify } from "jose";
+import { googleCredentials } from "@/lib/integrations/config";
 
 /**
  * Google sign-in, implemented directly against Google's OpenID Connect
@@ -52,26 +53,32 @@ export type GoogleConfig = {
  * Configuration, or null when Google sign-in is not set up.
  *
  * Returning null rather than throwing is deliberate: a deployment without
- * Google credentials is a perfectly valid deployment, and it should hide the
- * button rather than crash the login page.
+ * Google credentials is a perfectly valid deployment, and it should hide
+ * the button rather than crash the login page.
+ *
+ * Async because the credentials are whatever the gallery entered under
+ * Keys and services, falling back to the environment — so this is a
+ * database read, not a look at process.env. Both callers already await
+ * something; the sign-in pages are server components and the OAuth
+ * handlers are route handlers.
  */
-export function googleConfig(): GoogleConfig | null {
-  const clientId = process.env.GOOGLE_CLIENT_ID;
-  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
-  if (!clientId || !clientSecret) return null;
+export async function googleConfig(): Promise<GoogleConfig | null> {
+  const credentials = await googleCredentials();
+  if (!credentials) return null;
 
   const origin = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
   return {
-    clientId,
-    clientSecret,
+    ...credentials,
     // Must match a redirect URI registered in the Google Cloud console
-    // exactly, including the scheme and any trailing path.
+    // exactly, including the scheme and any trailing path. The admin
+    // screen prints this string for exactly that reason.
     redirectUri: `${origin}/api/auth/google/callback`,
   };
 }
 
-export function isGoogleEnabled(): boolean {
-  return googleConfig() !== null;
+/** Whether to render the button. */
+export async function isGoogleEnabled(): Promise<boolean> {
+  return (await googleConfig()) !== null;
 }
 
 /** URL-safe random, used for the state and the PKCE verifier. */
