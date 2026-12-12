@@ -14,9 +14,6 @@ import type { SearchResults } from "@/lib/artworks/search";
 
 type Variant = "header" | "inline" | "homepage";
 
-const QUICK_PROMPTS_EN = ["Himalaya", "Patan", "Paintings", "Phewa", "Gouache"];
-const QUICK_PROMPTS_NE = ["हिमाल", "पाटन", "चित्रकला", "फेवा", "मौलिक"];
-
 /**
  * Strong, live bilingual search across artworks, categories, themes and places.
  *
@@ -136,7 +133,7 @@ export function HeaderSearch({
     if (!next.trim()) {
       setResults(null);
       setLoading(false);
-      setDropdownOpen(isHomepage);
+      setDropdownOpen(false);
     } else {
       setLoading(true);
       setDropdownOpen(true);
@@ -176,7 +173,6 @@ export function HeaderSearch({
 
   const trimmed = term.trim();
   const showResults = dropdownOpen && trimmed.length >= 1;
-  const showQuickPrompts = dropdownOpen && trimmed.length === 0 && isHomepage;
   const galleryAction = locale === "ne" ? "/ne/kalakriti" : "/artworks";
 
   return (
@@ -222,11 +218,11 @@ export function HeaderSearch({
           name="q"
           type="search"
           role="combobox"
-          aria-expanded={showResults || showQuickPrompts}
+          aria-expanded={showResults}
           aria-controls={listId}
           aria-autocomplete="list"
           value={term}
-          onFocus={() => setDropdownOpen(true)}
+          onFocus={() => setDropdownOpen(term.trim().length > 0)}
           onChange={(event) => handleTermChange(event.target.value)}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
@@ -287,33 +283,6 @@ export function HeaderSearch({
           <SearchIcon className="h-[18px] w-[18px]" />
           <span className="sr-only">{label}</span>
         </button>
-      )}
-
-      {/* Quick suggestions on focus when homepage search is empty */}
-      {showQuickPrompts && (
-        <div
-          id={listId}
-          className="absolute inset-x-0 top-[calc(100%+0.5rem)] z-50 border border-line bg-white p-4 shadow-lg"
-        >
-          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-faint mb-2.5">
-            {ne ? "लोकप्रिय खोजहरू" : "Try typing a letter or pick a topic"}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {(ne ? QUICK_PROMPTS_NE : QUICK_PROMPTS_EN).map((sample) => (
-              <button
-                key={sample}
-                type="button"
-                onClick={() => {
-                  handleTermChange(sample);
-                  input.current?.focus();
-                }}
-                className="rounded-full border border-line bg-paper-sunk px-3 py-1 text-xs font-medium text-ink-muted hover:border-[#1E2557] hover:text-[#1E2557] transition-colors"
-              >
-                {sample}
-              </button>
-            ))}
-          </div>
-        </div>
       )}
 
       {/* Live results popover (triggers from 1 letter typed) */}
