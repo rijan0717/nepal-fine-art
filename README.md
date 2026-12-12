@@ -53,7 +53,7 @@ Set these in `.env.local`:
 
 | Variable | Purpose |
 |---|---|
-| `MONGODB_URI` | Connection string. Defaults to `mongodb://127.0.0.1:27017/nepal_fine_art`, so a local `mongod` needs no configuration at all. |
+| `MONGODB_URI` | Connection string. Required — there is no default, so that a missing value fails loudly instead of writing into another project's database. For a local `mongod`: `mongodb://127.0.0.1:27017/nepal_fine_art`. |
 | `AUTH_SECRET` | Signs session tokens. Minimum 16 characters — `openssl rand -base64 32`. |
 | `NEXT_PUBLIC_SITE_URL` | Absolute origin for canonical URLs, sitemap and Open Graph. Also builds the Google redirect URI. |
 | `GOOGLE_CLIENT_ID` | Optional fallback for the client ID entered under Keys & services. Unset in both and the "Continue with Google" button is simply not rendered. |

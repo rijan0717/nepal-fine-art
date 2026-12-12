@@ -13,8 +13,15 @@ import mongoose from "mongoose";
  * reserve the same painting, asserting that exactly one succeeds.
  */
 
-const URI =
-  process.env.MONGODB_URI ?? "mongodb://127.0.0.1:27017/nepal_fine_art";
+// No fallback: this script writes test documents, so a default URI would put
+// them in whichever database the string happened to name.
+const URI = process.env.MONGODB_URI;
+if (!URI) {
+  console.error(
+    "MONGODB_URI is not set. Add it to .env.local, e.g. mongodb://127.0.0.1:27017/nepal_fine_art",
+  );
+  process.exit(1);
+}
 
 const client = await mongoose.connect(URI);
 const db = client.connection.db;

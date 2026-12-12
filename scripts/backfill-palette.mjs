@@ -27,7 +27,15 @@ import { extractPalette } from "../src/lib/media/extract-palette.ts";
 const DRY = process.argv.includes("--dry");
 const FORCE = process.argv.includes("--force");
 
-const URI = process.env.MONGODB_URI ?? "mongodb://127.0.0.1:27017/nepal_fine_art";
+// No fallback: this script updates documents in place, so a default URI would
+// modify whichever database the string happened to name.
+const URI = process.env.MONGODB_URI;
+if (!URI) {
+  console.error(
+    "MONGODB_URI is not set. Add it to .env.local, e.g. mongodb://127.0.0.1:27017/nepal_fine_art",
+  );
+  process.exit(1);
+}
 const PUBLIC_DIR = process.env.MEDIA_PUBLIC_DIR ?? "public/media";
 const PUBLIC_PREFIX = process.env.MEDIA_PUBLIC_PREFIX ?? "/media";
 
