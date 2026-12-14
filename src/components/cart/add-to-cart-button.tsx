@@ -136,6 +136,9 @@ export function CartIndicator({
         ref={trigger}
         href="/cart"
         data-mobile-menu-cart={variant === "mobile" ? "true" : undefined}
+        /* Found by the flying thumbnail, which is mounted by the header
+           and so cannot be handed a ref to this. */
+        data-cart-indicator={variant === "desktop" ? "true" : undefined}
         onClick={(event) => {
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
             return;
