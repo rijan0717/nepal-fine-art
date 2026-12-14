@@ -11,6 +11,11 @@ import {
   type WishlistItem,
 } from "@/lib/wishlist/store";
 import { addToCart, useCart } from "@/lib/cart/store";
+import {
+  validateCartAction,
+  type CartLineState,
+} from "@/lib/cart/actions";
+import { Spinner } from "@/components/ui/skeleton";
 
 /**
  * The wishlist, as a panel that slides in from the right — matching CartDrawer.
@@ -36,6 +41,10 @@ export function WishlistDrawer({
   const panel = useRef<HTMLDivElement>(null);
 
   const [serverItems, setServerItems] = useState<WishlistItem[]>([]);
+  /** The piece whose availability is being checked, so its button can say so. */
+  const [checking, setChecking] = useState<string | null>(null);
+  /** Why a piece could not be added, kept against the row it belongs to. */
+  const [blocked, setBlocked] = useState<Record<string, string>>({});
   const [signedIn, setSignedIn] = useState(false);
 
   const close = () => {
@@ -135,15 +144,82 @@ export function WishlistDrawer({
     }).catch(() => {});
   }
 
-  function handleAddToCart(item: WishlistItem) {
-    addToCart({
-      artworkId: item.artworkId,
-      slug: item.slug,
-      titleEn: item.titleEn,
-      titleNe: item.titleNe,
-      priceNpr: item.priceNpr,
-      imageUrl: item.imageUrl,
+  /**
+   * ASKED BEFORE IT IS ADDED, not after.
+   *
+   * A wishlist is the one list on this site that is expected to be old:
+   * people save a piece and come back to it months later, and what they
+   * saved is a title, a price and a photograph copied into storage at the
+   * moment they pressed the heart. Nothing in it knows the piece has since
+   * sold. Adding it straight to the cart let a buyer carry something that
+   * is gone all the way to checkout before anything said so — and the
+   * price travelling with it could be a figure the gallery no longer
+   * charges.
+   *
+   * `validateCartAction` is the same check the cart page runs on load, so
+   * there is one definition of "available" rather than a second one here,
+   * and the fresh price it returns is the one that goes into the cart.
+   */
+  async function handleAddToCart(item: WishlistItem) {
+    setChecking(item.artworkId);
+    setBlocked((current) => {
+      const next = { ...current };
+      delete next[item.artworkId];
+      return next;
     });
+
+    try {
+      const [state] = await validateCartAction([item.artworkId]);
+
+      // No record at all means the piece has been withdrawn from the
+      // catalogue entirely, which is as good a reason as any of the named
+      // ones and must not fall through to "add it anyway".
+      if (!state || !state.available) {
+        setBlocked((current) => ({
+          ...current,
+          [item.artworkId]: reasonText(state?.reason),
+        }));
+        return;
+      }
+
+      addToCart({
+        artworkId: item.artworkId,
+        slug: item.slug,
+        titleEn: item.titleEn,
+        titleNe: item.titleNe,
+        // The catalogue's figure, not the one saved with the heart.
+        priceNpr: state.priceNpr ?? item.priceNpr,
+        imageUrl: item.imageUrl,
+      });
+    } catch {
+      setBlocked((current) => ({
+        ...current,
+        [item.artworkId]: ne
+          ? "अहिले जाँच गर्न सकिएन। फेरि प्रयास गर्नुहोस्।"
+          : "That could not be checked just now. Please try again.",
+      }));
+    } finally {
+      setChecking(null);
+    }
+  }
+
+  function reasonText(reason: CartLineState["reason"]): string {
+    switch (reason) {
+      case "SOLD":
+        return ne ? "यो कलाकृति बिक्री भइसक्यो।" : "This piece has sold.";
+      case "RESERVED":
+        return ne
+          ? "अर्को ग्राहकले राखेका छन्।"
+          : "Another buyer is holding this piece.";
+      case "ON_LOAN":
+        return ne ? "प्रदर्शनीमा पठाइएको छ।" : "On loan to an exhibition.";
+      case "PRICE_ON_REQUEST":
+        return ne
+          ? "मूल्यका लागि ग्यालरीमा सोध्नुहोस्।"
+          : "Ask the gallery for a price on this piece.";
+      default:
+        return ne ? "अब उपलब्ध छैन।" : "No longer available.";
+    }
   }
 
   return createPortal(
@@ -244,17 +320,27 @@ export function WishlistDrawer({
                         {item.priceNpr && (
                           <button
                             type="button"
-                            disabled={inCart}
+                            disabled={inCart || checking === item.artworkId}
                             onClick={() => handleAddToCart(item)}
-                            className="text-xs font-medium text-ink underline underline-offset-4 hover:text-accent disabled:text-ink-faint disabled:no-underline transition-colors"
+                            className="inline-flex items-center gap-1.5 text-xs font-medium text-ink underline underline-offset-4 hover:text-accent disabled:text-ink-faint disabled:no-underline transition-colors"
                           >
-                            {inCart
+                            {/* The availability check is a round trip, so
+                                it gets the same spinner as every other
+                                wait in the shop. */}
+                            {checking === item.artworkId && (
+                              <Spinner className="h-3 w-3 border" />
+                            )}
+                            {checking === item.artworkId
                               ? ne
-                                ? "कार्टमा छ"
-                                : "In cart"
-                              : ne
-                                ? "कार्टमा थप्नुहोस्"
-                                : "Add to cart"}
+                                ? "जाँच हुँदै…"
+                                : "Checking…"
+                              : inCart
+                                ? ne
+                                  ? "कार्टमा छ"
+                                  : "In cart"
+                                : ne
+                                  ? "कार्टमा थप्नुहोस्"
+                                  : "Add to cart"}
                           </button>
                         )}
                         <button
@@ -265,6 +351,18 @@ export function WishlistDrawer({
                           {ne ? "हटाउनुहोस्" : "Remove"}
                         </button>
                       </div>
+
+                      {/* Against the row, not in a toast: the answer is
+                          about this piece and belongs beside it, where it
+                          stays while the visitor decides what to do. */}
+                      {blocked[item.artworkId] && (
+                        <p
+                          role="status"
+                          className="mt-2 text-xs text-danger"
+                        >
+                          {blocked[item.artworkId]}
+                        </p>
+                      )}
                     </div>
                   </li>
                 );
