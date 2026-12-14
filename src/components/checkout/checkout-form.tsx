@@ -19,6 +19,7 @@ import {
   selectClass,
 } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/skeleton";
+import { useKeepTypedValues } from "@/lib/forms/keep-values";
 import { clearCart, priceOf, useCart, type CartLine } from "@/lib/cart/store";
 import { beginCheckoutAction } from "@/lib/cart/actions";
 import { placeOrderAction } from "@/lib/orders/actions-checkout";
@@ -160,6 +161,16 @@ export function CheckoutForm({
   const [pending, startTransition] = useTransition();
   /** Closed the instant an order is on its way. See `handleSubmit`. */
   const submitting = useRef(false);
+
+  /* An address is nine fields, and React empties an uncontrolled form
+     once its action finishes — including one the server refused over a
+     single line of it. See lib/forms/keep-values.ts. */
+  const formRef = useRef<HTMLFormElement>(null);
+  const remember = useKeepTypedValues(
+    formRef,
+    Boolean(error ?? Object.keys(fieldErrors).length),
+  );
+
   const now = useNow();
 
   const lines: CartLine[] = cart.lines;
@@ -299,6 +310,43 @@ export function CheckoutForm({
     recheck(name, value);
   }
 
+  /**
+   * Everything wrong with the form, in reading order.
+   *
+   * Run from `onSubmit` rather than from the action below, and that is
+   * not a detail: React resets an uncontrolled form once its action
+   * function finishes, INCLUDING one that returned early because the
+   * form was not valid. Checking inside the action therefore emptied
+   * nine fields in order to complain about one of them. Stopping the
+   * submission in `onSubmit` means the action never runs, so there is
+   * nothing to reset and the address stays typed.
+   *
+   * Checked at all, rather than left to `required`, because the native
+   * bubble appears on one field at a time, vanishes on the next click,
+   * is unreliable with a screen reader, and says "Please fill out this
+   * field" about a phone number the courier needs.
+   */
+  function collectProblems(formData: FormData): Record<string, string[]> {
+    const problems: Record<string, string[]> = {};
+    for (const name of Object.keys(FIELD_IDS)) {
+      const problem = problemFor(name, String(formData.get(name) ?? ""));
+      if (problem) problems[name] = [problem];
+    }
+    return problems;
+  }
+
+  /** Shows them, and puts the cursor in the first field that has one. */
+  function reportProblems(problems: Record<string, string[]>) {
+    setFieldErrors(problems);
+
+    // No banner above the form. Each message is under the field it is
+    // about — a summary at the top would say the same things a second
+    // time, furthest from where they are put right. The banner stays for
+    // a failure that belongs to no field, which is what `error` is for.
+    const first = Object.keys(FIELD_IDS).find((name) => problems[name]);
+    if (first) document.getElementById(FIELD_IDS[first])?.focus();
+  }
+
   function handleSubmit(formData: FormData) {
     /*
       ONE ORDER PER PRESS, however many presses there are.
@@ -319,33 +367,6 @@ export function CheckoutForm({
 
     setError(null);
     setFieldErrors({});
-
-    // Checked here rather than left to `required`, which the form now
-    // carries only for assistive technology: the native bubble appears on
-    // one field at a time, vanishes on the next click, cannot be read by a
-    // screen reader reliably, and says "Please fill out this field" about a
-    // phone number the courier needs.
-    const problems: Record<string, string[]> = {};
-    for (const name of Object.keys(FIELD_IDS)) {
-      const problem = problemFor(name, String(formData.get(name) ?? ""));
-      if (problem) problems[name] = [problem];
-    }
-
-    if (Object.keys(problems).length > 0) {
-      setFieldErrors(problems);
-
-      // No banner above the form. Each message is under the field it is
-      // about, and the cursor goes to the first of them — a summary at
-      // the top would say the same things a second time, furthest from
-      // where they are put right. The banner stays for a failure that
-      // belongs to no field, which is what `error` is for.
-      const first = Object.keys(FIELD_IDS).find((name) => problems[name]);
-      if (first) document.getElementById(FIELD_IDS[first])?.focus();
-
-      // Nothing was sent, so the next press is a fresh attempt.
-      submitting.current = false;
-      return;
-    }
 
     startTransition(async () => {
       const result = await placeOrderAction({
@@ -396,6 +417,7 @@ export function CheckoutForm({
 
   return (
     <form
+      ref={formRef}
       action={handleSubmit}
       /* The browser's own validation is turned off and this form's put in
          its place: one bubble at a time, on one field, worded by the
@@ -403,6 +425,25 @@ export function CheckoutForm({
          it was on, because that is what tells a screen reader the field
          is mandatory before anyone tries to submit. */
       noValidate
+      onSubmit={(event) => {
+        // Driven here, not left to React: it resets an uncontrolled form
+        // once the action finishes, and that includes an order the
+        // server refused. An address typed into nine fields must not be
+        // the price of one message about one of them.
+        event.preventDefault();
+
+        const data = new FormData(event.currentTarget);
+        const problems = collectProblems(data);
+
+        if (Object.keys(problems).length > 0) {
+          reportProblems(problems);
+          return;
+        }
+
+        // Kept, in case the server refuses what the browser allowed.
+        remember(data);
+        handleSubmit(data);
+      }}
       className="grid gap-12 lg:grid-cols-[1.4fr_1fr]"
     >
       <div className="space-y-10">

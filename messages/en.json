@@ -71,14 +71,6 @@
     "sizeMediumRange": "Medium, 40 to 80 cm",
     "sizeLargeRange": "Large, 80 to 130 cm",
     "sizeStatementRange": "Statement, over 130 cm",
-    "scaleTitle": "Size on your wall",
-    "scaleIntro": "Both drawings are to the same scale, with the work hung at eye level.",
-    "scaleCompareWith": "Compare with",
-    "scaleRef_person": "A person",
-    "scaleRef_door": "A door",
-    "scaleRef_sofa": "A sofa",
-    "scaleSummary": "{title}, {width} by {height} cm, drawn to scale beside {reference}.",
-    "scaleCaption": "The reference is about {height} cm. Approximate, and meant for judging presence rather than fit.",
     "narrationTitle": "Listen to this work",
     "narrationIntro": "A spoken description of this piece, in your own time.",
     "narrationLabel": "Audio narration of this work",
@@ -464,6 +456,9 @@
     "reviewRequired": "Write a line about the piece — what it is like to live with, or to look at.",
     "reviewShort": "A few more words would help whoever reads this next.",
     "ratingRequired": "Choose a rating from one to five stars.",
-    "translationRequired": "Enter the Nepali wording you are suggesting."
+    "translationRequired": "Enter the Nepali wording you are suggesting.",
+    "offerPositive": "Enter the amount you would like to offer, in rupees — a figure above zero.",
+    "phoneRequired": "Enter a phone number. The gallery often answers an enquiry by calling, and a number is the quickest way to be reached.",
+    "phoneAnyFormat": "Enter a number the gallery can ring — a Nepali number such as 9841234567, or an international one with its country code."
   }
 }

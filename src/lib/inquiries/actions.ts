@@ -4,6 +4,7 @@ import { z } from "zod";
 import { consumeByIp, RULES } from "@/lib/security/rate-limit";
 import { connectDb, Inquiry, Waitlist } from "@/lib/db";
 import { storeCommissionReference } from "./references";
+import { looksLikePhoneNumber } from "@/lib/forms/phone";
 
 /**
  * Lead capture: enquiries, offers, commissions and waitlists.
@@ -68,7 +69,24 @@ const inquirySchema = z.object({
   ...briefFields,
   name: z.string().trim().min(1, "Name is required").max(120),
   email,
-  phone: z.string().trim().max(40).optional(),
+  /**
+   * Required, as of this change.
+   *
+   * The gallery answers most enquiries by telephone — a message with no
+   * number is one somebody has to chase by email and often never hears
+   * back about. Not held to the Nepali pattern the shop uses at
+   * checkout: a courier has to ring THAT number, where this one only has
+   * to reach whoever is asking, and collectors write from abroad.
+   */
+  phone: z
+    .string()
+    .trim()
+    .min(1, "A phone number is required")
+    .max(40)
+    .refine(
+      looksLikePhoneNumber,
+      "Enter a number the gallery can ring, with its country code if it is not Nepali",
+    ),
   message: z.string().trim().max(4000).optional(),
   offerNpr: z
     .union([z.string(), z.number()])
@@ -99,7 +117,7 @@ export async function submitInquiryAction(
     type: formData.get("type"),
     name: formData.get("name"),
     email: formData.get("email"),
-    phone: formData.get("phone") || undefined,
+    phone: formData.get("phone") ?? "",
     message: formData.get("message") || undefined,
     offerNpr: formData.get("offerNpr") || undefined,
     briefSubject: formData.get("briefSubject") || undefined,

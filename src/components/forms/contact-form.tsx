@@ -7,11 +7,11 @@ import {
   type InquiryState,
 } from "@/lib/inquiries/actions";
 import { Field, fieldAria, inputClass } from "@/components/ui/field";
+import { useKeepTypedValues } from "@/lib/forms/keep-values";
 import {
   email,
   minLength,
-  nepaliPhone,
-  optional,
+  phoneNumber,
   required,
   useFieldErrors,
 } from "@/lib/forms/validation";
@@ -47,7 +47,13 @@ export function ContactForm({ variant }: { variant: "GENERAL" | "COMMISSION" }) 
     {
       name: [required(forms("nameRequired")), minLength(2, forms("nameShort"))],
       email: [required(forms("emailRequired")), email(forms("emailFormat"))],
-      phone: [optional(nepaliPhone(forms("phoneFormat")))],
+      /* Required, and not held to a Nepali number: the gallery answers
+         enquiries by phone, and collectors write from abroad. The strict
+         Nepali rule stays where a courier has to ring the number. */
+      phone: [
+        required(forms("phoneRequired")),
+        phoneNumber(forms("phoneAnyFormat")),
+      ],
       message: [
         required(forms("messageRequired")),
         minLength(10, forms("messageShort")),
@@ -60,6 +66,11 @@ export function ContactForm({ variant }: { variant: "GENERAL" | "COMMISSION" }) 
       message: "c-message",
     },
   );
+
+  /* React empties an uncontrolled form once its action finishes,
+     including when the answer is a refusal — see keep-values.ts. */
+  const formRef = useRef<HTMLFormElement>(null);
+  const remember = useKeepTypedValues(formRef, Boolean(state.error ?? state.fieldErrors));
 
   // Move focus to whatever just appeared. Without this the page looks
   // unchanged to anyone not watching the top of the form — which
@@ -110,12 +121,28 @@ export function ContactForm({ variant }: { variant: "GENERAL" | "COMMISSION" }) 
 
   return (
     <form
-      /* Checked here, then handed on. `action` is the dispatch from
-         `useActionState`, so calling it is exactly the submission the
-         form would have made on its own — minus the ones that were
-         never going to be accepted. */
-      action={(data: FormData) => {
+      ref={formRef}
+      /* `action` is the dispatch from `useActionState`, kept here as the
+         path for a browser with no JavaScript. With JavaScript the
+         handler below drives the submission instead. */
+      action={action}
+      /* The submission is driven here rather than left to React.
+      
+         React resets an uncontrolled form once its action finishes,
+         including when the action returns an error — so a message
+         about one field used to arrive with every other field
+         emptied behind it. Preventing the default stops the reset;
+         the action is then dispatched by hand, and only when there
+         is something worth sending. The `action` above stays as
+         the path for a browser with no JavaScript, where this
+         handler never runs. */
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
         if (!v.passes(data)) return;
+
+        // Kept, in case the server refuses what the browser allowed.
+        remember(data);
         action(data);
       }}
       className="space-y-5 max-w-lg mx-auto"
@@ -189,6 +216,7 @@ export function ContactForm({ variant }: { variant: "GENERAL" | "COMMISSION" }) 
           id="c-phone"
           name="phone"
           type="tel"
+          required
           autoComplete="tel"
           inputMode="tel"
           placeholder={c("phonePlaceholder")}

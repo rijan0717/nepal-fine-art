@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useRef } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
   requestPasswordResetAction,
@@ -9,6 +9,7 @@ import {
 } from "@/lib/auth/reset";
 import { Field, FormError, fieldAria, inputClass } from "@/components/ui/field";
 import { PasswordInput } from "@/components/ui/password-input";
+import { useKeepTypedValues } from "@/lib/forms/keep-values";
 import {
   email,
   minLength,
@@ -32,6 +33,11 @@ export function ForgotPasswordForm() {
     { email: "reset-email" },
   );
 
+  /* React empties an uncontrolled form once its action finishes,
+     including when the answer is a refusal — see keep-values.ts. */
+  const formRef = useRef<HTMLFormElement>(null);
+  const remember = useKeepTypedValues(formRef, Boolean(state.error ?? state.fieldErrors));
+
   // The same confirmation whether or not the address has an account — see the
   // comment in lib/auth/reset.ts about not leaking which emails are
   // registered.
@@ -45,8 +51,25 @@ export function ForgotPasswordForm() {
 
   return (
     <form
-      action={(data: FormData) => {
+      ref={formRef}
+      action={action}
+      /* The submission is driven here rather than left to React.
+      
+         React resets an uncontrolled form once its action finishes,
+         including when the action returns an error — so a message
+         about one field used to arrive with every other field
+         emptied behind it. Preventing the default stops the reset;
+         the action is then dispatched by hand, and only when there
+         is something worth sending. The `action` above stays as
+         the path for a browser with no JavaScript, where this
+         handler never runs. */
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
         if (!v.passes(data)) return;
+
+        // Kept, in case the server refuses what the browser allowed.
+        remember(data);
         action(data);
       }}
       className="space-y-6"
@@ -119,12 +142,34 @@ export function ResetPasswordForm({ token }: { token: string }) {
     { password: "password", confirm: "confirm" },
   );
 
+  /* React empties an uncontrolled form once its action finishes,
+     including when the answer is a refusal — see keep-values.ts. */
+  const formRef = useRef<HTMLFormElement>(null);
+  const remember = useKeepTypedValues(formRef, Boolean(state.error ?? state.fieldErrors));
+
   const err = (name: string) => v.errors[name] ?? state.fieldErrors?.[name];
 
   return (
     <form
-      action={(data: FormData) => {
+      ref={formRef}
+      action={action}
+      /* The submission is driven here rather than left to React.
+      
+         React resets an uncontrolled form once its action finishes,
+         including when the action returns an error — so a message
+         about one field used to arrive with every other field
+         emptied behind it. Preventing the default stops the reset;
+         the action is then dispatched by hand, and only when there
+         is something worth sending. The `action` above stays as
+         the path for a browser with no JavaScript, where this
+         handler never runs. */
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
         if (!v.passes(data)) return;
+
+        // Kept, in case the server refuses what the browser allowed.
+        remember(data);
         action(data);
       }}
       className="space-y-6"

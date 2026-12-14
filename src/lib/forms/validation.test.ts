@@ -8,6 +8,8 @@ import {
   nepaliPhone,
   optional,
   pattern,
+  phoneNumber,
+  positiveAmount,
   required,
 } from "./validation";
 
@@ -88,6 +90,48 @@ describe("nepaliPhone", () => {
   it("refuses a number that is too short to be one", () => {
     assert.equal(rule("12345"), "Bad number.");
     assert.equal(rule(""), "Bad number.");
+  });
+});
+
+describe("phoneNumber", () => {
+  const rule = phoneNumber("Bad number.");
+
+  it("accepts a Nepali number as anyone writes it", () => {
+    assert.equal(rule("9841234567"), null);
+    assert.equal(rule("+977 984-123-4567"), null);
+    assert.equal(rule("01-4123456"), null);
+  });
+
+  it("accepts an international number, because enquiries come from abroad", () => {
+    // The whole reason this is not `nepaliPhone`: a collector in London
+    // asking about a painting is not a delivery address.
+    assert.equal(rule("+44 20 7946 0958"), null);
+    assert.equal(rule("+1 (415) 555-0132"), null);
+  });
+
+  it("refuses what could not be a number", () => {
+    assert.equal(rule(""), "Bad number.");
+    assert.equal(rule("12345"), "Bad number.");
+    assert.equal(rule("call me"), "Bad number.");
+    assert.equal(rule("9841234567890123456"), "Bad number.");
+  });
+});
+
+describe("positiveAmount", () => {
+  const rule = positiveAmount("Above zero, please.");
+
+  it("accepts a real offer", () => {
+    assert.equal(rule("5000"), null);
+    assert.equal(rule(" 5000 "), null);
+  });
+
+  it("refuses nothing, zero and a negative", () => {
+    // `min="1"` on the input is not a check once `noValidate` is set, and
+    // the server drops a non-positive offer silently.
+    assert.equal(rule(""), "Above zero, please.");
+    assert.equal(rule("0"), "Above zero, please.");
+    assert.equal(rule("-5000"), "Above zero, please.");
+    assert.equal(rule("lots"), "Above zero, please.");
   });
 });
 

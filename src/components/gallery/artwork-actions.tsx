@@ -1,13 +1,22 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
   joinWaitlistAction,
   submitInquiryAction,
   type InquiryState,
 } from "@/lib/inquiries/actions";
-import { Field, FormError, inputClass } from "@/components/ui/field";
+import { Field, FormError, fieldAria, inputClass } from "@/components/ui/field";
+import { useKeepTypedValues } from "@/lib/forms/keep-values";
+import {
+  email,
+  minLength,
+  phoneNumber,
+  positiveAmount,
+  required,
+  useFieldErrors,
+} from "@/lib/forms/validation";
 import { AddToCartButton } from "@/components/cart/add-to-cart-button";
 import { Tap } from "@/components/animations";
 
@@ -135,9 +144,23 @@ function WaitlistForm({
   onDone: () => void;
 }) {
   const locale = useLocale();
+  const forms = useTranslations("forms");
+  const v = useFieldErrors(
+    { email: [required(forms("emailRequired")), email(forms("emailFormat"))] },
+    { email: "wl-email" },
+  );
+
   const [state, action, pending] = useActionState<InquiryState, FormData>(
     joinWaitlistAction,
     {},
+  );
+
+  /* React empties an uncontrolled form once its action finishes,
+     including when the answer is a refusal — see keep-values.ts. */
+  const formRef = useRef<HTMLFormElement>(null);
+  const remember = useKeepTypedValues(
+    formRef,
+    Boolean(state.error ?? state.fieldErrors),
   );
 
   if (state.ok) {
@@ -151,7 +174,31 @@ function WaitlistForm({
   }
 
   return (
-    <form action={action} className="border border-line p-4 space-y-3">
+    <form
+      ref={formRef}
+      action={action}
+      /* The submission is driven here rather than left to React.
+      
+         React resets an uncontrolled form once its action finishes,
+         including when the action returns an error — so a message
+         about one field used to arrive with every other field
+         emptied behind it. Preventing the default stops the reset;
+         the action is then dispatched by hand, and only when there
+         is something worth sending. The `action` above stays as
+         the path for a browser with no JavaScript, where this
+         handler never runs. */
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        if (!v.passes(data)) return;
+
+        // Kept, in case the server refuses what the browser allowed.
+        remember(data);
+        action(data);
+      }}
+      className="border border-line p-4 space-y-3"
+      noValidate
+    >
       <input type="hidden" name="artworkId" value={artworkId} />
       <input type="hidden" name="locale" value={locale} />
       <FormError message={state.error} />
@@ -159,7 +206,7 @@ function WaitlistForm({
       <Field
         label={locale === "ne" ? "इमेल" : "Email"}
         htmlFor="wl-email"
-        errors={state.fieldErrors?.email}
+        errors={v.errors.email ?? state.fieldErrors?.email}
       >
         <input
           id="wl-email"
@@ -167,7 +214,12 @@ function WaitlistForm({
           type="email"
           required
           autoComplete="email"
+          onBlur={(e) => v.handleBlur("email", e.target.value)}
           className={inputClass}
+          {...fieldAria(
+            "wl-email",
+            Boolean(v.errors.email ?? state.fieldErrors?.email),
+          )}
         />
       </Field>
 
@@ -201,10 +253,57 @@ function InquiryForm({
   onDone: () => void;
 }) {
   const locale = useLocale();
+  const forms = useTranslations("forms");
   const [state, action, pending] = useActionState<InquiryState, FormData>(
     submitInquiryAction,
     {},
   );
+
+  /*
+    The enquiry written on a piece's own page, which is where most of
+    them are written.
+
+    The offer is the field worth checking hardest. The server drops a
+    figure at or below zero SILENTLY, by treating the field as not
+    filled in — so without this, somebody offering "-5000" is thanked
+    for an enquiry that carries no offer at all, and never learns their
+    figure went nowhere.
+
+    Above the "thank you" return below, because a hook cannot sit behind
+    a branch: React counts them, and a component that calls four on one
+    render and three on the next is a crash.
+  */
+  const v = useFieldErrors(
+    {
+      name: [required(forms("nameRequired")), minLength(2, forms("nameShort"))],
+      email: [required(forms("emailRequired")), email(forms("emailFormat"))],
+      /* Required here too, and international numbers accepted: an
+         enquiry is not a delivery, and the gallery rings back. */
+      phone: [
+        required(forms("phoneRequired")),
+        phoneNumber(forms("phoneAnyFormat")),
+      ],
+      ...(withOffer
+        ? {
+            offerNpr: [
+              required(forms("offerPositive")),
+              positiveAmount(forms("offerPositive")),
+            ],
+          }
+        : {}),
+    },
+    {
+      name: "iq-name",
+      email: "iq-email",
+      phone: "iq-phone",
+      offerNpr: "iq-offer",
+    },
+  );
+
+  /* React empties an uncontrolled form once its action finishes,
+     including when the answer is a refusal — see keep-values.ts. */
+  const formRef = useRef<HTMLFormElement>(null);
+  const remember = useKeepTypedValues(formRef, Boolean(state.error ?? state.fieldErrors));
 
   if (state.ok) {
     return (
@@ -216,10 +315,36 @@ function InquiryForm({
     );
   }
 
-  const f = state.fieldErrors;
+
+  /** The browser's finding, or the server's where it has not spoken. */
+  const f = (field: string) => v.errors[field] ?? state.fieldErrors?.[field];
 
   return (
-    <form action={action} className="border border-line p-4 space-y-3">
+    <form
+      ref={formRef}
+      action={action}
+      /* The submission is driven here rather than left to React.
+      
+         React resets an uncontrolled form once its action finishes,
+         including when the action returns an error — so a message
+         about one field used to arrive with every other field
+         emptied behind it. Preventing the default stops the reset;
+         the action is then dispatched by hand, and only when there
+         is something worth sending. The `action` above stays as
+         the path for a browser with no JavaScript, where this
+         handler never runs. */
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        if (!v.passes(data)) return;
+
+        // Kept, in case the server refuses what the browser allowed.
+        remember(data);
+        action(data);
+      }}
+      className="border border-line p-4 space-y-3"
+      noValidate
+    >
       <input type="hidden" name="artworkId" value={artworkId} />
       <input type="hidden" name="type" value={withOffer ? "OFFER" : "PRICE_REQUEST"} />
       <FormError message={state.error} />
@@ -232,29 +357,81 @@ function InquiryForm({
         </label>
       </div>
 
-      <Field label={locale === "ne" ? "नाम" : "Name"} htmlFor="iq-name" errors={f?.name}>
-        <input id="iq-name" name="name" required autoComplete="name" className={inputClass} />
+      <Field
+        label={locale === "ne" ? "नाम" : "Name"}
+        htmlFor="iq-name"
+        errors={f("name")}
+      >
+        <input
+          id="iq-name"
+          name="name"
+          required
+          autoComplete="name"
+          onBlur={(e) => v.handleBlur("name", e.target.value)}
+          className={inputClass}
+          {...fieldAria("iq-name", Boolean(f("name")))}
+        />
       </Field>
 
-      <Field label={locale === "ne" ? "इमेल" : "Email"} htmlFor="iq-email" errors={f?.email}>
-        <input id="iq-email" name="email" type="email" required autoComplete="email" className={inputClass} />
+      <Field
+        label={locale === "ne" ? "इमेल" : "Email"}
+        htmlFor="iq-email"
+        errors={f("email")}
+      >
+        <input
+          id="iq-email"
+          name="email"
+          type="email"
+          required
+          autoComplete="email"
+          onBlur={(e) => v.handleBlur("email", e.target.value)}
+          className={inputClass}
+          {...fieldAria("iq-email", Boolean(f("email")))}
+        />
       </Field>
 
-      <Field label={locale === "ne" ? "फोन" : "Phone"} htmlFor="iq-phone" errors={f?.phone}>
-        <input id="iq-phone" name="phone" type="tel" autoComplete="tel" className={inputClass} />
+      <Field
+        label={locale === "ne" ? "फोन" : "Phone"}
+        htmlFor="iq-phone"
+        errors={f("phone")}
+      >
+        <input
+          id="iq-phone"
+          name="phone"
+          type="tel"
+          required
+          autoComplete="tel"
+          inputMode="tel"
+          onBlur={(e) => v.handleBlur("phone", e.target.value)}
+          className={inputClass}
+          {...fieldAria("iq-phone", Boolean(f("phone")))}
+        />
       </Field>
 
       {withOffer && (
         <Field
           label={locale === "ne" ? "तपाईंको प्रस्ताव (रु.)" : "Your offer (NPR)"}
           htmlFor="iq-offer"
-          errors={f?.offerNpr}
+          errors={f("offerNpr")}
         >
-          <input id="iq-offer" name="offerNpr" type="number" min="1" className={inputClass} />
+          <input
+            id="iq-offer"
+            name="offerNpr"
+            type="number"
+            min="1"
+            inputMode="numeric"
+            onBlur={(e) => v.handleBlur("offerNpr", e.target.value)}
+            className={inputClass}
+            {...fieldAria("iq-offer", Boolean(f("offerNpr")))}
+          />
         </Field>
       )}
 
-      <Field label={locale === "ne" ? "सन्देश" : "Message"} htmlFor="iq-message" errors={f?.message}>
+      <Field
+        label={locale === "ne" ? "सन्देश" : "Message"}
+        htmlFor="iq-message"
+        errors={f("message")}
+      >
         <textarea id="iq-message" name="message" rows={3} className={inputClass} />
       </Field>
 
