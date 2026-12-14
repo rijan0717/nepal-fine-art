@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useRef,
   useMemo,
   useState,
   useSyncExternalStore,
@@ -18,7 +19,7 @@ import {
   selectClass,
 } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/skeleton";
-import { clearCart, useCart, type CartLine } from "@/lib/cart/store";
+import { clearCart, priceOf, useCart, type CartLine } from "@/lib/cart/store";
 import { beginCheckoutAction } from "@/lib/cart/actions";
 import { placeOrderAction } from "@/lib/orders/actions-checkout";
 import {
@@ -157,6 +158,8 @@ export function CheckoutForm({
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const [pending, startTransition] = useTransition();
+  /** Closed the instant an order is on its way. See `handleSubmit`. */
+  const submitting = useRef(false);
   const now = useNow();
 
   const lines: CartLine[] = cart.lines;
@@ -189,7 +192,10 @@ export function CheckoutForm({
   const hold = holdResult?.forIds === ids ? holdResult : null;
 
   const subtotal = useMemo(
-    () => lines.reduce((sum, l) => sum + Number(l.priceNpr ?? 0), 0),
+    // `priceOf`, not `Number`: the lines come from storage, where a
+    // price can have been edited into something that is not one. See
+    // the note on it in lib/cart/store.ts.
+    () => lines.reduce((sum, line) => sum + priceOf(line), 0),
     [lines],
   );
 
@@ -294,6 +300,23 @@ export function CheckoutForm({
   }
 
   function handleSubmit(formData: FormData) {
+    /*
+      ONE ORDER PER PRESS, however many presses there are.
+
+      `pending` disables the button, but it is state: it is true on the
+      next render, not on the next line. A double click, an Enter held
+      down, or a slow first response and an impatient second press can
+      all get a second submission away in that gap — and the second one
+      writes a second order for the same cart, which the gallery then
+      has to notice and cancel by hand.
+
+      A ref is the guard because it changes NOW. It is released in the
+      same place the result is handled, so a rejected order can be
+      corrected and sent again.
+    */
+    if (submitting.current) return;
+    submitting.current = true;
+
     setError(null);
     setFieldErrors({});
 
@@ -310,10 +333,17 @@ export function CheckoutForm({
 
     if (Object.keys(problems).length > 0) {
       setFieldErrors(problems);
-      setError(t("errorSummary"));
 
+      // No banner above the form. Each message is under the field it is
+      // about, and the cursor goes to the first of them — a summary at
+      // the top would say the same things a second time, furthest from
+      // where they are put right. The banner stays for a failure that
+      // belongs to no field, which is what `error` is for.
       const first = Object.keys(FIELD_IDS).find((name) => problems[name]);
       if (first) document.getElementById(FIELD_IDS[first])?.focus();
+
+      // Nothing was sent, so the next press is a fresh attempt.
+      submitting.current = false;
       return;
     }
 
@@ -339,6 +369,11 @@ export function CheckoutForm({
         setError(result.error);
         setFieldErrors(result.fieldErrors ?? {});
         if (result.expired) setHoldResult({ forIds: ids, kind: "failed" });
+
+        // Refused, so it may be corrected and sent again. Left closed on
+        // success: the order exists, and the only thing a second press
+        // could do then is write another one.
+        submitting.current = false;
         return;
       }
 
@@ -624,7 +659,7 @@ export function CheckoutForm({
                 {(locale === "ne" && line.titleNe) || line.titleEn}
               </span>
               <span className="text-ink tabular-nums whitespace-nowrap">
-                {npr(Number(line.priceNpr ?? 0), locale)}
+                {npr(priceOf(line), locale)}
               </span>
             </li>
           ))}

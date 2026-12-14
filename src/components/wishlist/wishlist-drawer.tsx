@@ -161,6 +161,12 @@ export function WishlistDrawer({
    * and the fresh price it returns is the one that goes into the cart.
    */
   async function handleAddToCart(item: WishlistItem) {
+    // The button is disabled while this runs, but only from the next
+    // render — and this is a round trip, so there is time for a second
+    // click. Two checks for one piece is two queries and a race over
+    // which answer lands last.
+    if (checking) return;
+
     setChecking(item.artworkId);
     setBlocked((current) => {
       const next = { ...current };

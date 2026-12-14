@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { ProtectedImage } from "@/components/gallery/protected-image";
 import { useLocale } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import {
   cartTotal,
+  priceOf,
   removeFromCart,
   useCart,
   type CartLine,
@@ -36,6 +37,8 @@ export function CartContents() {
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [askAuth, setAskAuth] = useState(false);
   const [pending, startTransition] = useTransition();
+  /** Closed the moment a hold is being taken — see `proceedToCheckout`. */
+  const claiming = useRef(false);
   const signedIn = useSignedIn();
 
   const ids = cart.lines.map((l) => l.artworkId).join(",");
@@ -128,6 +131,15 @@ export function CartContents() {
    * rather than conflicting — see `reserveOriginal`.
    */
   function proceedToCheckout() {
+    /*
+      One claim per press. `pending` is state and arrives a render later,
+      so a double click can get two reservations away for the same cart —
+      and the second one can collide with the first and report the piece
+      as taken by somebody else, who is the same person.
+    */
+    if (claiming.current) return;
+    claiming.current = true;
+
     setCheckoutError(null);
     startTransition(async () => {
       const available = cart.lines
@@ -143,6 +155,7 @@ export function CartContents() {
           cart.lines.map((l) => l.artworkId),
         );
         setStates(fresh);
+        claiming.current = false;
         setCheckoutError(
           ne
             ? "केही कलाकृति भर्खरै अनुपलब्ध भए। कृपया कार्ट हेर्नुहोस्।"
@@ -152,6 +165,9 @@ export function CartContents() {
       }
 
       router.push("/checkout");
+      // Left closed: the hold is taken and the next page is on its way.
+      // Pressing again from the cart would only re-claim what is already
+      // claimed, and the checkout page extends the same hold on arrival.
     });
   }
 
@@ -326,7 +342,7 @@ function CartRow({
         ) : (
           <p className="text-ink tabular-nums mt-1">
             Rs{" "}
-            {Number(line.priceNpr ?? 0).toLocaleString(ne ? "ne-NP" : "en-IN")}
+            {priceOf(line).toLocaleString(ne ? "ne-NP" : "en-IN")}
           </p>
         )}
 

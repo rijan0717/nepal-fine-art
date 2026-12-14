@@ -130,8 +130,29 @@ export function clearCart(): void {
   write({ ...current, lines: [] });
 }
 
+/**
+ * One line's price, as a number this shop is willing to add up.
+ *
+ * THE CART IS IN LOCALSTORAGE, which is to say it is in the hands of
+ * whoever is looking at it. A price in there can be edited to "-5000",
+ * to "1e9", to "abc" or to null, and `Number()` turns the first two into
+ * real numbers and the third into NaN. A NaN anywhere in a subtotal
+ * makes the whole total NaN, and the page then offers to sell a painting
+ * for "Rs NaN".
+ *
+ * Nothing here is a security measure and it is not meant to be: the
+ * server recomputes every figure from the catalogue before an order is
+ * written, which is what actually stops a tampered cart being charged.
+ * This is about what the page SHOWS — a nonsense line is worth nothing
+ * rather than worth minus something.
+ */
+export function priceOf(line: Pick<CartLine, "priceNpr">): number {
+  const value = Number(line.priceNpr ?? 0);
+  return Number.isFinite(value) && value > 0 ? value : 0;
+}
+
 export function cartTotal(lines: CartLine[]): number {
-  return lines.reduce((sum, l) => sum + Number(l.priceNpr ?? 0), 0);
+  return lines.reduce((sum, line) => sum + priceOf(line), 0);
 }
 
 /**
