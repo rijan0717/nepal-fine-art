@@ -108,9 +108,12 @@ export async function ArtworkGrid({
                reading direction is the half of this that nobody
                notices. */
             direction={isList ? "left" : "up"}
-            className={isList ? "py-5 sm:py-6" : undefined}
+            /* The card inside stands its full row height so its link can
+               sit on the card's floor; these two wrappers are between it
+               and the grid, so the height has to be handed down. */
+            className={isList ? "py-5 sm:py-6" : "h-full"}
           >
-            <Tap>
+            <Tap className={isList ? undefined : "h-full"}>
               <ArtworkCard
                 artwork={artwork}
                 locale={locale}

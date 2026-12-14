@@ -91,8 +91,15 @@ export default async function ArtistPage({
           </Reveal>
           <Stagger className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
             {works.map((artwork) => (
-              <StaggerItem key={artwork.id} direction="up">
-                <Tap>
+              <StaggerItem
+                key={artwork.id}
+                direction="up"
+                /* `h-full` down both wrappers: the card is a full-height
+                   column so its link rests on the row's floor, and these
+                   stand between it and the grid. */
+                className="h-full"
+              >
+                <Tap className="h-full">
                   <ArtworkCard artwork={artwork} locale={l} />
                 </Tap>
               </StaggerItem>
