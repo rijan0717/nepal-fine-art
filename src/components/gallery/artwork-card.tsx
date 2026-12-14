@@ -89,14 +89,35 @@ export async function ArtworkCard({
         outside it. Navigation is an overlay link instead, stretched over
         the image and underneath the arrows.
       */}
+      {/*
+        ONE SHAPE ACROSS A ROW, THE WORK'S OWN SHAPE DOWN A LIST.
+
+        The grid gave each card the ratio of the piece in it — 4:3 for a
+        landscape, 4:5 for a portrait — so in a row of four, the text
+        under a wide painting began a hundred pixels above the text under
+        a tall one. Lining the words up and letting the pictures differ
+        was never going to work: the pictures are what sets the height.
+
+        A square is the fair middle for a mixed catalogue. It takes the
+        same amount from a wide work as from a tall one, where the 4:5
+        this card used to default to would have taken a third off every
+        landscape. Nothing is lost in the crop that the piece's own page
+        does not show whole, and the focal point from upload keeps the
+        subject in frame — see `focalX` in the catalogue model.
+
+        A list row has only itself to line up with, so there each piece
+        keeps its proportions.
+      */}
       <div
         data-artwork-figure
         className={`relative bg-paper-deep overflow-hidden ${
-          artwork.orientation === "LANDSCAPE"
-            ? "aspect-[4/3]"
-            : artwork.orientation === "SQUARE"
-              ? "aspect-square"
-              : "aspect-[4/5]"
+          isList
+            ? artwork.orientation === "LANDSCAPE"
+              ? "aspect-[4/3]"
+              : artwork.orientation === "SQUARE"
+                ? "aspect-square"
+                : "aspect-[4/5]"
+            : "aspect-square"
         }`}
       >
         {image ? (
