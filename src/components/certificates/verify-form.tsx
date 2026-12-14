@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
-import { Field, inputClass } from "@/components/ui/field";
+import { Field, fieldAria, inputClass } from "@/components/ui/field";
 import { normaliseVerificationCode } from "@/lib/certificates/codes";
 
 /**
@@ -20,15 +20,28 @@ import { normaliseVerificationCode } from "@/lib/certificates/codes";
 export function VerifyForm() {
   const t = useTranslations("verify");
   const router = useRouter();
+  const forms = useTranslations("forms");
   const [code, setCode] = useState("");
   const [pending, setPending] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
 
   return (
     <form
       className="space-y-5 max-w-sm"
+      noValidate
       onSubmit={(event) => {
         event.preventDefault();
-        if (!code.trim()) return;
+
+        /* An empty box used to return silently: the button did nothing
+           and said nothing, which reads as a broken page rather than as
+           a form waiting for something. */
+        if (!code.trim()) {
+          setProblem(forms("certificateRequired"));
+          document.getElementById("verify-code")?.focus();
+          return;
+        }
+
+        setProblem(null);
         setPending(true);
         router.push({
           pathname: "/verify/[code]",
@@ -36,17 +49,25 @@ export function VerifyForm() {
         });
       }}
     >
-      <Field label={t("codeLabel")} htmlFor="verify-code">
+      <Field
+        label={t("codeLabel")}
+        htmlFor="verify-code"
+        errors={problem ? [problem] : undefined}
+      >
         <input
           id="verify-code"
           name="code"
           required
           value={code}
-          onChange={(event) => setCode(event.target.value)}
+          onChange={(event) => {
+            setCode(event.target.value);
+            if (problem && event.target.value.trim()) setProblem(null);
+          }}
           placeholder="NFA-C-XXXX-XXXX"
           autoComplete="off"
           spellCheck={false}
           className={`${inputClass} font-mono uppercase`}
+          {...fieldAria("verify-code", Boolean(problem))}
         />
       </Field>
 

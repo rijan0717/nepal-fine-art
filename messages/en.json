@@ -140,8 +140,7 @@
     "hoursValue": "Sunday to Friday, 10am – 5pm. By appointment on Saturdays.",
     "detailsNote": "Visits are welcome, but please write first so someone is there.",
     "sending": "Sending…",
-    "sentDetail": "We read every message and usually reply within two working days.",
-    "errorSummary": "Please check the fields below."
+    "sentDetail": "We read every message and usually reply within two working days."
   },
   "commissions": {
     "title": "Commission a piece",
@@ -296,7 +295,6 @@
     "trackNothing": "No order found.",
     "courier": "Courier",
     "trackingNo": "Tracking number",
-    "errorSummary": "Some details need checking before the order can be placed. Each one is explained below.",
     "invalidFullName": "Enter the recipient's full name — the courier will ask for it at the door.",
     "invalidEmail": "Enter an email address in the form name@example.com. The confirmation and tracking link go there.",
     "invalidPhoneRequired": "A phone number is required: the courier calls before delivery, so an order cannot be placed without one.",
@@ -308,7 +306,8 @@
     "payRecommended": "Recommended",
     "payUnavailable": "Not available yet",
     "payUnavailableNote": "Online payment is not open at this gallery yet. Cash on delivery is the only way to pay for now.",
-    "holding": "Holding your pieces…"
+    "holding": "Holding your pieces…",
+    "trackOrderNoFormat": "An order number looks like NFA-0000-XXXX, as printed in your confirmation email."
   },
   "verify": {
     "title": "Verify a certificate",
@@ -446,5 +445,25 @@
   "footer": {
     "connect": "Connect with us",
     "poweredBy": "Nepal Gallery, Powered by <portfolio>Rijan</portfolio>"
+  },
+  "forms": {
+    "nameRequired": "Enter your name, so the gallery knows who is writing.",
+    "nameShort": "Enter your full name as you would like to be addressed.",
+    "emailRequired": "Enter your email address — the gallery replies there.",
+    "emailFormat": "That does not look like an email address. The form is name@example.com.",
+    "phoneFormat": "Enter a Nepali number — ten digits beginning 97 or 98, such as 9841234567, or a landline with its area code.",
+    "messageRequired": "Write a line or two about what you would like to ask.",
+    "messageShort": "Add a little more — a sentence or two is enough to reply to.",
+    "passwordRequired": "Enter your password.",
+    "passwordShort": "Use at least 10 characters. A short phrase is easier to remember than a complicated word.",
+    "passwordMatch": "The two passwords are not the same.",
+    "orderNoRequired": "Enter the order number from your confirmation email.",
+    "certificateRequired": "Enter the certificate number printed on the certificate.",
+    "lineRequired": "Enter the street address.",
+    "municipalityRequired": "Enter the municipality or ward.",
+    "reviewRequired": "Write a line about the piece — what it is like to live with, or to look at.",
+    "reviewShort": "A few more words would help whoever reads this next.",
+    "ratingRequired": "Choose a rating from one to five stars.",
+    "translationRequired": "Enter the Nepali wording you are suggesting."
   }
 }

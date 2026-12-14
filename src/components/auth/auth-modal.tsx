@@ -10,6 +10,12 @@ import { ModalShell } from "@/components/ui/modal";
 import { GoogleButton } from "@/components/auth/google-button";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Spinner } from "@/components/ui/skeleton";
+import {
+  email,
+  minLength,
+  required,
+  useFieldErrors,
+} from "@/lib/forms/validation";
 import { loginAction, registerAction, type AuthState } from "@/lib/auth/actions";
 
 export type AuthMode = "register" | "login";
@@ -63,6 +69,7 @@ export function AuthModal({
 }) {
   const ne = locale === "ne";
   const t = useTranslations("auth");
+  const forms = useTranslations("forms");
   const router = useRouter();
   const titleId = useId();
 
@@ -90,7 +97,39 @@ export function AuthModal({
     onClose();
   }, [state.ok, router, onSignedIn, onClose]);
 
-  const err = (field: string) => state.fieldErrors?.[field]?.[0];
+  /*
+    The same rules the sign-in page applies, because it is the same
+    sign-in. A password length is only judged when one is being chosen:
+    holding an existing password to today's rule would lock out an
+    account made under yesterday's.
+  */
+  const v = useFieldErrors(
+    {
+      ...(isRegister
+        ? {
+            name: [
+              required(forms("nameRequired")),
+              minLength(2, forms("nameShort")),
+            ],
+          }
+        : {}),
+      email: [required(forms("emailRequired")), email(forms("emailFormat"))],
+      password: isRegister
+        ? [
+            required(forms("passwordRequired")),
+            minLength(10, forms("passwordShort")),
+          ]
+        : [required(forms("passwordRequired"))],
+    },
+    {
+      name: "auth-modal-name",
+      email: "auth-modal-email",
+      password: "auth-modal-password",
+    },
+  );
+
+  const err = (field: string) =>
+    v.errors[field]?.[0] ?? state.fieldErrors?.[field]?.[0];
 
   return (
     <ModalShell
@@ -133,7 +172,15 @@ export function AuthModal({
       {/* `key` on the form, so switching between the two modes clears the
           fields rather than carrying a half-typed registration into the
           sign-in form. */}
-      <form key={mode} action={formAction} className="mt-5 space-y-4">
+      <form
+        key={mode}
+        action={(data: FormData) => {
+          if (!v.passes(data)) return;
+          formAction(data);
+        }}
+        className="mt-5 space-y-4"
+        noValidate
+      >
         {/* The flag that stops the action redirecting. See AuthState.ok. */}
         <input type="hidden" name="inPlace" value="1" />
 
@@ -145,6 +192,7 @@ export function AuthModal({
               autoComplete="name"
               required
               maxLength={120}
+              onBlur={(e) => v.handleBlur("name", e.target.value)}
               className={FIELD}
             />
           </Field>
@@ -157,6 +205,7 @@ export function AuthModal({
             type="email"
             autoComplete="email"
             required
+            onBlur={(e) => v.handleBlur("email", e.target.value)}
             className={FIELD}
           />
         </Field>
@@ -173,6 +222,7 @@ export function AuthModal({
             autoComplete={isRegister ? "new-password" : "current-password"}
             hasError={Boolean(err("password"))}
             hasHint={isRegister}
+            onBlur={(e) => v.handleBlur("password", e.target.value)}
           />
         </Field>
 
@@ -282,7 +332,14 @@ function Field({
       </label>
       {children}
       {hint && !error && <p className="mt-1 text-xs text-ink-faint">{hint}</p>}
-      {error && <p className="mt-1 text-xs text-sold">{error}</p>}
+      {/* Announced, not merely shown: this dialog's fields are the one
+          place where somebody signing in with a screen reader would
+          otherwise be left pressing a button that quietly refuses. */}
+      {error && (
+        <p role="alert" className="mt-1 text-xs text-sold">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

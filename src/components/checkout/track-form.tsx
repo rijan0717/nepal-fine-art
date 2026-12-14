@@ -2,7 +2,13 @@
 
 import { useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Field, FormError, inputClass } from "@/components/ui/field";
+import { Field, FormError, fieldAria, inputClass } from "@/components/ui/field";
+import {
+  email,
+  pattern,
+  required,
+  useFieldErrors,
+} from "@/lib/forms/validation";
 import {
   lookUpOrderAction,
   type OrderLookup,
@@ -17,6 +23,7 @@ import {
  */
 export function TrackForm() {
   const t = useTranslations("checkout");
+  const forms = useTranslations("forms");
   const locale = useLocale();
   const [result, setResult] = useState<OrderLookup | null>(null);
   const [pending, startTransition] = useTransition();
@@ -27,7 +34,29 @@ export function TrackForm() {
   // and feeding them back as defaults restores them on the re-render.
   const [submitted, setSubmitted] = useState({ orderNo: "", email: "" });
 
+  /**
+   * The order number as the confirmation email prints it.
+   *
+   * Checked for shape, never for existence: a form that said "no such
+   * order" to a wrong number and something else to a right one would be
+   * a way to discover which numbers are real, which is exactly what the
+   * identical-answers rule above exists to prevent. This only catches
+   * the typo that could not be any order at all.
+   */
+  const v = useFieldErrors(
+    {
+      orderNo: [
+        required(forms("orderNoRequired")),
+        pattern(/^NFA-\d{4}-[A-Z0-9]{4,8}$/i, t("trackOrderNoFormat")),
+      ],
+      email: [required(forms("emailRequired")), email(forms("emailFormat"))],
+    },
+    { orderNo: "tk-no", email: "tk-email" },
+  );
+
   function handleSubmit(formData: FormData) {
+    if (!v.passes(formData)) return;
+
     const orderNo = String(formData.get("orderNo") ?? "");
     const email = String(formData.get("email") ?? "");
     setSubmitted({ orderNo, email });
@@ -44,14 +73,20 @@ export function TrackForm() {
 
   return (
     <div className="space-y-10">
-      <form action={handleSubmit} className="space-y-5 max-w-sm">
+      <form action={handleSubmit} className="space-y-5 max-w-sm" noValidate>
         {result && !result.ok && <FormError message={result.error} />}
 
-        <Field label={t("trackOrderNo")} htmlFor="tk-no">
+        <Field
+          label={t("trackOrderNo")}
+          htmlFor="tk-no"
+          errors={v.errors.orderNo}
+        >
           <input
             id="tk-no"
             name="orderNo"
             required
+            onBlur={(e) => v.handleBlur("orderNo", e.target.value)}
+            {...fieldAria("tk-no", Boolean(v.errors.orderNo))}
             defaultValue={submitted.orderNo}
             placeholder="NFA-0000-XXXXXX"
             autoComplete="off"
@@ -60,12 +95,14 @@ export function TrackForm() {
           />
         </Field>
 
-        <Field label={t("email")} htmlFor="tk-email">
+        <Field label={t("email")} htmlFor="tk-email" errors={v.errors.email}>
           <input
             id="tk-email"
             name="email"
             type="email"
             required
+            onBlur={(e) => v.handleBlur("email", e.target.value)}
+            {...fieldAria("tk-email", Boolean(v.errors.email))}
             defaultValue={submitted.email}
             autoComplete="email"
             className={inputClass}
