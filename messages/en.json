@@ -295,7 +295,20 @@
     "trackSearching": "Searching…",
     "trackNothing": "No order found.",
     "courier": "Courier",
-    "trackingNo": "Tracking number"
+    "trackingNo": "Tracking number",
+    "errorSummary": "Some details need checking before the order can be placed. Each one is explained below.",
+    "invalidFullName": "Enter the recipient's full name — the courier will ask for it at the door.",
+    "invalidEmail": "Enter an email address in the form name@example.com. The confirmation and tracking link go there.",
+    "invalidPhoneRequired": "A phone number is required: the courier calls before delivery, so an order cannot be placed without one.",
+    "invalidPhoneFormat": "Enter a Nepali number — ten digits beginning 97 or 98, such as 9841234567, or a landline with its area code.",
+    "invalidLine1": "Enter the street address the piece should be delivered to.",
+    "invalidMunicipality": "Enter the municipality or ward.",
+    "invalidProvince": "Choose a province. The delivery charge is worked out from it.",
+    "invalidDistrict": "Choose a district. The delivery charge is worked out from it.",
+    "payRecommended": "Recommended",
+    "payUnavailable": "Not available yet",
+    "payUnavailableNote": "Online payment is not open at this gallery yet. Cash on delivery is the only way to pay for now.",
+    "holding": "Holding your pieces…"
   },
   "verify": {
     "title": "Verify a certificate",

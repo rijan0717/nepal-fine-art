@@ -9,13 +9,22 @@ import {
 } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
-import { Field, FormError, inputClass, labelClass } from "@/components/ui/field";
+import {
+  Field,
+  FormError,
+  SelectShell,
+  fieldAria,
+  inputClass,
+  selectClass,
+} from "@/components/ui/field";
+import { Spinner } from "@/components/ui/skeleton";
 import { clearCart, useCart, type CartLine } from "@/lib/cart/store";
 import { beginCheckoutAction } from "@/lib/cart/actions";
 import { placeOrderAction } from "@/lib/orders/actions-checkout";
 import {
   DISTRICTS,
   PROVINCES,
+  isValidNepaliPhone,
   quoteShipping,
   type ProvinceCode,
 } from "@/lib/shipping/nepal";
@@ -92,7 +101,51 @@ type HoldState =
   | { forIds: string; kind: "held"; expiresAt: number }
   | { forIds: string; kind: "failed" };
 
-export function CheckoutForm() {
+/**
+ * What is already known about the buyer, from the server.
+ *
+ * Empty strings rather than nulls, because they go straight into
+ * `defaultValue` and an undefined there turns a controlled field into an
+ * uncontrolled one halfway through a render.
+ */
+export type CheckoutDefaults = {
+  fullName: string;
+  email: string;
+  phone: string;
+};
+
+/**
+ * Every field this form validates in the browser, and the input each one
+ * belongs to. The ORDER is the reading order of the form, so "focus the
+ * first thing that is wrong" means the first one down the page rather
+ * than whichever the object happened to list first.
+ */
+const FIELD_IDS: Record<string, string> = {
+  fullName: "co-name",
+  email: "co-email",
+  phone: "co-phone",
+  line1: "co-line1",
+  municipality: "co-municipality",
+  province: "co-province",
+  district: "co-district",
+};
+
+/**
+ * The gateways the gallery does not take yet.
+ *
+ * Shown rather than hidden: a buyer who is looking for Khalti finds it,
+ * learns it is not on yet, and stops hunting for the option they are sure
+ * must be somewhere. Absent from the schema's
+ * `PAYMENT_CHOICES`, so nothing here can be submitted by unsetting an
+ * attribute in dev tools.
+ */
+const PENDING_METHODS = ["Khalti", "eSewa", "PayPal"] as const;
+
+export function CheckoutForm({
+  defaults,
+}: {
+  defaults?: CheckoutDefaults;
+}) {
   const t = useTranslations("checkout");
   const locale = useLocale();
   const cart = useCart();
@@ -171,9 +224,98 @@ export function CheckoutForm() {
     );
   }
 
+  /**
+   * What is wrong with one field, in words.
+   *
+   * These rules mirror `checkoutSchema` in lib/orders/checkout.ts, which
+   * remains the authority — a browser check is a courtesy, not a gate, and
+   * the server still refuses anything that gets past it. What this buys is
+   * that a buyer is told what is wrong BEFORE a round trip, in a sentence
+   * that says what to do about it rather than the browser's own "Please
+   * fill out this field", which names neither the field nor the reason.
+   */
+  function problemFor(name: string, raw: string): string | null {
+    const value = raw.trim();
+
+    switch (name) {
+      case "fullName":
+        return value.length >= 2 ? null : t("invalidFullName");
+      case "email":
+        // Deliberately loose. The exhaustive pattern rejects addresses that
+        // are perfectly deliverable; what is worth catching here is the
+        // missing @ and the missing dot, and the confirmation email is the
+        // real proof either way.
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) ? null : t("invalidEmail");
+      case "phone":
+        if (!value) return t("invalidPhoneRequired");
+        return isValidNepaliPhone(value) ? null : t("invalidPhoneFormat");
+      case "line1":
+        return value.length >= 3 ? null : t("invalidLine1");
+      case "municipality":
+        return value ? null : t("invalidMunicipality");
+      case "province":
+        return value ? null : t("invalidProvince");
+      case "district":
+        return value ? null : t("invalidDistrict");
+      default:
+        return null;
+    }
+  }
+
+  function clearError(name: string) {
+    setFieldErrors((current) => {
+      if (!current[name]) return current;
+      const next = { ...current };
+      delete next[name];
+      return next;
+    });
+  }
+
+  function recheck(name: string, value: string) {
+    const problem = problemFor(name, value);
+    setFieldErrors((current) => {
+      const next = { ...current };
+      if (problem) next[name] = [problem];
+      else delete next[name];
+      return next;
+    });
+  }
+
+  /**
+   * A field left empty on the way past is not yet a mistake — someone
+   * tabbing through to see the form should not be scolded for arriving.
+   * Something wrong typed INTO it is, and so is a field the submit has
+   * already flagged: that one is re-checked as soon as it is left, so the
+   * message goes the moment it stops being true.
+   */
+  function handleBlur(name: string, value: string) {
+    if (!value.trim() && !fieldErrors[name]) return;
+    recheck(name, value);
+  }
+
   function handleSubmit(formData: FormData) {
     setError(null);
     setFieldErrors({});
+
+    // Checked here rather than left to `required`, which the form now
+    // carries only for assistive technology: the native bubble appears on
+    // one field at a time, vanishes on the next click, cannot be read by a
+    // screen reader reliably, and says "Please fill out this field" about a
+    // phone number the courier needs.
+    const problems: Record<string, string[]> = {};
+    for (const name of Object.keys(FIELD_IDS)) {
+      const problem = problemFor(name, String(formData.get(name) ?? ""));
+      if (problem) problems[name] = [problem];
+    }
+
+    if (Object.keys(problems).length > 0) {
+      setFieldErrors(problems);
+      setError(t("errorSummary"));
+
+      const first = Object.keys(FIELD_IDS).find((name) => problems[name]);
+      if (first) document.getElementById(FIELD_IDS[first])?.focus();
+      return;
+    }
 
     startTransition(async () => {
       const result = await placeOrderAction({
@@ -218,7 +360,16 @@ export function CheckoutForm() {
   const districts = province ? DISTRICTS[province] : [];
 
   return (
-    <form action={handleSubmit} className="grid gap-12 lg:grid-cols-[1.4fr_1fr]">
+    <form
+      action={handleSubmit}
+      /* The browser's own validation is turned off and this form's put in
+         its place: one bubble at a time, on one field, worded by the
+         browser, is not an explanation. `required` stays on every input
+         it was on, because that is what tells a screen reader the field
+         is mandatory before anyone tries to submit. */
+      noValidate
+      className="grid gap-12 lg:grid-cols-[1.4fr_1fr]"
+    >
       <div className="space-y-10">
         <FormError message={error ?? undefined} />
 
@@ -233,13 +384,20 @@ export function CheckoutForm() {
         <fieldset className="space-y-5">
           <legend className="text-xl text-ink mb-4">{t("sectionContact")}</legend>
 
+          {/* Prefilled from the account for anyone signed in. The fields
+              stay editable: a piece is often bought to be delivered to
+              someone else, and the name on the account is not necessarily
+              the name the courier should ask for. */}
           <Field label={t("fullName")} htmlFor="co-name" errors={fieldErrors.fullName}>
             <input
               id="co-name"
               name="fullName"
               required
               autoComplete="name"
+              defaultValue={defaults?.fullName ?? ""}
+              onBlur={(e) => handleBlur("fullName", e.target.value)}
               className={inputClass}
+              {...fieldAria("co-name", Boolean(fieldErrors.fullName))}
             />
           </Field>
 
@@ -255,10 +413,16 @@ export function CheckoutForm() {
               type="email"
               required
               autoComplete="email"
+              defaultValue={defaults?.email ?? ""}
+              onBlur={(e) => handleBlur("email", e.target.value)}
               className={inputClass}
+              {...fieldAria("co-email", Boolean(fieldErrors.email), true)}
             />
           </Field>
 
+          {/* Prefilled from a saved address, where there is one: the
+              account itself never asked for a number, and this is the
+              only field on the form the gallery cannot deliver without. */}
           <Field
             label={t("phone")}
             htmlFor="co-phone"
@@ -272,7 +436,10 @@ export function CheckoutForm() {
               required
               autoComplete="tel"
               inputMode="tel"
+              defaultValue={defaults?.phone ?? ""}
+              onBlur={(e) => handleBlur("phone", e.target.value)}
               className={inputClass}
+              {...fieldAria("co-phone", Boolean(fieldErrors.phone), true)}
             />
           </Field>
         </fieldset>
@@ -286,7 +453,9 @@ export function CheckoutForm() {
               name="line1"
               required
               autoComplete="address-line1"
+              onBlur={(e) => handleBlur("line1", e.target.value)}
               className={inputClass}
+              {...fieldAria("co-line1", Boolean(fieldErrors.line1))}
             />
           </Field>
 
@@ -300,50 +469,65 @@ export function CheckoutForm() {
           </Field>
 
           <div className="grid gap-5 sm:grid-cols-2">
-            <div>
-              <label className={labelClass} htmlFor="co-province">
-                {t("province")}
-              </label>
-              <select
-                id="co-province"
-                name="province"
-                required
-                value={province}
-                onChange={(e) => {
-                  setProvince(e.target.value as ProvinceCode);
-                  // The district list is about to change under the old
-                  // selection, so clear it rather than leave a district that
-                  // belongs to a different province.
-                  setDistrict("");
-                }}
-                className={inputClass}
-              >
-                <option value="">{t("chooseProvince")}</option>
-                {PROVINCES.map((p) => (
-                  <option key={p.code} value={p.code}>
-                    {locale === "ne" ? p.nameNe : p.nameEn}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <Field
+              label={t("province")}
+              htmlFor="co-province"
+              errors={fieldErrors.province}
+            >
+              <SelectShell>
+                <select
+                  id="co-province"
+                  name="province"
+                  required
+                  value={province}
+                  onChange={(e) => {
+                    setProvince(e.target.value as ProvinceCode);
+                    // The district list is about to change under the old
+                    // selection, so clear it rather than leave a district that
+                    // belongs to a different province.
+                    setDistrict("");
+                    // The district message goes with the district: the
+                    // buyer has just been handed a new list and has not
+                    // had the chance to be wrong about it yet.
+                    recheck("province", e.target.value);
+                    clearError("district");
+                  }}
+                  className={selectClass}
+                  {...fieldAria("co-province", Boolean(fieldErrors.province))}
+                >
+                  <option value="">{t("chooseProvince")}</option>
+                  {PROVINCES.map((p) => (
+                    <option key={p.code} value={p.code}>
+                      {locale === "ne" ? p.nameNe : p.nameEn}
+                    </option>
+                  ))}
+                </select>
+              </SelectShell>
+            </Field>
 
             <Field label={t("district")} htmlFor="co-district" errors={fieldErrors.district}>
-              <select
-                id="co-district"
-                name="district"
-                required
-                disabled={!province}
-                value={district}
-                onChange={(e) => setDistrict(e.target.value)}
-                className={`${inputClass} disabled:opacity-50`}
-              >
-                <option value="">{t("chooseDistrict")}</option>
-                {districts.map((d) => (
-                  <option key={d} value={d}>
-                    {d}
-                  </option>
-                ))}
-              </select>
+              <SelectShell>
+                <select
+                  id="co-district"
+                  name="district"
+                  required
+                  disabled={!province}
+                  value={district}
+                  onChange={(e) => {
+                    setDistrict(e.target.value);
+                    recheck("district", e.target.value);
+                  }}
+                  className={selectClass}
+                  {...fieldAria("co-district", Boolean(fieldErrors.district))}
+                >
+                  <option value="">{t("chooseDistrict")}</option>
+                  {districts.map((d) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))}
+                </select>
+              </SelectShell>
             </Field>
           </div>
 
@@ -358,7 +542,9 @@ export function CheckoutForm() {
                 name="municipality"
                 required
                 autoComplete="address-level2"
+                onBlur={(e) => handleBlur("municipality", e.target.value)}
                 className={inputClass}
+                {...fieldAria("co-municipality", Boolean(fieldErrors.municipality))}
               />
             </Field>
 
@@ -382,14 +568,49 @@ export function CheckoutForm() {
           <legend className="text-xl text-ink mb-4">{t("sectionPayment")}</legend>
 
           {/*
-            One method, so this states it rather than asking. A radio group
-            with a single option is a question whose answer is already
-            known, and it invites the reader to look for the others.
+            One method that works, and the ones a buyer will go looking for.
+
+            The gateways are drawn as what they are — present, named, and
+            not available — rather than left out. A buyer who expects
+            Khalti and finds nothing assumes the page is broken or the
+            gallery is; a buyer who finds it greyed out with a word about
+            why has an answer and gets on with the order.
+
+            `aria-disabled` and `tabIndex={-1}` rather than a disabled
+            radio inside a group: there is nothing to choose between, so
+            this is a statement, and a keyboard user should not have to
+            tab through three dead options to reach the one that works.
           */}
-          <div className="border border-line p-4">
-            <p className="text-ink">{t("payCod")}</p>
-            <p className="text-xs text-ink-faint mt-1">{t("payCodNote")}</p>
-          </div>
+          <ul className="space-y-3">
+            <li className="border border-ink p-4">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="text-ink">{t("payCod")}</span>
+                <span className="rounded-full bg-ink px-2 py-0.5 text-[11px] uppercase tracking-wider text-paper">
+                  {t("payRecommended")}
+                </span>
+              </div>
+              <p className="text-xs text-ink-faint mt-1">{t("payCodNote")}</p>
+            </li>
+
+            {PENDING_METHODS.map((method) => (
+              <li
+                key={method}
+                /* No `aria-disabled`: a list item cannot carry it, and it
+                   would be saying in markup what the words beside the
+                   name already say in the page. */
+                className="border border-line p-4 opacity-55"
+              >
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="text-ink">{method}</span>
+                  <span className="rounded-full border border-line px-2 py-0.5 text-[11px] uppercase tracking-wider text-ink-muted">
+                    {t("payUnavailable")}
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          <p className="text-xs text-ink-faint">{t("payUnavailableNote")}</p>
         </fieldset>
       </div>
 
@@ -444,10 +665,25 @@ export function CheckoutForm() {
 
         <button
           type="submit"
-          disabled={pending || hold?.kind !== "held" || !district}
-          className="w-full rounded-lg bg-ink text-paper px-6 py-3.5 text-sm hover:bg-deep transition-colors disabled:opacity-50"
+          /* Not disabled for a missing district any more. A button that is
+             dead because of a field further up the page is the same dead
+             end as the browser's own bubble: it withholds the reason.
+             Pressing it now says what is missing, in the field it is
+             missing from. Still disabled while the hold is being taken,
+             which is about this page rather than about anything typed. */
+          disabled={pending || hold?.kind !== "held"}
+          className="flex w-full items-center justify-center gap-2 rounded-lg bg-ink text-paper px-6 py-3.5 text-sm hover:bg-deep transition-colors disabled:opacity-50"
         >
-          {pending ? t("placing") : t("place")}
+          {/* Spinning for both waits, and they are different waits: the
+              order being written, and — on arrival — the fifteen-minute
+              hold being taken on the pieces. The second one used to be a
+              dead button with nothing to say for itself. */}
+          {(pending || hold?.kind !== "held") && <Spinner />}
+          {pending
+            ? t("placing")
+            : hold?.kind !== "held"
+              ? t("holding")
+              : t("place")}
         </button>
       </aside>
     </form>
