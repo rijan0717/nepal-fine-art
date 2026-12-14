@@ -18,7 +18,58 @@ import type { ReactNode } from "react";
  * floor for anything typed into, whatever the surrounding scale.
  */
 export const inputClass =
-  "w-full border border-line bg-paper px-3 py-2.5 text-base text-ink focus-visible:border-accent aria-[invalid=true]:border-danger";
+  "w-full min-h-11 border border-line bg-paper px-3 py-2.5 text-base text-ink focus-visible:border-accent aria-[invalid=true]:border-danger";
+
+/**
+ * A select is not a text box with a list attached.
+ *
+ * Left alone it is drawn by the platform: its own padding, its own line
+ * box, its own arrow in its own corner. The same `py-2.5` that gives a
+ * 46px input gives a different height again in every browser, which is
+ * why a province sitting beside a street address looked a size out — and
+ * on a phone the platform box came in under the 44px a thumb needs.
+ *
+ * So the native drawing is switched off, the height is stated rather than
+ * inferred from padding, and the arrow is ours — see `SelectShell`, which
+ * supplies it and the room on the right for it to sit in. Height, not
+ * min-height: a select cannot wrap, so there is nothing to grow for.
+ *
+ * 46px is not a round number because it is not a choice: it is what
+ * `inputClass` above comes to at this font size, measured, and the point
+ * is that a select standing beside a text field is the same object. It
+ * clears the 44px a thumb needs at every width.
+ */
+export const selectClass =
+  "w-full h-[46px] appearance-none border border-line bg-paper pl-3 pr-10 text-base text-ink focus-visible:border-accent aria-[invalid=true]:border-danger disabled:opacity-50";
+
+/**
+ * The arrow, and the space it occupies.
+ *
+ * `pointer-events-none` so the chevron is part of the control rather than
+ * a hole in it — clicking an arrow that swallows the click is the oldest
+ * bug in custom selects.
+ */
+export function SelectShell({ children }: { children: ReactNode }) {
+  return (
+    <div className="relative">
+      {children}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 12 8"
+        className="pointer-events-none absolute right-3 top-1/2 h-2 w-3 -translate-y-1/2 text-ink-muted"
+      >
+        <path
+          d="M1 1.5 6 6.5 11 1.5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </div>
+  );
+}
 
 /**
  * Small, capitalised and SEMI-BOLD.

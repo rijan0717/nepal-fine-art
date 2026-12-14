@@ -88,13 +88,17 @@ export const PAYMENT_STATUSES = [
   "REFUNDED",
 ] as const;
 
-export const PAYMENT_METHODS = [
-  "KHALTI",
-  "ESEWA",
-  "FONEPAY",
-  "BANK_TRANSFER",
-  "CASH_ON_DELIVERY",
-] as const;
+/**
+ * One method. Khalti, eSewa, Fonepay and bank transfer were all dropped on
+ * 12/12/2026 — the gateways were never onboarded and bank transfer went
+ * with them, leaving cash on delivery as the whole of it.
+ *
+ * Orders placed before that date keep whichever method they were written
+ * with. Mongoose validates an enum on write, not on read, so those records
+ * still load; what this stops is a NEW payment being written with a method
+ * nothing in the application can settle.
+ */
+export const PAYMENT_METHODS = ["CASH_ON_DELIVERY"] as const;
 
 /** Embedded. Prices are copied at purchase time: an artwork's price may
  *  change later, but what the buyer agreed to must not. */
@@ -226,7 +230,6 @@ const paymentSchema = new Schema(
     signatureValid: Boolean,
     verifiedAt: Date,
     verifiedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
-    receiptUrl: String,
   },
   { timestamps: true },
 );

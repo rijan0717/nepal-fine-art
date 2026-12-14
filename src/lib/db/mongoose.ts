@@ -8,8 +8,12 @@ import mongoose from "mongoose";
  * connection limit.
  */
 
-const MONGODB_URI =
-  process.env.MONGODB_URI ?? "mongodb://127.0.0.1:27017/nepal_fine_art";
+// No fallback on purpose. A default here silently writes this app's data into
+// whichever database the string happens to name — and on a machine running
+// several projects against one mongod, that is a working app reading an
+// empty database with no error anywhere. Missing config should stop us,
+// loudly, and name the database it expects.
+const MONGODB_URI = process.env.MONGODB_URI;
 
 type Cached = {
   conn: typeof mongoose | null;
@@ -27,6 +31,13 @@ if (!globalForMongoose.mongoose) globalForMongoose.mongoose = cached;
 
 export async function connectDb(): Promise<typeof mongoose> {
   if (cached.conn) return cached.conn;
+
+  if (!MONGODB_URI) {
+    throw new Error(
+      "MONGODB_URI is not set. Add it to .env.local, e.g. " +
+        "mongodb://127.0.0.1:27017/nepal_fine_art",
+    );
+  }
 
   if (!cached.promise) {
     cached.promise = mongoose.connect(MONGODB_URI, {

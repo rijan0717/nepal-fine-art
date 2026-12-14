@@ -6,7 +6,15 @@ import {
   submitInquiryAction,
   type InquiryState,
 } from "@/lib/inquiries/actions";
-import { Field, inputClass } from "@/components/ui/field";
+import { Field, fieldAria, inputClass } from "@/components/ui/field";
+import {
+  email,
+  minLength,
+  nepaliPhone,
+  optional,
+  required,
+  useFieldErrors,
+} from "@/lib/forms/validation";
 
 /**
  * General contact and commission brief.
@@ -18,6 +26,7 @@ import { Field, inputClass } from "@/components/ui/field";
 export function ContactForm({ variant }: { variant: "GENERAL" | "COMMISSION" }) {
   const t = useTranslations(variant === "COMMISSION" ? "commissions" : "contact");
   const c = useTranslations("contact");
+  const forms = useTranslations("forms");
   const [state, action, pending] = useActionState<InquiryState, FormData>(
     submitInquiryAction,
     {},
@@ -26,13 +35,41 @@ export function ContactForm({ variant }: { variant: "GENERAL" | "COMMISSION" }) 
   const confirmation = useRef<HTMLDivElement>(null);
   const errorSummary = useRef<HTMLDivElement>(null);
 
+  /**
+   * The same rules the server applies, applied before the round trip.
+   *
+   * The server remains the authority — see lib/forms/validation.ts — but
+   * a visitor who mistypes their address should learn it where they
+   * typed it, in the page's own language, rather than from a browser
+   * bubble or from a form that comes back at them a second later.
+   */
+  const v = useFieldErrors(
+    {
+      name: [required(forms("nameRequired")), minLength(2, forms("nameShort"))],
+      email: [required(forms("emailRequired")), email(forms("emailFormat"))],
+      phone: [optional(nepaliPhone(forms("phoneFormat")))],
+      message: [
+        required(forms("messageRequired")),
+        minLength(10, forms("messageShort")),
+      ],
+    },
+    {
+      name: "c-name",
+      email: "c-email",
+      phone: "c-phone",
+      message: "c-message",
+    },
+  );
+
   // Move focus to whatever just appeared. Without this the page looks
   // unchanged to anyone not watching the top of the form — which
   // includes every screen-reader user and anyone who submitted from the
   // bottom of a long page on a phone.
   useEffect(() => {
     if (state.ok) confirmation.current?.focus();
-    else if (state.error || state.fieldErrors) errorSummary.current?.focus();
+    // Only for a failure that belongs to no field. A field's own message
+    // now takes the cursor to that field, which is nearer the correction.
+    else if (state.error) errorSummary.current?.focus();
   }, [state]);
 
   /**
@@ -58,48 +95,57 @@ export function ContactForm({ variant }: { variant: "GENERAL" | "COMMISSION" }) 
     );
   }
 
-  const f = state.fieldErrors;
+  /*
+    What the browser found and what the server found, in one list.
+
+    The browser's answer wins where both have something to say about the
+    same field: it is the more recent of the two, because the server's
+    copy belongs to the submission that was just corrected.
+  */
+  const f: Record<string, string[] | undefined> = {
+    ...state.fieldErrors,
+    ...v.errors,
+  };
   const isCommission = variant === "COMMISSION";
 
-  const fieldErrorCount = Object.keys(f ?? {}).length;
-
   return (
-    <form action={action} className="space-y-5 max-w-lg mx-auto" noValidate>
+    <form
+      /* Checked here, then handed on. `action` is the dispatch from
+         `useActionState`, so calling it is exactly the submission the
+         form would have made on its own — minus the ones that were
+         never going to be accepted. */
+      action={(data: FormData) => {
+        if (!v.passes(data)) return;
+        action(data);
+      }}
+      className="space-y-5 max-w-lg mx-auto"
+      noValidate
+    >
       <input type="hidden" name="type" value={variant} />
 
       {/*
-        One summary at the top, listing what needs fixing and linking to
-        each field. Per-field messages alone leave someone who submitted
-        from the bottom of a long form with no idea anything failed.
+        ONLY WHAT IS NOT A FIELD.
 
-        `noValidate` above turns off the browser's own bubbles: they are
-        unstyled, they vanish on blur and they stop at the first problem,
-        where this reports everything at once and in the page's language.
+        This used to repeat every field's message at the top, as a list of
+        links down to the inputs. It read as the form complaining twice
+        about the same thing, and the duplicate is the copy furthest from
+        where the correction is made. Each message now lives under its own
+        input, where someone fixing it is already looking, and submit puts
+        the cursor in the first field that needs attention — so nothing is
+        missed by someone who pressed send from the foot of a long page.
+
+        What remains here is the failure that belongs to no field: the
+        rate limit, the network, the gallery's mail refusing the message.
+        That has nowhere else to go.
       */}
-      {(state.error || fieldErrorCount > 0) && (
+      {state.error && (
         <div
           ref={errorSummary}
           tabIndex={-1}
           role="alert"
           className="border-l-2 border-danger bg-paper p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
-          <p className="text-sm text-danger">
-            {state.error ?? c("errorSummary")}
-          </p>
-          {fieldErrorCount > 0 && (
-            <ul className="mt-2 space-y-1">
-              {Object.entries(f ?? {}).map(([field, messages]) => (
-                <li key={field}>
-                  <a
-                    href={`#c-${field === "message" ? "message" : field}`}
-                    className="text-sm text-danger underline underline-offset-4"
-                  >
-                    {messages?.[0]}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
+          <p className="text-sm text-danger">{state.error}</p>
         </div>
       )}
 
@@ -111,18 +157,20 @@ export function ContactForm({ variant }: { variant: "GENERAL" | "COMMISSION" }) 
         </label>
       </div>
 
-      <Field label={c("name")} htmlFor="c-name" errors={f?.name}>
+      <Field label={c("name")} htmlFor="c-name" errors={f.name}>
         <input
           id="c-name"
           name="name"
           required
           autoComplete="name"
           placeholder={c("namePlaceholder")}
+          onBlur={(e) => v.handleBlur("name", e.target.value)}
           className={inputClass}
+          {...fieldAria("c-name", Boolean(f.name))}
         />
       </Field>
 
-      <Field label={c("email")} htmlFor="c-email" errors={f?.email}>
+      <Field label={c("email")} htmlFor="c-email" errors={f.email}>
         <input
           id="c-email"
           name="email"
@@ -130,11 +178,13 @@ export function ContactForm({ variant }: { variant: "GENERAL" | "COMMISSION" }) 
           required
           autoComplete="email"
           placeholder={c("emailPlaceholder")}
+          onBlur={(e) => v.handleBlur("email", e.target.value)}
           className={inputClass}
+          {...fieldAria("c-email", Boolean(f.email))}
         />
       </Field>
 
-      <Field label={c("phone")} htmlFor="c-phone" errors={f?.phone}>
+      <Field label={c("phone")} htmlFor="c-phone" errors={f.phone}>
         <input
           id="c-phone"
           name="phone"
@@ -142,7 +192,9 @@ export function ContactForm({ variant }: { variant: "GENERAL" | "COMMISSION" }) 
           autoComplete="tel"
           inputMode="tel"
           placeholder={c("phonePlaceholder")}
+          onBlur={(e) => v.handleBlur("phone", e.target.value)}
           className={inputClass}
+          {...fieldAria("c-phone", Boolean(f.phone))}
         />
       </Field>
 
@@ -230,7 +282,7 @@ export function ContactForm({ variant }: { variant: "GENERAL" | "COMMISSION" }) 
       <Field
         label={isCommission ? t("subject") : c("message")}
         htmlFor="c-message"
-        errors={f?.message}
+        errors={f.message}
       >
         {/* An example rather than a repeat of the label: it shows the kind
             of detail that gets a useful reply first time. */}
@@ -242,7 +294,9 @@ export function ContactForm({ variant }: { variant: "GENERAL" | "COMMISSION" }) 
           placeholder={
             isCommission ? t("subjectPlaceholder") : c("messagePlaceholder")
           }
+          onBlur={(e) => v.handleBlur("message", e.target.value)}
           className={inputClass}
+          {...fieldAria("c-message", Boolean(f.message))}
         />
       </Field>
 

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { connectDb, Inquiry, Order, Payment } from "@/lib/db";
+import { connectDb, Inquiry, Order } from "@/lib/db";
 import {
   countNeedingTranslation,
   countNewSuggestions,
@@ -36,7 +36,6 @@ export default async function AdminLayout({
   await connectDb();
   const [
     unpaidOrders,
-    receiptsToCheck,
     newEnquiries,
     needingTranslation,
     newSuggestions,
@@ -44,7 +43,6 @@ export default async function AdminLayout({
     stillWaiting,
   ] = await Promise.all([
     Order.countDocuments({ status: "PLACED" }),
-    Payment.countDocuments({ status: "AWAITING_VERIFICATION" }),
     Inquiry.countDocuments({ status: "NEW" }),
     countNeedingTranslation(),
     countNewSuggestions(),
@@ -62,7 +60,7 @@ export default async function AdminLayout({
       <AdminSidebar
         role={user.role}
         badges={{
-          "/admin/orders": unpaidOrders + receiptsToCheck,
+          "/admin/orders": unpaidOrders,
           "/admin/enquiries": newEnquiries,
           "/admin/translations": needingTranslation,
           "/admin/suggestions": newSuggestions,

@@ -6,7 +6,6 @@ import { Link } from "@/i18n/navigation";
 import { routing, type Locale } from "@/i18n/routing";
 import { getCustomerOrder } from "@/lib/orders/queries";
 import { normaliseOrderNo } from "@/lib/orders/order-number";
-import { ReceiptUpload } from "@/components/checkout/receipt-upload";
 
 export async function generateMetadata({
   params,
@@ -47,15 +46,6 @@ export default async function OrderPage({ params, searchParams }: Props) {
 
   const t = await getTranslations("checkout");
   const l = locale as Locale;
-  const paidOnDelivery = order.paymentMethod === "CASH_ON_DELIVERY";
-
-  // Only bank transfers need proof, and only until the gallery has
-  // confirmed one.
-  const awaitingProof =
-    !paidOnDelivery &&
-    order.payment !== null &&
-    order.payment.status !== "CONFIRMED";
-
   const dateFormat = new Intl.DateTimeFormat(l === "ne" ? "ne-NP" : "en-GB", {
     day: "2-digit",
     month: "short",
@@ -137,22 +127,8 @@ export default async function OrderPage({ params, searchParams }: Props) {
       </section>
 
       <section className="border-l-2 border-accent bg-paper p-5 mb-10">
-        <h2 className="text-ink mb-2">
-          {paidOnDelivery ? t("codTitle") : t("bankDetailsTitle")}
-        </h2>
-        <p className="text-sm text-ink-muted">
-          {paidOnDelivery ? t("codBody") : t("bankDetailsBody")}
-        </p>
-
-        {awaitingProof && (
-          <div className="mt-5 border-t border-line pt-5">
-            <ReceiptUpload
-              orderNo={order.orderNo}
-              trackingToken={token}
-              alreadyUploaded={Boolean(order.payment?.receiptKey)}
-            />
-          </div>
-        )}
+        <h2 className="text-ink mb-2">{t("codTitle")}</h2>
+        <p className="text-sm text-ink-muted">{t("codBody")}</p>
       </section>
 
       <Link href="/track" className="text-sm text-ink underline underline-offset-4">

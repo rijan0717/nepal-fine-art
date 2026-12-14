@@ -32,7 +32,7 @@ export default async function RegisterPage({
       <CredentialsForm
         mode="register"
         action={registerAction}
-        googleEnabled={isGoogleEnabled()}
+        googleEnabled={await isGoogleEnabled()}
         next={isNextKey(next) ? next : undefined}
       />
     </div>

@@ -36,7 +36,6 @@ import { outboxHealth } from "@/lib/email/outbox";
 export type DashboardData = {
   needsAttention: {
     unpaidOrders: number;
-    receiptsToCheck: number;
     newEnquiries: number;
     needsNepali: number;
     draftPosts: number;
@@ -149,7 +148,6 @@ export async function getDashboard(days: Window = 30): Promise<DashboardData> {
     needsNepali,
     newEnquiries,
     unpaidOrders,
-    receiptsToCheck,
     orderTotal,
     orderLast30,
     byStatus,
@@ -184,7 +182,6 @@ export async function getDashboard(days: Window = 30): Promise<DashboardData> {
     }),
     Inquiry.countDocuments({ status: "NEW" }),
     Order.countDocuments({ status: "PLACED" }),
-    Payment.countDocuments({ status: "AWAITING_VERIFICATION" }),
     Order.countDocuments({}),
     Order.countDocuments({ placedAt: { $gte: since } }),
     Order.aggregate<{ _id: string; count: number }>([
@@ -276,7 +273,6 @@ export async function getDashboard(days: Window = 30): Promise<DashboardData> {
   return {
     needsAttention: {
       unpaidOrders,
-      receiptsToCheck,
       newEnquiries,
       needsNepali,
       draftPosts: posts - publishedPosts,

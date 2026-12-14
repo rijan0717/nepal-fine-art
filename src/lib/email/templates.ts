@@ -21,7 +21,7 @@ export type EmailPayloads = {
     name: string;
     totalNpr: number;
     items: string[];
-    paymentMethod: "BANK_TRANSFER" | "CASH_ON_DELIVERY";
+    paymentMethod: "CASH_ON_DELIVERY";
     trackingToken: string;
   };
   ORDER_STATUS: {
@@ -119,17 +119,13 @@ const orderPlaced: Renderer<"ORDER_PLACED"> = (p, locale) => {
     params: { orderNo: p.orderNo },
   })}?t=${p.trackingToken}`;
 
-  const bank = p.paymentMethod === "BANK_TRANSFER";
-
   if (locale === "ne") {
     const lines = [
       `नमस्ते ${p.name},`,
       `तपाईंको अर्डर ${p.orderNo} प्राप्त भयो।`,
       ...p.items.map((i) => `• ${i}`),
       `कुल: ${money(p.totalNpr, locale)}`,
-      bank
-        ? "बैंक खाता विवरण छुट्टै पठाइनेछ। भुक्तानी गर्दा अर्डर नम्बर उल्लेख गर्नुहोस्।"
-        : "सामान बुझ्दा ठ्याक्कै रकम तयार राख्नुहोस्। कुरियरले आउनु अघि फोन गर्नेछ।",
+      "सामान बुझ्दा ठ्याक्कै रकम तयार राख्नुहोस्। कुरियरले आउनु अघि फोन गर्नेछ।",
       `अर्डर हेर्नुहोस्: ${link}`,
     ];
 
@@ -147,9 +143,7 @@ const orderPlaced: Renderer<"ORDER_PLACED"> = (p, locale) => {
             .join("")}</ul>`,
           paragraph(`कुल: ${money(p.totalNpr, locale)}`),
           paragraph(
-            bank
-              ? "बैंक खाता विवरण छुट्टै पठाइनेछ। भुक्तानी गर्दा अर्डर नम्बर उल्लेख गर्नुहोस्।"
-              : "सामान बुझ्दा ठ्याक्कै रकम तयार राख्नुहोस्। कुरियरले आउनु अघि फोन गर्नेछ।",
+            "सामान बुझ्दा ठ्याक्कै रकम तयार राख्नुहोस्। कुरियरले आउनु अघि फोन गर्नेछ।",
           ),
           button("अर्डर हेर्नुहोस्", link),
         ].join(""),
@@ -162,9 +156,7 @@ const orderPlaced: Renderer<"ORDER_PLACED"> = (p, locale) => {
     `We have your order, ${p.orderNo}.`,
     ...p.items.map((i) => `• ${i}`),
     `Total: ${money(p.totalNpr, locale)}`,
-    bank
-      ? "Bank account details follow in a separate message. Please quote your order number as the payment reference."
-      : "Please have the exact amount ready. The courier will call before arriving.",
+    "Please have the exact amount ready. The courier will call before arriving.",
     `View your order: ${link}`,
   ];
 
@@ -182,9 +174,7 @@ const orderPlaced: Renderer<"ORDER_PLACED"> = (p, locale) => {
           .join("")}</ul>`,
         paragraph(`Total: ${money(p.totalNpr, locale)}`),
         paragraph(
-          bank
-            ? "Bank account details follow in a separate message. Please quote your order number as the payment reference."
-            : "Please have the exact amount ready. The courier will call before arriving.",
+          "Please have the exact amount ready. The courier will call before arriving.",
         ),
         button("View your order", link),
       ].join(""),

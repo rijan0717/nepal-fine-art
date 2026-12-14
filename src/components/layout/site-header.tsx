@@ -8,7 +8,11 @@ import { listPlaces } from "@/lib/places/queries";
 import { localise, slugFor } from "@/lib/content/localise";
 import { SiteLanguageSwitcher } from "./language-switcher";
 import { CartIndicator } from "@/components/cart/add-to-cart-button";
-import { WishlistIndicator } from "@/components/wishlist/wishlist-indicator";
+import { FlyToCart } from "@/components/cart/fly-to-cart";
+import {
+  FlyToWishlist,
+  WishlistIndicator,
+} from "@/components/wishlist/wishlist-indicator";
 import { AccountMenu, AccountMenuFallback } from "./account-menu";
 import { HeaderShell } from "./header-shell";
 import { MegaMenu, type MegaColumn, type MegaLink } from "./mega-menu";
@@ -410,6 +414,23 @@ export async function SiteHeader() {
         </nav>
       }
     >
+      {/*
+        THE FLIGHTS ARE MOUNTED HERE, not beside the icons they fly to.
+
+        They used to live inside the row below, which is `hidden md:flex`
+        — so on a phone the thumbnail was being animated inside a
+        `display: none` ancestor and nothing was ever drawn. The add
+        worked, the badge counted, and the one piece of feedback that
+        says "it went up there" was missing precisely on the screens
+        where the cart icon is out of sight to begin with.
+
+        Mounted once, at a level that is never hidden, each finds its own
+        destination at click time: the header icon on a desktop, the
+        hamburger on a phone.
+      */}
+      <FlyToCart />
+      <FlyToWishlist />
+
       <div className="mx-auto w-full max-w-[100rem] px-6 lg:px-12 py-4 flex items-center justify-between gap-8">
         {wordmark}
 
@@ -456,9 +477,12 @@ export async function SiteHeader() {
             <CurrencySwitcherSlot locale={locale} />
           </Suspense>
 
-          <WishlistIndicator />
+          {/* The flights are mounted once at header level, above — see the
+              note there. Passing `false` here keeps a second, invisible
+              copy from listening for the same event. */}
+          <WishlistIndicator showFlyOverlay={false} />
 
-          <CartIndicator />
+          <CartIndicator showFlyOverlay={false} />
 
           {/* Reads the session cookie. Suspended so the rest of the layout
               still prerenders — see the note in account-menu.tsx. */}

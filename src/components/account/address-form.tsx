@@ -12,10 +12,17 @@ import { saveAddressAction, type AccountState } from "@/lib/account/actions";
 import {
   Field,
   FormError,
+  SelectShell,
   fieldAria,
   inputClass,
-  labelClass,
+  selectClass,
 } from "@/components/ui/field";
+import {
+  minLength,
+  nepaliPhone,
+  required,
+  useFieldErrors,
+} from "@/lib/forms/validation";
 import type { AccountAddress } from "@/lib/account/queries";
 
 /**
@@ -35,6 +42,7 @@ export function AddressForm({
 }) {
   const t = useTranslations("account");
   const checkout = useTranslations("checkout");
+  const forms = useTranslations("forms");
   const locale = useLocale();
 
   const [state, formAction, pending] = useActionState<AccountState, FormData>(
@@ -48,7 +56,41 @@ export function AddressForm({
   const [district, setDistrict] = useState(address?.district ?? "");
 
   const districts = province ? DISTRICTS[province] : [];
-  const err = (field: string) => state.fieldErrors?.[field];
+
+  /*
+    The shop's address rules, applied in the address book as well.
+
+    The same fields are being asked for here, so a looser rule in this
+    form would let somebody save an address that checkout then refuses —
+    and they would find that out at the till, with a piece reserved and
+    fifteen minutes on the clock.
+  */
+  const v = useFieldErrors(
+    {
+      fullName: [
+        required(forms("nameRequired")),
+        minLength(2, forms("nameShort")),
+      ],
+      phone: [
+        required(forms("phoneFormat")),
+        nepaliPhone(forms("phoneFormat")),
+      ],
+      line1: [required(forms("lineRequired")), minLength(3, forms("lineRequired"))],
+      province: [required(checkout("invalidProvince"))],
+      district: [required(checkout("invalidDistrict"))],
+      municipality: [required(forms("municipalityRequired"))],
+    },
+    {
+      fullName: "ad-fullName",
+      phone: "ad-phone",
+      line1: "ad-line1",
+      province: "ad-province",
+      district: "ad-district",
+      municipality: "ad-municipality",
+    },
+  );
+
+  const err = (field: string) => v.errors[field] ?? state.fieldErrors?.[field];
 
   // The action revalidates and the list re-renders; this closes the editor
   // once the save has actually succeeded rather than on submit. In an
@@ -59,7 +101,14 @@ export function AddressForm({
   }, [state.ok, onDone]);
 
   return (
-    <form action={formAction} className="space-y-5 max-w-xl">
+    <form
+      action={(data: FormData) => {
+        if (!v.passes(data)) return;
+        formAction(data);
+      }}
+      className="space-y-5 max-w-xl"
+      noValidate
+    >
       <FormError message={state.error} />
 
       {address && <input type="hidden" name="id" value={address.id} />}
@@ -76,6 +125,7 @@ export function AddressForm({
           autoComplete="name"
           required
           className={inputClass}
+          onBlur={(e) => v.handleBlur("fullName", e.target.value)}
           {...fieldAria("ad-fullName", Boolean(err("fullName")))}
         />
       </Field>
@@ -89,6 +139,7 @@ export function AddressForm({
           autoComplete="tel"
           required
           className={inputClass}
+          onBlur={(e) => v.handleBlur("phone", e.target.value)}
           {...fieldAria("ad-phone", Boolean(err("phone")))}
         />
       </Field>
@@ -101,6 +152,7 @@ export function AddressForm({
           autoComplete="address-line1"
           required
           className={inputClass}
+          onBlur={(e) => v.handleBlur("line1", e.target.value)}
           {...fieldAria("ad-line1", Boolean(err("line1")))}
         />
       </Field>
@@ -117,27 +169,38 @@ export function AddressForm({
 
       <div className="grid gap-5 sm:grid-cols-2">
         <div>
-          <label className={labelClass} htmlFor="ad-province">
-            {checkout("province")}
-          </label>
-          <select
-            id="ad-province"
-            name="province"
-            required
-            value={province}
-            onChange={(e) => {
-              setProvince(e.target.value as ProvinceCode);
-              setDistrict("");
-            }}
-            className={inputClass}
+          <Field
+            label={checkout("province")}
+            htmlFor="ad-province"
+            errors={err("province")}
           >
-            <option value="">{checkout("chooseProvince")}</option>
-            {PROVINCES.map((p) => (
-              <option key={p.code} value={p.code}>
-                {locale === "ne" ? p.nameNe : p.nameEn}
-              </option>
-            ))}
-          </select>
+            <SelectShell>
+              <select
+                id="ad-province"
+                name="province"
+                required
+                value={province}
+                onChange={(e) => {
+                  setProvince(e.target.value as ProvinceCode);
+                  setDistrict("");
+                  v.check("province", e.target.value);
+                  // The district list is about to change under it, so its
+                  // message goes with it rather than standing over a list
+                  // the reader has not had a chance to answer yet.
+                  v.clear("district");
+                }}
+                className={selectClass}
+                {...fieldAria("ad-province", Boolean(err("province")))}
+              >
+                <option value="">{checkout("chooseProvince")}</option>
+                {PROVINCES.map((p) => (
+                  <option key={p.code} value={p.code}>
+                    {locale === "ne" ? p.nameNe : p.nameEn}
+                  </option>
+                ))}
+              </select>
+            </SelectShell>
+          </Field>
         </div>
 
         <Field
@@ -145,22 +208,28 @@ export function AddressForm({
           htmlFor="ad-district"
           errors={err("district")}
         >
-          <select
-            id="ad-district"
-            name="district"
-            required
-            disabled={!province}
-            value={district}
-            onChange={(e) => setDistrict(e.target.value)}
-            className={`${inputClass} disabled:opacity-50`}
-          >
-            <option value="">{checkout("chooseDistrict")}</option>
-            {districts.map((d) => (
-              <option key={d} value={d}>
-                {d}
-              </option>
-            ))}
-          </select>
+          <SelectShell>
+            <select
+              id="ad-district"
+              name="district"
+              required
+              disabled={!province}
+              value={district}
+              onChange={(e) => {
+                setDistrict(e.target.value);
+                v.check("district", e.target.value);
+              }}
+              className={selectClass}
+              {...fieldAria("ad-district", Boolean(err("district")))}
+            >
+              <option value="">{checkout("chooseDistrict")}</option>
+              {districts.map((d) => (
+                <option key={d} value={d}>
+                  {d}
+                </option>
+              ))}
+            </select>
+          </SelectShell>
         </Field>
       </div>
 
@@ -177,7 +246,8 @@ export function AddressForm({
             autoComplete="address-level2"
             required
             className={inputClass}
-            {...fieldAria("ad-municipality", Boolean(err("municipality")))}
+            onBlur={(e) => v.handleBlur("municipality", e.target.value)}
+          {...fieldAria("ad-municipality", Boolean(err("municipality")))}
           />
         </Field>
 

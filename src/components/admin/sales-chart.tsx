@@ -72,7 +72,7 @@ export function SalesChart({
               No payments confirmed in the last {days} days.
             </p>
             <p className="mt-1 text-xs text-ink-faint">
-              Try a 90-day view or review pending receipts under Orders.
+              Try a 90-day view, or review orders awaiting payment under Orders.
             </p>
           </div>
         ) : (

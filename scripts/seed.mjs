@@ -14,8 +14,15 @@ import { hash } from "@node-rs/argon2";
  * app's TypeScript models, so it runs with no build step.
  */
 
-const URI =
-  process.env.MONGODB_URI ?? "mongodb://127.0.0.1:27017/nepal_fine_art";
+// No fallback: seeding is destructive, so a default URI risks overwriting
+// whichever database the string happened to name.
+const URI = process.env.MONGODB_URI;
+if (!URI) {
+  console.error(
+    "MONGODB_URI is not set. Add it to .env.local, e.g. mongodb://127.0.0.1:27017/nepal_fine_art",
+  );
+  process.exit(1);
+}
 
 const ARGON2 = { memoryCost: 19456, timeCost: 2, parallelism: 1 };
 

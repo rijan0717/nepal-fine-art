@@ -35,14 +35,8 @@ export default async function AdminDashboard({
 
   const attention = [
     {
-      label: "Orders awaiting payment",
+      label: "Orders awaiting payment on delivery",
       value: data.needsAttention.unpaidOrders,
-      href: "/admin/orders?view=attention",
-      minimum: "ADMIN" as const,
-    },
-    {
-      label: "Receipts to verify",
-      value: data.needsAttention.receiptsToCheck,
       href: "/admin/orders?view=attention",
       minimum: "ADMIN" as const,
     },

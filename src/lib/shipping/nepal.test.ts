@@ -3,7 +3,6 @@ import { describe, it } from "node:test";
 import {
   ALL_DISTRICTS,
   codAvailable,
-  COD_MAX_NPR,
   DISTRICTS,
   isValidNepaliPhone,
   PROVINCES,
@@ -100,22 +99,14 @@ describe("shipping quote", () => {
 });
 
 describe("cash on delivery", () => {
-  it("is offered inside the valley below the ceiling", () => {
-    assert.equal(codAvailable("Kathmandu", COD_MAX_NPR - 1), true);
-    assert.equal(codAvailable("Lalitpur", 1_000), true);
-  });
-
-  it("is refused above the ceiling", () => {
-    assert.equal(codAvailable("Kathmandu", COD_MAX_NPR + 1), false);
-  });
-
-  it("is refused outside the valley at any value", () => {
-    assert.equal(codAvailable("Jhapa", 1_000), false);
-    assert.equal(codAvailable("Kaski", COD_MAX_NPR - 1), false);
-  });
-
-  it("is refused for a district that does not exist", () => {
-    assert.equal(codAvailable("Nowhere", 1_000), false);
+  /**
+   * The zone and value bounds were removed when bank transfer was, because
+   * with nothing to fall back to they stopped narrowing a choice and
+   * started deciding whether a piece could be bought at all. This test is
+   * what fails if one is reintroduced without a second payment method.
+   */
+  it("is offered everywhere, at any value", () => {
+    assert.equal(codAvailable(), true);
   });
 });
 

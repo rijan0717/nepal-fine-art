@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import Image from "next/image";
 import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { cartTotal, removeFromCart, useCart } from "@/lib/cart/store";
+import { cartTotal, priceOf, removeFromCart, useCart } from "@/lib/cart/store";
 
 /**
  * The cart, as a panel that slides in from the right.
@@ -218,7 +218,7 @@ export function CartDrawer({
                       </Link>
                       <p className="mt-1 text-sm text-ink-muted tabular-nums">
                         {line.priceNpr
-                          ? npr(Number(line.priceNpr))
+                          ? npr(priceOf(line))
                           : ne
                             ? "मूल्य सोध्नुहोस्"
                             : "Price on request"}

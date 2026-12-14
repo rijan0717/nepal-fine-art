@@ -1,36 +1,37 @@
+import {
+  LoadingShell,
+  SkeletonHeading,
+  SkeletonRows,
+} from "@/components/ui/skeleton";
+
 /**
  * The admin shell, while the real page is being fetched.
  *
- * ONLY THE ADMIN HAS ONE, and that is deliberate. The storefront
- * routes are partially prerendered — the build marks them `◐`, so
- * their static shell is already in the browser and only the dynamic
- * holes stream in. Putting a `loading.tsx` in front of those would
- * REPLACE an instant real shell with a spinner, which is slower in
- * every way that matters even though it looks busier.
+ * The fallback for any admin screen that has not specified its own —
+ * the dashboard, and anything added later before somebody writes it a
+ * shape. Sections whose layout differs materially (a form, a long log,
+ * the media grid) carry their own `loading.tsx` beside their page.
  *
- * Admin routes are fully dynamic (`ƒ`): they read a session and query
- * the database uncached on every request, so there is nothing to show
- * until the server answers. That is the case a loading state is for.
+ * WHY THE ADMIN HAS THESE EVERYWHERE AND THE STOREFRONT DOES NOT
  *
- * Deliberately plain — three grey blocks, no spinner. A spinner that
- * appears for 80ms is a flicker; a layout that is roughly the shape of
- * what is coming reads as the page arriving.
+ * Admin routes are fully dynamic: every one reads a session and queries
+ * the database uncached, so there is genuinely nothing to show until the
+ * server answers. Most storefront routes are partially prerendered —
+ * their shell is already in the browser and only the dynamic holes
+ * stream in — and wrapping one of those in a `loading.tsx` makes the
+ * WHOLE page the dynamic part, replacing an instant real shell with a
+ * placeholder. Those pages hold their shape with `<Suspense>` around the
+ * holes instead. See `components/ui/skeleton.tsx`.
+ *
+ * Deliberately plain: grey blocks, no spinner. A spinner that appears
+ * for 80ms is a flicker; a layout roughly the shape of what is coming
+ * reads as the page arriving.
  */
 export default function AdminLoading() {
   return (
-    <div aria-busy="true" aria-live="polite" className="animate-pulse">
-      <span className="sr-only">Loading…</span>
-
-      <div className="mb-8">
-        <div className="h-7 w-48 bg-paper-deep" />
-        <div className="mt-2 h-4 w-80 max-w-full bg-paper-sunk" />
-      </div>
-
-      <div className="space-y-3">
-        {[0, 1, 2, 3, 4].map((i) => (
-          <div key={i} className="h-16 border border-line bg-paper" />
-        ))}
-      </div>
-    </div>
+    <LoadingShell>
+      <SkeletonHeading width="w-48" />
+      <SkeletonRows count={5} />
+    </LoadingShell>
   );
 }

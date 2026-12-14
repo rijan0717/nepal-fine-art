@@ -33,6 +33,17 @@ export function AddToCartButton({
   const inCart = cart.lines.some((l) => l.artworkId === artworkId);
 
   function handleAdd() {
+    /*
+      A second press adds nothing, so it should not look as though it did.
+
+      `addToCart` is already a no-op for a piece that is in the cart — an
+      original is one of a kind — but the flight below was fired first and
+      unconditionally, so a double click threw two thumbnails at the cart
+      icon for one arrival. The store is the authority on whether this is
+      a new line; this asks it before celebrating.
+    */
+    if (inCart) return;
+
     // Measured BEFORE the state change: adding swaps this button for the
     // "Added to your cart" panel, and a rect read afterwards would be
     // the rect of an element that no longer exists.
@@ -136,6 +147,9 @@ export function CartIndicator({
         ref={trigger}
         href="/cart"
         data-mobile-menu-cart={variant === "mobile" ? "true" : undefined}
+        /* Found by the flying thumbnail, which is mounted by the header
+           and so cannot be handed a ref to this. */
+        data-cart-indicator={variant === "desktop" ? "true" : undefined}
         onClick={(event) => {
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
             return;

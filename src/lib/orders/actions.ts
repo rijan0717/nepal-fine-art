@@ -159,8 +159,14 @@ export async function advanceOrderAction(
   }
 }
 
-/** Verifies a manual bank transfer receipt (proposal section 11.4). */
-export async function verifyBankTransferAction(
+/**
+ * Records whether the money actually arrived (proposal section 11.4).
+ *
+ * With cash on delivery this is the courier's word, entered by hand after
+ * the fact — there is nothing to verify against, which is exactly why it
+ * is audited and why it is kept separate from advancing the order.
+ */
+export async function recordPaymentReceivedAction(
   paymentId: string,
   approve: boolean,
 ): Promise<OrderActionState> {

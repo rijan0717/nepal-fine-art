@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import {
@@ -10,6 +11,7 @@ import {
   type WishlistFlyDetail,
 } from "@/lib/wishlist/store";
 import { WishlistDrawer } from "./wishlist-drawer";
+import { resolveFlightTarget } from "@/lib/cart/fly";
 
 /**
  * Header wishlist heart icon with live saved count badge, flying-heart
@@ -58,6 +60,9 @@ export function WishlistIndicator({
         ref={trigger}
         href="/wishlist"
         data-mobile-menu-wishlist={variant === "mobile" ? "true" : undefined}
+        /* Found by the flying heart, which is mounted by the header and
+           so cannot be handed a ref to this. */
+        data-wishlist-indicator={variant === "desktop" ? "true" : undefined}
         onClick={(event) => {
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
             return;
@@ -112,10 +117,11 @@ export function WishlistIndicator({
   );
 }
 
-function FlyToWishlist({
+export function FlyToWishlist({
   target,
 }: {
-  target: React.RefObject<Element | null>;
+  /** Optional, and usually absent — see `FlyToCart`, which this mirrors. */
+  target?: React.RefObject<Element | null>;
 }) {
   const [flight, setFlight] = useState<WishlistFlyDetail | null>(null);
   const node = useRef<HTMLDivElement>(null);
@@ -134,24 +140,14 @@ function FlyToWishlist({
     if (!flight) return;
 
     const element = node.current;
-    const directRect = target.current?.getBoundingClientRect();
-    const mobileWishlistRect = document
-      .querySelector("[data-mobile-menu-wishlist]")
-      ?.getBoundingClientRect();
-    const mobileMenuRect = document
-      .querySelector("[data-mobile-menu-toggle]")
-      ?.getBoundingClientRect();
 
-    const destination =
-      directRect && directRect.width > 0 && directRect.height > 0
-        ? directRect
-        : mobileWishlistRect &&
-            mobileWishlistRect.width > 0 &&
-            mobileWishlistRect.height > 0
-          ? mobileWishlistRect
-          : mobileMenuRect && mobileMenuRect.width > 0 && mobileMenuRect.height > 0
-            ? mobileMenuRect
-            : null;
+    // Whichever of these is on screen at this width — see
+    // `resolveFlightTarget`, which the cart's flight shares.
+    const destination = resolveFlightTarget(target?.current, [
+      "[data-wishlist-indicator]",
+      "[data-mobile-menu-wishlist]",
+      "[data-mobile-menu-toggle]",
+    ]);
     if (!element || !destination) return;
 
     const dx = destination.left + destination.width / 2 - flight.from.x;
@@ -179,11 +175,12 @@ function FlyToWishlist({
     return () => animation.cancel();
   }, [flight, target]);
 
-  if (!flight) return null;
+  if (!flight || typeof document === "undefined") return null;
 
   const size = 40;
 
-  return (
+  // Into the body — see the note on the cart's flight, which this mirrors.
+  return createPortal(
     <div
       ref={node}
       aria-hidden="true"
@@ -204,6 +201,7 @@ function FlyToWishlist({
       >
         <path d="M12 20.5s-7-4.5-9.2-8.4C1.2 9.2 2.4 5.5 6 4.7c2-.5 4 .3 5.2 1.8L12 7.5l.8-1C14 5 16 4.2 18 4.7c3.6.8 4.8 4.5 3.2 7.4C19 16 12 20.5 12 20.5Z" />
       </svg>
-    </div>
+    </div>,
+    document.body,
   );
 }

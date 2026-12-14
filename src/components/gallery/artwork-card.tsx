@@ -89,14 +89,35 @@ export async function ArtworkCard({
         outside it. Navigation is an overlay link instead, stretched over
         the image and underneath the arrows.
       */}
+      {/*
+        ONE SHAPE ACROSS A ROW, THE WORK'S OWN SHAPE DOWN A LIST.
+
+        The grid gave each card the ratio of the piece in it — 4:3 for a
+        landscape, 4:5 for a portrait — so in a row of four, the text
+        under a wide painting began a hundred pixels above the text under
+        a tall one. Lining the words up and letting the pictures differ
+        was never going to work: the pictures are what sets the height.
+
+        A square is the fair middle for a mixed catalogue. It takes the
+        same amount from a wide work as from a tall one, where the 4:5
+        this card used to default to would have taken a third off every
+        landscape. Nothing is lost in the crop that the piece's own page
+        does not show whole, and the focal point from upload keeps the
+        subject in frame — see `focalX` in the catalogue model.
+
+        A list row has only itself to line up with, so there each piece
+        keeps its proportions.
+      */}
       <div
         data-artwork-figure
         className={`relative bg-paper-deep overflow-hidden ${
-          artwork.orientation === "LANDSCAPE"
-            ? "aspect-[4/3]"
-            : artwork.orientation === "SQUARE"
-              ? "aspect-square"
-              : "aspect-[4/5]"
+          isList
+            ? artwork.orientation === "LANDSCAPE"
+              ? "aspect-[4/3]"
+              : artwork.orientation === "SQUARE"
+                ? "aspect-square"
+                : "aspect-[4/5]"
+            : "aspect-square"
         }`}
       >
         {image ? (
@@ -197,18 +218,29 @@ export async function ArtworkCard({
     <>
       <Link
         href={{ pathname: "/artworks/[slug]", params: { slug } }}
-        className="block"
+        className={isList ? "block" : "flex flex-1 flex-col"}
       >
-        <div className={isList ? "" : "pt-2.5 sm:pt-3"}>
+        <div
+          className={isList ? "" : "flex flex-1 flex-col pt-2.5 sm:pt-3"}
+        >
           {artwork.themes[0] && (
             <p className="text-[11px] sm:text-xs uppercase tracking-wider text-ink-faint mb-1 truncate">
               {localise(artwork.themes[0], "name", locale).value}
             </p>
           )}
 
+          {/* Two lines of room in the grid whether the title needs them
+              or not. A one-line title beside a two-line one pulled its
+              medium, its price and its link a whole line above its
+              neighbours', and a row of cards that each begin their text
+              somewhere else reads as a fault rather than a hang. A list
+              row has nothing beside it to line up with, so there it keeps
+              only the height it uses. */}
           <h3
             lang={title.lang}
-            className="text-base sm:text-xl leading-snug text-ink group-hover:text-deep transition-colors line-clamp-2"
+            className={`text-base sm:text-xl leading-snug text-ink group-hover:text-deep transition-colors line-clamp-2 ${
+              isList ? "" : "min-h-[2lh]"
+            }`}
           >
             {title.value}
           </h3>
@@ -252,7 +284,16 @@ export async function ArtworkCard({
             </p>
           )}
 
-          <p className="mt-1 sm:mt-1.5 text-xs sm:text-sm text-ink tabular-nums">
+          {/* The figure the eye looks for, on the same line across a row.
+              A badge pill on one card and none on its neighbour used to
+              set their prices a line apart; in the grid the price takes
+              the floor of the text block instead, so the slack from a
+              missing badge falls above it rather than between the cards. */}
+          <p
+            className={`text-xs sm:text-sm text-ink tabular-nums ${
+              isList ? "mt-1 sm:mt-1.5" : "mt-auto pt-1 sm:pt-1.5"
+            }`}
+          >
             {isSold ? (
               <span className="text-ink-faint">{t("sold")}</span>
             ) : price ? (
@@ -295,10 +336,28 @@ export async function ArtworkCard({
         element inside an anchor is invalid HTML and gives a keyboard user
         an ambiguous target.
       */}
-      <p className="mt-2">
+      {/* On the card's floor, not under whatever happened to end above
+          it: a badge or a struck-through price on one card would
+          otherwise leave its neighbour's link stranded higher up. */}
+      <p className={isList ? "mt-2" : "mt-auto pt-2"}>
         <Link
           href={{ pathname: "/artworks/[slug]", params: { slug } }}
-          className="inline-flex items-center gap-1.5 text-sm text-ink border-b border-line hover:border-ink transition-colors pb-0.5"
+          /* Two lines' worth of link in the grid, for the same reason the
+             title keeps two: "Commission something similar" wraps in a
+             column where "View this work" does not, and the card that
+             wrapped pulled its price a line above its neighbour's. The
+             three pixels are this link's own padding and rule, which a
+             bare `2lh` does not count. */
+          className={`items-center gap-1.5 text-sm text-ink border-b border-line hover:border-ink transition-colors pb-0.5 ${
+            isList
+              ? "inline-flex"
+              : /* Block-level, width of its text (`w-fit` keeps the rule
+                   under the words rather than across the column). An
+                   inline box sits on the paragraph's baseline, and a
+                   wrapped one sits differently from an unwrapped one —
+                   which was the last few pixels of the drift. */
+                "flex w-fit min-h-[calc(2lh_+_3px)]"
+          }`}
         >
           {isSold ? t("commissionSimilar") : price ? t("viewWork") : t("enquirePrice")}
           <span aria-hidden="true" className="text-ink-faint">→</span>
@@ -325,7 +384,9 @@ export async function ArtworkCard({
       <div className="min-w-0">{details}</div>
     </article>
   ) : (
-    <article className="group">
+    /* Full height — grid items stretch to their row — so the link at the
+       foot has a floor to be pushed down to. */
+    <article className="group flex h-full flex-col">
       {figure}
       {details}
     </article>

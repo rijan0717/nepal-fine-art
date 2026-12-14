@@ -1,4 +1,5 @@
 import { Link } from "@/i18n/navigation";
+import { SkeletonCardGrid } from "@/components/ui/skeleton";
 import type { Locale } from "@/i18n/routing";
 import { listArtworks, type GalleryFilters } from "@/lib/artworks/queries";
 import { Stagger, StaggerItem, Tap } from "@/components/animations";
@@ -107,9 +108,12 @@ export async function ArtworkGrid({
                reading direction is the half of this that nobody
                notices. */
             direction={isList ? "left" : "up"}
-            className={isList ? "py-5 sm:py-6" : undefined}
+            /* The card inside stands its full row height so its link can
+               sit on the card's floor; these two wrappers are between it
+               and the grid, so the height has to be handed down. */
+            className={isList ? "py-5 sm:py-6" : "h-full"}
           >
-            <Tap>
+            <Tap className={isList ? undefined : "h-full"}>
               <ArtworkCard
                 artwork={artwork}
                 locale={locale}
@@ -154,23 +158,7 @@ export async function ArtworkGrid({
   );
 }
 
-/** Placeholder matching the grid's shape, so nothing shifts when it arrives. */
+/** Placeholder matching the grid shape, so nothing shifts when it arrives. */
 export function ArtworkGridSkeleton() {
-  return (
-    <div
-      className="grid gap-x-6 gap-y-12 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-      aria-hidden="true"
-    >
-      {Array.from({ length: 8 }).map((_, i) => (
-        <div key={i}>
-          <div className="aspect-[4/5] bg-paper-sunk" />
-          <div className="pt-3 space-y-2">
-            <div className="h-3 w-20 bg-paper-sunk" />
-            <div className="h-5 w-3/4 bg-paper-sunk" />
-            <div className="h-3 w-1/2 bg-paper-sunk" />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
+  return <SkeletonCardGrid count={8} />;
 }

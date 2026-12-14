@@ -5,8 +5,17 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { Locale } from "@/i18n/routing";
+import { Link } from "@/i18n/navigation";
 import { ModalShell } from "@/components/ui/modal";
+import { GoogleButton } from "@/components/auth/google-button";
 import { PasswordInput } from "@/components/ui/password-input";
+import { Spinner } from "@/components/ui/skeleton";
+import {
+  email,
+  minLength,
+  required,
+  useFieldErrors,
+} from "@/lib/forms/validation";
 import { loginAction, registerAction, type AuthState } from "@/lib/auth/actions";
 
 export type AuthMode = "register" | "login";
@@ -36,6 +45,7 @@ export function AuthModal({
   note,
   onClose,
   onSignedIn,
+  secondary,
 }: {
   locale: Locale;
   initialMode?: AuthMode;
@@ -47,9 +57,19 @@ export function AuthModal({
   onClose: () => void;
   /** Called after the session exists and the page has been refreshed. */
   onSignedIn?: () => void;
+  /**
+   * The way out that is not signing in.
+   *
+   * A dialog that only offers an account is a wall, and the gallery sells
+   * to guests. Where the caller has somewhere else for the visitor to go
+   * — "carry on to checkout without an account" — it says so here, and
+   * the dialog closes on the way.
+   */
+  secondary?: { label: string; onClick: () => void };
 }) {
   const ne = locale === "ne";
   const t = useTranslations("auth");
+  const forms = useTranslations("forms");
   const router = useRouter();
   const titleId = useId();
 
@@ -77,7 +97,39 @@ export function AuthModal({
     onClose();
   }, [state.ok, router, onSignedIn, onClose]);
 
-  const err = (field: string) => state.fieldErrors?.[field]?.[0];
+  /*
+    The same rules the sign-in page applies, because it is the same
+    sign-in. A password length is only judged when one is being chosen:
+    holding an existing password to today's rule would lock out an
+    account made under yesterday's.
+  */
+  const v = useFieldErrors(
+    {
+      ...(isRegister
+        ? {
+            name: [
+              required(forms("nameRequired")),
+              minLength(2, forms("nameShort")),
+            ],
+          }
+        : {}),
+      email: [required(forms("emailRequired")), email(forms("emailFormat"))],
+      password: isRegister
+        ? [
+            required(forms("passwordRequired")),
+            minLength(10, forms("passwordShort")),
+          ]
+        : [required(forms("passwordRequired"))],
+    },
+    {
+      name: "auth-modal-name",
+      email: "auth-modal-email",
+      password: "auth-modal-password",
+    },
+  );
+
+  const err = (field: string) =>
+    v.errors[field]?.[0] ?? state.fieldErrors?.[field]?.[0];
 
   return (
     <ModalShell
@@ -120,7 +172,15 @@ export function AuthModal({
       {/* `key` on the form, so switching between the two modes clears the
           fields rather than carrying a half-typed registration into the
           sign-in form. */}
-      <form key={mode} action={formAction} className="mt-5 space-y-4">
+      <form
+        key={mode}
+        action={(data: FormData) => {
+          if (!v.passes(data)) return;
+          formAction(data);
+        }}
+        className="mt-5 space-y-4"
+        noValidate
+      >
         {/* The flag that stops the action redirecting. See AuthState.ok. */}
         <input type="hidden" name="inPlace" value="1" />
 
@@ -132,6 +192,7 @@ export function AuthModal({
               autoComplete="name"
               required
               maxLength={120}
+              onBlur={(e) => v.handleBlur("name", e.target.value)}
               className={FIELD}
             />
           </Field>
@@ -144,6 +205,7 @@ export function AuthModal({
             type="email"
             autoComplete="email"
             required
+            onBlur={(e) => v.handleBlur("email", e.target.value)}
             className={FIELD}
           />
         </Field>
@@ -160,6 +222,7 @@ export function AuthModal({
             autoComplete={isRegister ? "new-password" : "current-password"}
             hasError={Boolean(err("password"))}
             hasHint={isRegister}
+            onBlur={(e) => v.handleBlur("password", e.target.value)}
           />
         </Field>
 
@@ -169,11 +232,28 @@ export function AuthModal({
           </p>
         )}
 
+        {/* Only in sign-in. Offering a password reset to somebody who is
+            in the middle of choosing a password is an invitation to leave
+            a form they have nearly finished. */}
+        {!isRegister && (
+          <p className="text-right">
+            <Link
+              href="/forgot-password"
+              className="text-sm text-ink-muted underline underline-offset-4 hover:text-ink transition-colors"
+            >
+              {t("forgotPassword")}
+            </Link>
+          </p>
+        )}
+
         <button
           type="submit"
           disabled={pending}
-          className="w-full bg-ink text-paper px-5 py-2.5 text-sm hover:bg-deep transition-colors disabled:opacity-60"
+          className="flex w-full items-center justify-center gap-2 bg-ink text-paper px-5 py-2.5 text-sm hover:bg-deep transition-colors disabled:opacity-60"
         >
+          {/* Signing in is a network round trip and a page refresh; the
+              word alone left the dialog looking frozen. */}
+          {pending && <Spinner />}
           {pending
             ? ne
               ? "पठाउँदै…"
@@ -194,6 +274,34 @@ export function AuthModal({
           {isRegister ? t("signIn") : t("createAccount")}
         </button>
       </p>
+
+      {/* A rule with a word in it, because "or continue with" between two
+          plain lines is how every sign-in box on the web says this, and a
+          dialog is the wrong place to be original about a convention. */}
+      <div className="mt-6 flex items-center gap-3" aria-hidden="true">
+        <span className="h-px flex-1 bg-line" />
+        <span className="text-xs uppercase tracking-wider text-ink-faint">
+          {t("or")}
+        </span>
+        <span className="h-px flex-1 bg-line" />
+      </div>
+
+      <div className="mt-4">
+        <GoogleButton label={t("continueWithGoogle")} />
+      </div>
+
+      {secondary && (
+        <button
+          type="button"
+          onClick={() => {
+            onClose();
+            secondary.onClick();
+          }}
+          className="mt-5 w-full text-center text-sm text-ink-muted underline underline-offset-4 hover:text-ink transition-colors"
+        >
+          {secondary.label}
+        </button>
+      )}
     </ModalShell>
   );
 }
@@ -224,7 +332,14 @@ function Field({
       </label>
       {children}
       {hint && !error && <p className="mt-1 text-xs text-ink-faint">{hint}</p>}
-      {error && <p className="mt-1 text-xs text-sold">{error}</p>}
+      {/* Announced, not merely shown: this dialog's fields are the one
+          place where somebody signing in with a screen reader would
+          otherwise be left pressing a button that quietly refuses. */}
+      {error && (
+        <p role="alert" className="mt-1 text-xs text-sold">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

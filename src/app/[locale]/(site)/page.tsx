@@ -212,8 +212,15 @@ export default async function HomePage({
               wrapper between the two would collapse the grid to one column. */}
           <Stagger className="grid gap-x-4 gap-y-8 sm:gap-x-6 sm:gap-y-12 grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {featured.map((artwork, i) => (
-              <StaggerItem key={artwork.id} direction="up">
-                <Tap>
+              <StaggerItem
+                key={artwork.id}
+                direction="up"
+                /* `h-full` down both wrappers: the card is a full-height
+                   column so its link rests on the row's floor, and these
+                   stand between it and the grid. */
+                className="h-full"
+              >
+                <Tap className="h-full">
                   <ArtworkCard
                     artwork={artwork}
                     locale={locale as Locale}

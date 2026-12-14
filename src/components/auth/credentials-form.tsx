@@ -7,6 +7,12 @@ import type { AuthState } from "@/lib/auth/actions";
 import { Field, FormError, fieldAria, inputClass } from "@/components/ui/field";
 import { PasswordInput } from "@/components/ui/password-input";
 import { AuthDivider, GoogleButton } from "./google-button";
+import {
+  email,
+  minLength,
+  required,
+  useFieldErrors,
+} from "@/lib/forms/validation";
 
 type Mode = "login" | "register";
 
@@ -35,10 +41,44 @@ export function CredentialsForm({
   next?: string;
 }) {
   const t = useTranslations("auth");
+  const forms = useTranslations("forms");
   const [state, formAction, pending] = useActionState(action, {});
-  const err = (name: string) => state.fieldErrors?.[name];
 
   const isRegister = mode === "register";
+
+  /*
+    The browser's checks, which are the server's checks.
+
+    Registration is where the length rule earns its keep: finding out a
+    password is too short only after the round trip means typing it
+    again, and the browser knows the answer immediately. Sign-in asks
+    only that the two fields are filled, because judging an existing
+    password against today's rules would lock out an account made under
+    yesterday's.
+  */
+  const v = useFieldErrors(
+    {
+      ...(isRegister
+        ? {
+            name: [
+              required(forms("nameRequired")),
+              minLength(2, forms("nameShort")),
+            ],
+          }
+        : {}),
+      email: [required(forms("emailRequired")), email(forms("emailFormat"))],
+      password: isRegister
+        ? [
+            required(forms("passwordRequired")),
+            minLength(10, forms("passwordShort")),
+          ]
+        : [required(forms("passwordRequired"))],
+    },
+    { name: "name", email: "email", password: "password" },
+  );
+
+  /** The browser's finding, or the server's where it has not spoken. */
+  const err = (name: string) => v.errors[name] ?? state.fieldErrors?.[name];
 
   return (
     <div className="space-y-6">
@@ -51,7 +91,14 @@ export function CredentialsForm({
         </>
       )}
 
-      <form action={formAction} className="space-y-6">
+      <form
+        action={(data: FormData) => {
+          if (!v.passes(data)) return;
+          formAction(data);
+        }}
+        className="space-y-6"
+        noValidate
+      >
         {next && <input type="hidden" name="next" value={next} />}
         {isRegister && (
           <Field label={t("name")} htmlFor="name" errors={err("name")}>
@@ -60,6 +107,7 @@ export function CredentialsForm({
               name="name"
               autoComplete="name"
               required
+              onBlur={(e) => v.handleBlur("name", e.target.value)}
               className={inputClass}
               {...fieldAria("name", Boolean(err("name")))}
             />
@@ -73,6 +121,7 @@ export function CredentialsForm({
             type="email"
             autoComplete="email"
             required
+            onBlur={(e) => v.handleBlur("email", e.target.value)}
             className={inputClass}
             {...fieldAria("email", Boolean(err("email")))}
           />
@@ -89,6 +138,7 @@ export function CredentialsForm({
             autoComplete={isRegister ? "new-password" : "current-password"}
             hasError={Boolean(err("password"))}
             hasHint={isRegister}
+            onBlur={(e) => v.handleBlur("password", e.target.value)}
           />
         </Field>
 

@@ -22,6 +22,7 @@ export function PasswordInput({
   hasError,
   hasHint,
   required = true,
+  onBlur,
 }: {
   id: string;
   name?: string;
@@ -29,6 +30,9 @@ export function PasswordInput({
   hasError?: boolean;
   hasHint?: boolean;
   required?: boolean;
+  /** Passed through so a form can check the password as it is left,
+   *  the same way it checks every other field. */
+  onBlur?: React.FocusEventHandler<HTMLInputElement>;
 }) {
   const [visible, setVisible] = useState(false);
   const labelId = useId();
@@ -41,6 +45,7 @@ export function PasswordInput({
         type={visible ? "text" : "password"}
         autoComplete={autoComplete}
         required={required}
+        onBlur={onBlur}
         // Room for the toggle, so a long password does not run underneath it.
         className={`${inputClass} pr-16`}
         {...fieldAria(id, hasError, hasHint)}

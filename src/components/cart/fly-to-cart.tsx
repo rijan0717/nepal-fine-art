@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CART_FLY_EVENT, type CartFlyDetail } from "@/lib/cart/fly";
+import { createPortal } from "react-dom";
+import {
+  CART_FLY_EVENT,
+  resolveFlightTarget,
+  type CartFlyDetail,
+} from "@/lib/cart/fly";
 
 /**
  * The thumbnail that flies from the button into the cart icon.
@@ -22,7 +27,17 @@ import { CART_FLY_EVENT, type CartFlyDetail } from "@/lib/cart/fly";
  * CSS means writing custom properties into a style attribute and hoping
  * the transition starts on the right frame.
  */
-export function FlyToCart({ target }: { target: React.RefObject<Element | null> }) {
+export function FlyToCart({
+  target,
+}: {
+  /**
+   * The icon to fly to, when the caller has it to hand. Optional, and
+   * usually absent: this overlay is mounted by the header itself, which
+   * cannot hold a ref to an icon rendered in a different branch of the
+   * tree, so the destination is found by attribute instead.
+   */
+  target?: React.RefObject<Element | null>;
+}) {
   const [flight, setFlight] = useState<CartFlyDetail | null>(null);
   const node = useRef<HTMLDivElement>(null);
 
@@ -45,22 +60,16 @@ export function FlyToCart({ target }: { target: React.RefObject<Element | null> 
     if (!flight) return;
 
     const element = node.current;
-    const directRect = target.current?.getBoundingClientRect();
-    const mobileCartRect = document
-      .querySelector("[data-mobile-menu-cart]")
-      ?.getBoundingClientRect();
-    const mobileMenuRect = document
-      .querySelector("[data-mobile-menu-toggle]")
-      ?.getBoundingClientRect();
 
-    const destination =
-      directRect && directRect.width > 0 && directRect.height > 0
-        ? directRect
-        : mobileCartRect && mobileCartRect.width > 0 && mobileCartRect.height > 0
-          ? mobileCartRect
-          : mobileMenuRect && mobileMenuRect.width > 0 && mobileMenuRect.height > 0
-            ? mobileMenuRect
-            : null;
+    // In order of preference: the icon we were handed, the cart in the
+    // header, the cart inside an open mobile menu, and finally the
+    // hamburger that stands for it on a phone. Whichever is on screen
+    // wins; see `resolveFlightTarget`.
+    const destination = resolveFlightTarget(target?.current, [
+      "[data-cart-indicator]",
+      "[data-mobile-menu-cart]",
+      "[data-mobile-menu-toggle]",
+    ]);
     if (!element || !destination) return;
 
     const dx = destination.left + destination.width / 2 - flight.from.x;
@@ -90,13 +99,23 @@ export function FlyToCart({ target }: { target: React.RefObject<Element | null> 
     return () => animation.cancel();
   }, [flight, target]);
 
-  if (!flight) return null;
+  if (!flight || typeof document === "undefined") return null;
 
   // Capped: the origin may be a full-width button, and a 600px square
   // crossing the page is a wipe, not a flourish.
   const size = Math.min(flight.from.width, flight.from.height, 72) || 48;
 
-  return (
+  /*
+    Into the body, not into whatever rendered this.
+
+    The coordinates are the viewport's, and `fixed` only means the
+    viewport while no ancestor has a transform. The header this is
+    mounted from animates in on first load, and for those few hundred
+    milliseconds a `fixed` child resolves against the header instead —
+    the same trap the WhatsApp float carries a note about. A portal puts
+    the question beyond doubt wherever it is mounted from next.
+  */
+  return createPortal(
     <div
       ref={node}
       aria-hidden="true"
@@ -119,6 +138,7 @@ export function FlyToCart({ target }: { target: React.RefObject<Element | null> 
           className="h-full w-full object-cover"
         />
       )}
-    </div>
+    </div>,
+    document.body,
   );
 }

@@ -9,6 +9,13 @@ import {
 } from "@/lib/auth/reset";
 import { Field, FormError, fieldAria, inputClass } from "@/components/ui/field";
 import { PasswordInput } from "@/components/ui/password-input";
+import {
+  email,
+  minLength,
+  required,
+  useFieldErrors,
+  type Rule,
+} from "@/lib/forms/validation";
 
 /** Step one: ask for the link. */
 export function ForgotPasswordForm() {
@@ -17,6 +24,12 @@ export function ForgotPasswordForm() {
   const [state, action, pending] = useActionState<ResetState, FormData>(
     requestPasswordResetAction,
     {},
+  );
+
+  const forms = useTranslations("forms");
+  const v = useFieldErrors(
+    { email: [required(forms("emailRequired")), email(forms("emailFormat"))] },
+    { email: "reset-email" },
   );
 
   // The same confirmation whether or not the address has an account — see the
@@ -31,19 +44,34 @@ export function ForgotPasswordForm() {
   }
 
   return (
-    <form action={action} className="space-y-6">
+    <form
+      action={(data: FormData) => {
+        if (!v.passes(data)) return;
+        action(data);
+      }}
+      className="space-y-6"
+      noValidate
+    >
       <FormError message={state.error} />
       <input type="hidden" name="locale" value={locale} />
 
-      <Field label={t("email")} htmlFor="reset-email" errors={state.fieldErrors?.email}>
+      <Field
+        label={t("email")}
+        htmlFor="reset-email"
+        errors={v.errors.email ?? state.fieldErrors?.email}
+      >
         <input
           id="reset-email"
           name="email"
           type="email"
           autoComplete="email"
           required
+          onBlur={(e) => v.handleBlur("email", e.target.value)}
           className={inputClass}
-          {...fieldAria("reset-email", Boolean(state.fieldErrors?.email))}
+          {...fieldAria(
+            "reset-email",
+            Boolean(v.errors.email ?? state.fieldErrors?.email),
+          )}
         />
       </Field>
 
@@ -65,10 +93,43 @@ export function ResetPasswordForm({ token }: { token: string }) {
     resetPasswordAction,
     {},
   );
-  const err = (name: string) => state.fieldErrors?.[name];
+  const forms = useTranslations("forms");
+
+  /*
+    The two boxes have to agree, and the second one is the only field on
+    the site whose rule depends on another. It is read from the form at
+    check time rather than mirrored into state: a copy of a password in
+    a second place is a copy to keep in step and a copy to leak.
+  */
+  const matchesPassword: Rule = (value) => {
+    const first =
+      (document.getElementById("password") as HTMLInputElement | null)
+        ?.value ?? "";
+    return value === first ? null : forms("passwordMatch");
+  };
+
+  const v = useFieldErrors(
+    {
+      password: [
+        required(forms("passwordRequired")),
+        minLength(10, forms("passwordShort")),
+      ],
+      confirm: [required(forms("passwordRequired")), matchesPassword],
+    },
+    { password: "password", confirm: "confirm" },
+  );
+
+  const err = (name: string) => v.errors[name] ?? state.fieldErrors?.[name];
 
   return (
-    <form action={action} className="space-y-6">
+    <form
+      action={(data: FormData) => {
+        if (!v.passes(data)) return;
+        action(data);
+      }}
+      className="space-y-6"
+      noValidate
+    >
       <FormError message={state.error} />
       <input type="hidden" name="token" value={token} />
 
@@ -83,6 +144,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
           autoComplete="new-password"
           hasError={Boolean(err("password"))}
           hasHint
+          onBlur={(e) => v.handleBlur("password", e.target.value)}
         />
       </Field>
 
@@ -92,6 +154,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
           name="confirm"
           autoComplete="new-password"
           hasError={Boolean(err("confirm"))}
+          onBlur={(e) => v.handleBlur("confirm", e.target.value)}
         />
       </Field>
 

@@ -23,8 +23,15 @@ import mongoose from "mongoose";
  *   npm run verify:checkout
  */
 
-const URI =
-  process.env.MONGODB_URI ?? "mongodb://127.0.0.1:27017/nepal_fine_art";
+// No fallback: this script writes test documents, so a default URI would put
+// them in whichever database the string happened to name.
+const URI = process.env.MONGODB_URI;
+if (!URI) {
+  console.error(
+    "MONGODB_URI is not set. Add it to .env.local, e.g. mongodb://127.0.0.1:27017/nepal_fine_art",
+  );
+  process.exit(1);
+}
 const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? "http://127.0.0.1:3000";
 const CRON_SECRET = process.env.CRON_SECRET;
 

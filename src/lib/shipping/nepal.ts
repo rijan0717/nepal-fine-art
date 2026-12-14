@@ -93,13 +93,6 @@ export const RATES: Record<
   DOMESTIC: { baseNpr: 1_200, perExtraItemNpr: 600, freeOverNpr: 250_000 },
 };
 
-/**
- * Cash on delivery is offered inside the valley only, and only below this
- * value. An unpaid courier returning a large original across the country is
- * a loss the gallery absorbs, so the ceiling is the control.
- */
-export const COD_MAX_NPR = 50_000;
-
 export function zoneFor(district: string): Zone {
   return (VALLEY_DISTRICTS as readonly string[]).includes(district)
     ? "VALLEY"
@@ -141,8 +134,26 @@ export function quoteShipping(
   };
 }
 
-export function codAvailable(district: string, totalNpr: number): boolean {
-  return zoneFor(district) === "VALLEY" && totalNpr <= COD_MAX_NPR;
+/**
+ * Cash on delivery, which is now the only way to pay.
+ *
+ * It used to be refused outside the Kathmandu Valley and above Rs 50,000,
+ * with bank transfer carrying everything else. Bank transfer has been
+ * removed, so those bounds would no longer narrow a CHOICE — they would
+ * decide whether a piece can be bought at all, and most of the catalogue
+ * is over Rs 50,000. The restriction is gone on the gallery's instruction
+ * (12/12/2026).
+ *
+ * The risk the ceiling controlled has not gone anywhere: an unpaid courier
+ * returning a large original across the country is a loss the gallery
+ * absorbs. That is now a matter for the courier contract and for who the
+ * gallery agrees to ship to, not for this function.
+ *
+ * Kept as a function, called where it always was, so reinstating a bound
+ * is one edit here rather than an archaeology exercise.
+ */
+export function codAvailable(): boolean {
+  return true;
 }
 
 /** Nepali mobile numbers: 10 digits beginning 97/98, optionally +977. A

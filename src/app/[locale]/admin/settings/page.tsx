@@ -28,7 +28,7 @@ export const metadata = { title: "System status", robots: { index: false } };
 export default async function SystemStatusPage() {
   await requireRole("ADMIN");
 
-  const mail = describeTransport();
+  const mail = await describeTransport();
   const storage = describeStorage();
   const translate = machineProvider();
   const outbox = await outboxHealth();
@@ -42,9 +42,9 @@ export default async function SystemStatusPage() {
       value: mail.delivers ? `Sending through ${mail.name}` : "Not delivering",
       detail: mail.delivers
         ? `${outbox.pending} message${outbox.pending === 1 ? "" : "s"} queued for the next worker run.`
-        : mail.name === "log"
-          ? "Messages are written to the server log only. Order confirmations and password resets are queued and will send once EMAIL_TRANSPORT is set — nothing is lost meanwhile."
-          : `The "${mail.name}" transport is selected but not configured.`,
+        : mail.suppressed
+          ? "A key is in place, but EMAIL_TRANSPORT=log is switching sending off. Messages are written to the server log and stay queued."
+          : "Messages are written to the server log only. Order confirmations and password resets are queued and will send as soon as a Resend key is entered under Keys and services — nothing is lost meanwhile.",
     },
     {
       name: "Abandoned messages",
@@ -138,15 +138,21 @@ export default async function SystemStatusPage() {
       </ul>
 
       <p className="mt-8 text-xs text-ink-faint">
-        Every value here comes from the environment, except the telephone
-        and WhatsApp numbers, which are edited under{" "}
+        Email and Google sign-in are switched on by entering a key under{" "}
+        <Link
+          href="/admin/integrations"
+          className="underline underline-offset-4 hover:text-ink"
+        >
+          Keys &amp; services
+        </Link>
+        ; the telephone and WhatsApp numbers are edited under{" "}
         <Link
           href="/admin/site"
           className="underline underline-offset-4 hover:text-ink"
         >
           Gallery details
         </Link>
-        . See the README for what each variable does.{" "}
+        . The rest comes from the environment — see the README.{" "}
         <Link
           href="/admin"
           className="underline underline-offset-4 hover:text-ink"

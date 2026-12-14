@@ -51,3 +51,37 @@ export function announceCartAdd(
 
   window.dispatchEvent(new CustomEvent<CartFlyDetail>(CART_FLY_EVENT, { detail }));
 }
+
+/**
+ * Where a flight should land, given the places it might.
+ *
+ * WHY THIS IS A SEARCH AND NOT A REF. The destination depends on the
+ * width of the screen: on a desktop it is the cart icon in the header,
+ * on a phone that icon lives inside a menu that is usually shut, and the
+ * only thing on screen is the hamburger that opens it. A ref can only
+ * point at one of them, and the one it points at is the one that is
+ * hidden half the time.
+ *
+ * `getBoundingClientRect` on a `display: none` element is all zeroes, so
+ * "the first candidate with a real size" IS the test for "the one the
+ * visitor can actually see" — no media query to keep in step with the
+ * breakpoints in the markup.
+ */
+export function resolveFlightTarget(
+  direct: Element | null | undefined,
+  selectors: string[],
+): DOMRect | null {
+  if (typeof document === "undefined") return null;
+
+  const candidates: (Element | null | undefined)[] = [
+    direct,
+    ...selectors.map((selector) => document.querySelector(selector)),
+  ];
+
+  for (const candidate of candidates) {
+    const rect = candidate?.getBoundingClientRect();
+    if (rect && rect.width > 0 && rect.height > 0) return rect;
+  }
+
+  return null;
+}

@@ -16,7 +16,8 @@
     "db:verify:checkout": "node scripts/verify-checkout.mjs",
     "postinstall": "prisma generate",
     "cms:migrate": "prisma migrate deploy",
-    "cms:studio": "prisma studio"
+    "cms:studio": "prisma studio",
+    "db:seed:artworks": "node scripts/seed-artworks.mjs"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.2.2",

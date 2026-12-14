@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
     );
   };
 
-  const config = googleConfig();
+  const config = await googleConfig();
   if (!config) return fail("google_unavailable");
 
   const params = request.nextUrl.searchParams;

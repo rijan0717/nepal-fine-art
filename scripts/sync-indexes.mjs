@@ -12,8 +12,15 @@ import mongoose from "mongoose";
  * Idempotent: creating an index that already exists is a no-op.
  */
 
-const URI =
-  process.env.MONGODB_URI ?? "mongodb://127.0.0.1:27017/nepal_fine_art";
+// No fallback: this script creates indexes, so pointing it at the wrong
+// database by default would write into someone else's data.
+const URI = process.env.MONGODB_URI;
+if (!URI) {
+  console.error(
+    "MONGODB_URI is not set. Add it to .env.local, e.g. mongodb://127.0.0.1:27017/nepal_fine_art",
+  );
+  process.exit(1);
+}
 
 const client = await mongoose.connect(URI);
 const db = client.connection.db;

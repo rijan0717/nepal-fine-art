@@ -140,8 +140,7 @@
     "hoursValue": "Sunday to Friday, 10am – 5pm. By appointment on Saturdays.",
     "detailsNote": "Visits are welcome, but please write first so someone is there.",
     "sending": "Sending…",
-    "sentDetail": "We read every message and usually reply within two working days.",
-    "errorSummary": "Please check the fields below."
+    "sentDetail": "We read every message and usually reply within two working days."
   },
   "commissions": {
     "title": "Commission a piece",
@@ -257,12 +256,8 @@
     "chooseProvince": "Choose a province",
     "chooseDistrict": "Choose a district",
     "note": "Anything the gallery should know",
-    "payBankTransfer": "Bank transfer",
-    "payBankTransferNote": "We send account details with your confirmation. The gallery releases the piece once the transfer clears.",
     "payCod": "Cash on delivery",
-    "payCodNote": "Inside the Kathmandu Valley, on orders up to NPR {max}.",
-    "payCodUnavailable": "Cash on delivery is not available for this address or order value.",
-    "payGatewaySoon": "Khalti, eSewa and Fonepay are not yet connected. Bank transfer is available today.",
+    "payCodNote": "Pay the courier when the piece reaches you. Please have the exact amount ready — the courier will call before arriving.",
     "subtotal": "Subtotal",
     "shipping": "Delivery",
     "shippingFree": "Included",
@@ -290,8 +285,6 @@
       "REFUNDED": "Refunded"
     },
     "placedOn": "Placed on",
-    "bankDetailsTitle": "Paying by bank transfer",
-    "bankDetailsBody": "The gallery will send account details to your email address. Quote your order number as the payment reference.",
     "codTitle": "Paying on delivery",
     "codBody": "Have the exact amount ready. The courier will call before arriving.",
     "trackTitle": "Track an order",
@@ -302,12 +295,19 @@
     "trackNothing": "No order found.",
     "courier": "Courier",
     "trackingNo": "Tracking number",
-    "receiptLabel": "Photo or PDF of the transfer",
-    "receiptHint": "A screenshot from your banking app is fine. Make sure the amount and the reference are readable. Up to 10MB.",
-    "receiptSend": "Send proof of payment",
-    "receiptSending": "Uploading…",
-    "receiptThanks": "Thank you. The gallery will check it and confirm your order by email.",
-    "receiptReceived": "We have your proof of payment and are checking it. You will hear from the gallery shortly."
+    "invalidFullName": "Enter the recipient's full name — the courier will ask for it at the door.",
+    "invalidEmail": "Enter an email address in the form name@example.com. The confirmation and tracking link go there.",
+    "invalidPhoneRequired": "A phone number is required: the courier calls before delivery, so an order cannot be placed without one.",
+    "invalidPhoneFormat": "Enter a Nepali number — ten digits beginning 97 or 98, such as 9841234567, or a landline with its area code.",
+    "invalidLine1": "Enter the street address the piece should be delivered to.",
+    "invalidMunicipality": "Enter the municipality or ward.",
+    "invalidProvince": "Choose a province. The delivery charge is worked out from it.",
+    "invalidDistrict": "Choose a district. The delivery charge is worked out from it.",
+    "payRecommended": "Recommended",
+    "payUnavailable": "Not available yet",
+    "payUnavailableNote": "Online payment is not open at this gallery yet. Cash on delivery is the only way to pay for now.",
+    "holding": "Holding your pieces…",
+    "trackOrderNoFormat": "An order number looks like NFA-0000-XXXX, as printed in your confirmation email."
   },
   "verify": {
     "title": "Verify a certificate",
@@ -445,5 +445,25 @@
   "footer": {
     "connect": "Connect with us",
     "poweredBy": "Nepal Gallery, Powered by <portfolio>Rijan</portfolio>"
+  },
+  "forms": {
+    "nameRequired": "Enter your name, so the gallery knows who is writing.",
+    "nameShort": "Enter your full name as you would like to be addressed.",
+    "emailRequired": "Enter your email address — the gallery replies there.",
+    "emailFormat": "That does not look like an email address. The form is name@example.com.",
+    "phoneFormat": "Enter a Nepali number — ten digits beginning 97 or 98, such as 9841234567, or a landline with its area code.",
+    "messageRequired": "Write a line or two about what you would like to ask.",
+    "messageShort": "Add a little more — a sentence or two is enough to reply to.",
+    "passwordRequired": "Enter your password.",
+    "passwordShort": "Use at least 10 characters. A short phrase is easier to remember than a complicated word.",
+    "passwordMatch": "The two passwords are not the same.",
+    "orderNoRequired": "Enter the order number from your confirmation email.",
+    "certificateRequired": "Enter the certificate number printed on the certificate.",
+    "lineRequired": "Enter the street address.",
+    "municipalityRequired": "Enter the municipality or ward.",
+    "reviewRequired": "Write a line about the piece — what it is like to live with, or to look at.",
+    "reviewShort": "A few more words would help whoever reads this next.",
+    "ratingRequired": "Choose a rating from one to five stars.",
+    "translationRequired": "Enter the Nepali wording you are suggesting."
   }
 }
