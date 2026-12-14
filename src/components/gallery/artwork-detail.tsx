@@ -8,7 +8,6 @@ import { BadgePill } from "@/components/gallery/badge-pill";
 import { discountFor } from "@/lib/pricing/discount";
 import { ArtworkViewer } from "@/components/gallery/artwork-viewer";
 import { Disclosure } from "@/components/ui/disclosure";
-import { ScaleVisualiser } from "@/components/gallery/scale-visualiser";
 import { NarrationPlayer } from "@/components/gallery/narration-player";
 // Aliased: the record type and the component that renders it want the
 // same name, and the component is the one a call site says out loud.
@@ -330,20 +329,6 @@ export async function ArtworkDetail({
                     locale={l}
                     englishUrl={artwork.audioNarrationEnUrl}
                     nepaliUrl={artwork.audioNarrationNeUrl}
-                  />
-                </Disclosure>
-              )}
-
-              {/* Only where the record carries both measurements — a scale
-                  drawing built from one of them would be a guess presented
-                  as a fact. */}
-              {artwork.widthCm && artwork.heightCm && (
-                <Disclosure title={g("scaleTitle")}>
-                  <ScaleVisualiser
-                    widthCm={Number(artwork.widthCm)}
-                    heightCm={Number(artwork.heightCm)}
-                    imageUrl={artwork.images[0]?.thumbUrl ?? artwork.images[0]?.url ?? null}
-                    title={title.value}
                   />
                 </Disclosure>
               )}

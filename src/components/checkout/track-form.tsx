@@ -55,8 +55,6 @@ export function TrackForm() {
   );
 
   function handleSubmit(formData: FormData) {
-    if (!v.passes(formData)) return;
-
     const orderNo = String(formData.get("orderNo") ?? "");
     const email = String(formData.get("email") ?? "");
     setSubmitted({ orderNo, email });
@@ -73,7 +71,26 @@ export function TrackForm() {
 
   return (
     <div className="space-y-10">
-      <form action={handleSubmit} className="space-y-5 max-w-sm" noValidate>
+      <form
+        action={handleSubmit}
+        /* Checked before the action rather than inside it: an action that
+           returns early still counts as finished, and React empties an
+           uncontrolled form once it has. The order number is the field
+           somebody has just copied off an email — losing it to a message
+           about the email address would be the worst of both. */
+        onSubmit={(event) => {
+          /* Ours to dispatch: React empties an uncontrolled form when
+             the action finishes, and the order number is the field
+             somebody has just copied off an email. */
+          event.preventDefault();
+
+          const data = new FormData(event.currentTarget);
+          if (!v.passes(data)) return;
+          handleSubmit(data);
+        }}
+        className="space-y-5 max-w-sm"
+        noValidate
+      >
         {result && !result.ok && <FormError message={result.error} />}
 
         <Field

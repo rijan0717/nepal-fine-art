@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { isValidNepaliPhone } from "@/lib/shipping/nepal";
+import { looksLikePhoneNumber } from "./phone";
 
 /**
  * In-page validation, in one place.
@@ -57,6 +58,17 @@ export function nepaliPhone(message: string): Rule {
   return (value) => (isValidNepaliPhone(value.trim()) ? null : message);
 }
 
+/**
+ * A number somebody can be rung on, wherever they are.
+ *
+ * The test itself lives in `./phone`, which the enquiry action on the
+ * server imports too — see the note there on why this is not the
+ * Nepali rule, and why it is not in this file.
+ */
+export function phoneNumber(message: string): Rule {
+  return (value) => (looksLikePhoneNumber(value.trim()) ? null : message);
+}
+
 /** Only checks a value that is there: for a field that is optional but,
  *  once filled in, has to be right. */
 export function optional(rule: Rule): Rule {
@@ -65,6 +77,24 @@ export function optional(rule: Rule): Rule {
 
 export function pattern(expression: RegExp, message: string): Rule {
   return (value) => (expression.test(value.trim()) ? null : message);
+}
+
+/**
+ * A sum of money somebody is offering to pay.
+ *
+ * `type="number"` with `min="1"` is not a check: a minus sign can be
+ * typed into it, pasted into it, or left there by a browser that does
+ * not enforce `min` until its own validation runs — which `noValidate`
+ * has turned off. The server already refuses anything at or below zero,
+ * but it refuses it SILENTLY, by treating the field as not filled in:
+ * the enquiry arrives with no offer attached and the sender is never
+ * told their figure was dropped.
+ */
+export function positiveAmount(message: string): Rule {
+  return (value) => {
+    const amount = Number(value.trim());
+    return Number.isFinite(amount) && amount > 0 ? null : message;
+  };
 }
 
 /**
