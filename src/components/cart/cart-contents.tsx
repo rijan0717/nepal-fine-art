@@ -10,6 +10,10 @@ import {
   useCart,
   type CartLine,
 } from "@/lib/cart/store";
+import { AuthModal } from "@/components/auth/auth-modal";
+import { useSignedIn } from "@/lib/auth/use-signed-in";
+import type { Locale } from "@/i18n/routing";
+import { Spinner } from "@/components/ui/skeleton";
 import {
   beginCheckoutAction,
   validateCartAction,
@@ -30,7 +34,9 @@ export function CartContents() {
   const router = useRouter();
   const [fetched, setFetched] = useState<CartLineState[] | null>(null);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const [askAuth, setAskAuth] = useState(false);
   const [pending, startTransition] = useTransition();
+  const signedIn = useSignedIn();
 
   const ids = cart.lines.map((l) => l.artworkId).join(",");
 
@@ -90,6 +96,29 @@ export function CartContents() {
   }
 
   /**
+   * The dialog is a question, not a gate.
+   *
+   * A guest is asked once, on the way out of the cart, whether they would
+   * rather have an account — signing in here means the order lands in
+   * their history and the address book fills the next form in for them.
+   * It closes on the X, on Escape, on the backdrop and on "continue
+   * without an account", and all four lead to the same checkout. The
+   * gallery sells to guests and the copy under this button has said so
+   * for as long as there has been a button.
+   *
+   * Only while `signedIn` is FALSE: `null` means the answer has not come
+   * back yet, and asking somebody who is already signed in to sign in is
+   * the one way this is worse than not asking.
+   */
+  function handleCheckout() {
+    if (signedIn === false) {
+      setAskAuth(true);
+      return;
+    }
+    proceedToCheckout();
+  }
+
+  /**
    * Takes the hold here, then hands over to the checkout page.
    *
    * The reservation is claimed before navigating rather than on the checkout
@@ -98,7 +127,7 @@ export function CartContents() {
    * yet. The checkout page re-takes the same hold on mount, which extends it
    * rather than conflicting — see `reserveOriginal`.
    */
-  function handleCheckout() {
+  function proceedToCheckout() {
     setCheckoutError(null);
     startTransition(async () => {
       const available = cart.lines
@@ -180,19 +209,37 @@ export function CartContents() {
           </p>
         )}
 
+        {/*
+          A button that is waiting SAYS SO.
+
+          It had two silent states: disabled while the cart was being
+          checked against the catalogue, and a bare word swap while the
+          hold was being taken and the next page fetched. Both are a
+          second or more on a real connection, and a button that does
+          nothing for a second is a button people press again.
+
+          The spinner is the one in components/ui/skeleton.tsx, which
+          documents itself as being for exactly this and had, until now,
+          not a single caller.
+        */}
         <button
           type="button"
           onClick={handleCheckout}
           disabled={pending || states === null || total === 0}
-          className="w-full rounded-lg bg-ink text-paper px-6 py-3.5 text-sm hover:bg-deep transition-colors disabled:opacity-50"
+          className="flex w-full items-center justify-center gap-2 rounded-lg bg-ink text-paper px-6 py-3.5 text-sm hover:bg-deep transition-colors disabled:opacity-50"
         >
+          {(pending || states === null) && <Spinner />}
           {pending
             ? ne
-              ? "जाँच हुँदै…"
-              : "Checking…"
-            : ne
-              ? "भुक्तानीतर्फ"
-              : "Proceed to checkout"}
+              ? "भुक्तानीतर्फ लैजाँदै…"
+              : "Taking you to checkout…"
+            : states === null
+              ? ne
+                ? "उपलब्धता जाँच हुँदै…"
+                : "Checking availability…"
+              : ne
+                ? "भुक्तानीतर्फ"
+                : "Proceed to checkout"}
         </button>
 
         <p className="mt-4 text-xs text-ink-faint">
@@ -201,6 +248,29 @@ export function CartContents() {
             : "You can buy without creating an account."}
         </p>
       </aside>
+
+      {askAuth && (
+        <AuthModal
+          locale={locale as Locale}
+          /* Sign in first, not create account first: the visitor this
+             interrupts most often is a returning buyer, and the other
+             mode is one click away inside the dialog. */
+          initialMode="login"
+          note={
+            ne
+              ? "साइन इन गर्नुभयो भने अर्डर तपाईंको खातामा सुरक्षित हुन्छ र ठेगाना अर्को पटक आफैँ भरिन्छ।"
+              : "Signing in keeps this order in your history and fills your address in next time."
+          }
+          onClose={() => setAskAuth(false)}
+          onSignedIn={proceedToCheckout}
+          secondary={{
+            label: ne
+              ? "लगइन नगरी अगाडि बढ्नुहोस्"
+              : "Continue without logging in",
+            onClick: proceedToCheckout,
+          }}
+        />
+      )}
     </div>
   );
 }

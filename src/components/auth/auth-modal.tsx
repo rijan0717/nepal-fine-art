@@ -5,8 +5,11 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { Locale } from "@/i18n/routing";
+import { Link } from "@/i18n/navigation";
 import { ModalShell } from "@/components/ui/modal";
+import { GoogleButton } from "@/components/auth/google-button";
 import { PasswordInput } from "@/components/ui/password-input";
+import { Spinner } from "@/components/ui/skeleton";
 import { loginAction, registerAction, type AuthState } from "@/lib/auth/actions";
 
 export type AuthMode = "register" | "login";
@@ -36,6 +39,7 @@ export function AuthModal({
   note,
   onClose,
   onSignedIn,
+  secondary,
 }: {
   locale: Locale;
   initialMode?: AuthMode;
@@ -47,6 +51,15 @@ export function AuthModal({
   onClose: () => void;
   /** Called after the session exists and the page has been refreshed. */
   onSignedIn?: () => void;
+  /**
+   * The way out that is not signing in.
+   *
+   * A dialog that only offers an account is a wall, and the gallery sells
+   * to guests. Where the caller has somewhere else for the visitor to go
+   * — "carry on to checkout without an account" — it says so here, and
+   * the dialog closes on the way.
+   */
+  secondary?: { label: string; onClick: () => void };
 }) {
   const ne = locale === "ne";
   const t = useTranslations("auth");
@@ -169,11 +182,28 @@ export function AuthModal({
           </p>
         )}
 
+        {/* Only in sign-in. Offering a password reset to somebody who is
+            in the middle of choosing a password is an invitation to leave
+            a form they have nearly finished. */}
+        {!isRegister && (
+          <p className="text-right">
+            <Link
+              href="/forgot-password"
+              className="text-sm text-ink-muted underline underline-offset-4 hover:text-ink transition-colors"
+            >
+              {t("forgotPassword")}
+            </Link>
+          </p>
+        )}
+
         <button
           type="submit"
           disabled={pending}
-          className="w-full bg-ink text-paper px-5 py-2.5 text-sm hover:bg-deep transition-colors disabled:opacity-60"
+          className="flex w-full items-center justify-center gap-2 bg-ink text-paper px-5 py-2.5 text-sm hover:bg-deep transition-colors disabled:opacity-60"
         >
+          {/* Signing in is a network round trip and a page refresh; the
+              word alone left the dialog looking frozen. */}
+          {pending && <Spinner />}
           {pending
             ? ne
               ? "पठाउँदै…"
@@ -194,6 +224,34 @@ export function AuthModal({
           {isRegister ? t("signIn") : t("createAccount")}
         </button>
       </p>
+
+      {/* A rule with a word in it, because "or continue with" between two
+          plain lines is how every sign-in box on the web says this, and a
+          dialog is the wrong place to be original about a convention. */}
+      <div className="mt-6 flex items-center gap-3" aria-hidden="true">
+        <span className="h-px flex-1 bg-line" />
+        <span className="text-xs uppercase tracking-wider text-ink-faint">
+          {t("or")}
+        </span>
+        <span className="h-px flex-1 bg-line" />
+      </div>
+
+      <div className="mt-4">
+        <GoogleButton label={t("continueWithGoogle")} />
+      </div>
+
+      {secondary && (
+        <button
+          type="button"
+          onClick={() => {
+            onClose();
+            secondary.onClick();
+          }}
+          className="mt-5 w-full text-center text-sm text-ink-muted underline underline-offset-4 hover:text-ink transition-colors"
+        >
+          {secondary.label}
+        </button>
+      )}
     </ModalShell>
   );
 }
