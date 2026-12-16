@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { useRouter } from "next/navigation";
+import { startRouteProgress } from "@/components/ui/route-progress";
 import type { Locale } from "@/i18n/routing";
 import type { SearchResults } from "@/lib/artworks/search";
 
@@ -143,6 +144,10 @@ export function HeaderSearch({
   function navigateTo(href: string) {
     setDropdownOpen(false);
     if (isHeader) setExpanded(false);
+    /* The panel closes on the same tick, so without this the reader
+       presses Enter, their suggestions vanish and nothing takes their
+       place until the results land. */
+    startRouteProgress();
     router.push(href);
   }
 

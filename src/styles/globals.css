@@ -641,3 +641,64 @@ p {
     animation: none;
   }
 }
+
+/* The navigation progress thread — see components/ui/route-progress.tsx
+   for when it is allowed to appear, which is the part that matters.
+
+   Two pixels of accent at the very top edge, above the sticky header and
+   above the mobile drawer, because a link inside the drawer is one of the
+   places a visitor waits.
+
+   `transform: scaleX` rather than `width`, so the growth is composited and
+   cannot contend with the page it is waiting for.
+
+   The curve is steep at the start and nearly flat by the end: it covers
+   most of the bar in the first moment, which is honest about the usual
+   case, and then creeps, which is honest about the fact that nothing here
+   knows how long the server will take. It stops at 92% — the last stretch
+   belongs to the arrival.
+
+   It starts at 15% rather than at nothing, because a CSS animation cannot
+   advance while the main thread is blocked, and the wait this bar covers
+   often contains exactly that: the router rendering the page it fetched.
+   Measured on a throttled connection, the bar can hold its very first
+   frame for over a second before the timeline moves again. That frame has
+   to read as "this has begun" on its own — a two-pixel speck at the
+   left-hand corner does not, and a quarter of the width does.
+
+   Under `prefers-reduced-motion` the blanket rule near the top of this
+   file collapses both animations to nothing, which leaves a still bar
+   that appears and goes. That is the right reduced form: the information
+   survives, the movement does not. */
+.route-progress {
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  z-index: 60;
+  height: 2px;
+  pointer-events: none;
+}
+
+.route-progress span {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: var(--color-accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  animation: route-progress-grow 12s cubic-bezier(0, 0.6, 0.15, 1) forwards;
+}
+
+.route-progress[data-state="done"] span {
+  animation: route-progress-finish 240ms ease-out forwards;
+}
+
+@keyframes route-progress-grow {
+  from { transform: scaleX(0.15); }
+  to   { transform: scaleX(0.92); }
+}
+
+@keyframes route-progress-finish {
+  from { transform: scaleX(0.92); opacity: 1; }
+  to   { transform: scaleX(1); opacity: 0; }
+}

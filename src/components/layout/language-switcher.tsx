@@ -3,6 +3,7 @@
 import { useParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname, useRouter } from "@/i18n/navigation";
+import { startRouteProgress } from "@/components/ui/route-progress";
 import {
   locales,
   localeNames,
@@ -31,6 +32,9 @@ export function SiteLanguageSwitcher() {
 
   function switchTo(next: Locale) {
     if (next === current) return;
+    /* A whole page in the other language, rarely prefetched, and the
+       button that asked for it looks identical until it arrives. */
+    startRouteProgress();
     router.replace(
       // @ts-expect-error — params are typed per-route; they are carried
       // through unchanged, which is valid for every route in the app.
