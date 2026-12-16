@@ -7,6 +7,7 @@ import { peekSessionUser } from "@/lib/auth/session";
 import { listWishlist } from "@/lib/account/queries";
 import { slugFor } from "@/lib/content/localise";
 import { WishlistPageClient } from "@/components/wishlist/wishlist-page-client";
+import { LoadingShell, SkeletonCardGrid } from "@/components/ui/skeleton";
 
 export const metadata = { title: "Wishlist" };
 
@@ -55,9 +56,15 @@ export default async function WishlistPage({
           : "Artworks you have saved to revisit or collect."}
       </p>
 
+      {/* The saved pieces arrive as a grid of cards, so the placeholder is
+          that grid — the lone grey slab this used to show was a different
+          shape from what replaced it, which is the one thing a placeholder
+          must not be. */}
       <Suspense
         fallback={
-          <div className="h-48 border border-line bg-paper-sunk animate-pulse" />
+          <LoadingShell label="Loading your wishlist…">
+            <SkeletonCardGrid count={4} />
+          </LoadingShell>
         }
       >
         <WishlistContent locale={l} />

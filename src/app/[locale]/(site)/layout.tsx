@@ -5,6 +5,7 @@ import { routing } from "@/i18n/routing";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { CartAccountSync } from "@/components/cart/cart-account-sync";
+import { RouteProgress } from "@/components/ui/route-progress";
 
 /**
  * Everything a visitor sees: the header, the footer and the skip link.
@@ -37,6 +38,11 @@ export default async function SiteLayout({
           cart are reconciled once per session, rather than each button
           that touches the cart having to remember to do it. */}
       <CartAccountSync />
+      {/* Answers a click on the storefront's prerendered routes, which
+          have no loading.tsx of their own and so would otherwise sit
+          still between the click and the page. Admin and account screens
+          have their skeletons and do not need it. */}
+      <RouteProgress />
       <SiteHeader />
       <main id="main" className="flex-1">
         {children}
