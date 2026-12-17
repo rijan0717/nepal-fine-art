@@ -110,26 +110,6 @@ for (const path of [...PATHS, ...NE_PATHS]) {
     continue;
   }
 
-  /**
-   * Refuse to scan the not-found page.
-   *
-   * An unknown path currently answers 200 with the 404 UI (a soft 404 —
-   * see the note in PROGRESS.md), so an HTTP check alone cannot tell a
-   * mistyped entry in the list above from a real page. Without this, a
-   * renamed route would quietly turn into "one more clean page" and the
-   * audit would report a pass for something nobody can reach.
-   */
-  const heading = await page
-    .locator("h1")
-    .first()
-    .textContent()
-    .catch(() => null);
-  if (heading?.trim() === "404") {
-    console.log(`  FAIL  ${path} — the not-found page; fix the path list`);
-    violations += 1;
-    continue;
-  }
-
   // Webfonts change both metrics and antialiasing, and a page scanned
   // against the fallback face is not the page anyone sees.
   await page.evaluate(() => document.fonts.ready);
@@ -175,6 +155,26 @@ for (const path of [...PATHS, ...NE_PATHS]) {
       { timeout: 8000 },
     )
     .catch(() => {});
+
+  /**
+   * Refuse to scan the not-found page.
+   *
+   * An unknown path currently answers 200 with the 404 page (a soft 404 —
+   * see the note in PROGRESS.md), so the status alone cannot tell a
+   * mistyped entry in the list above from a real page. Without this, a
+   * renamed route would quietly turn into "one more clean page" and the
+   * audit would report a pass for something nobody can reach. The marker
+   * is set on the not-found page itself for exactly this.
+   *
+   * Checked here rather than straight after the navigation: on the first
+   * cold load of the session the attribute is not reliably in the DOM yet,
+   * and a guard that is right four times out of five is not a guard.
+   */
+  if ((await page.locator("[data-not-found]").count()) > 0) {
+    console.log(`  FAIL  ${path} — the not-found page; fix the path list`);
+    violations += 1;
+    continue;
+  }
 
   const result = await new AxeBuilder({ page }).withTags(TAGS).analyze();
   scanned += 1;
