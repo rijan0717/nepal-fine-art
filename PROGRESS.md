@@ -573,7 +573,15 @@ Closed since the eleventh update:
 - [x] Unit tests for the pure logic (state machine, zones, order numbers)
 - [x] Integration tests for the order action itself  *(done 17/12 — 12
       tests against a real MongoDB, `npm run test:integration`)*
-- [ ] Integrity tests (`scripts/verify-integrity.mjs` exists; needs a seeded MongoDB)
+- [x] Integrity tests — `npm run db:verify`, run against a seeded database
+      on 17/12 and all seven guarantees hold: twenty concurrent
+      reservations on one original leave exactly one winner and nineteen
+      E11000s, a new hold is allowed once the last one expired, ten
+      concurrent status claims flip AVAILABLE→RESERVED exactly once, an
+      original cannot carry quantity 2, quantity and price cannot go
+      negative, and two payments cannot share an idempotency key. CI
+      already ran it after the seed; what was missing was anyone having
+      watched it pass
 - [x] Accessibility audit, axe in CI  *(done 17/12 — 23 pages, both
       languages, 0 violations)*
 - [x] Lighthouse budgets in CI  *(done 17/12)*
