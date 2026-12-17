@@ -100,6 +100,45 @@ names — has been **reviewed by a Nepali speaker** — `भव्य` for State
 
 ---
 
+## Done on 17/12/2026
+
+Branch `feat/cod-checkout-admin-keys-loading`, eleven commits, not pushed.
+
+Quality rather than features: §16 of the proposal is now complete apart
+from the one gate a machine cannot hold.
+
+- **The sold ribbon** finished — turned inside its own square box, so the
+  figure's crop can no longer shear its point at any card width. Both
+  badges stopped taking clicks; a quarter of each sold card had stopped
+  opening the piece it was describing.
+- **`PROGRESS.md` caught up** — ten days and ninety commits behind, and
+  wrong in both directions. It listed four shipped features as not done
+  and one deleted feature as done.
+- **Node pinned in one place** — `.nvmrc`, `engines`, `engine-strict`,
+  and CI reading the same file. This is what caused the native-module
+  ABI mismatch, and it bit again on 17/12: `better-sqlite3` had been
+  built by Node 26 on the Windows side and the build died on it.
+- **Integration tests for the order action** — twelve, against a real
+  MongoDB. They found a defect in all three honeypots: the schema
+  rejected a filled one before the honeypot branch could run, so a bot
+  was told which hidden field caught it.
+- **axe and Lighthouse in CI** — 28 pages in both languages, 0
+  violations; budgets on four routes, median of three runs. Writing
+  them found three real faults: a `role="region"` on a `<dd>` that broke
+  the FAQ's definition list, a notification dot whose "1" was the
+  WhatsApp button's visible text, and the checkout below.
+- **The message catalogues checked against each other** — key parity,
+  ICU placeholder parity, empty strings. 420 keys, 0 problems.
+- **A 404 page of our own**, bilingual, inside the site chrome. There
+  was none. An unknown URL still answers 200 and now we know exactly
+  why: streaming commits the status before `notFound()` runs. Next
+  injects `noindex`, so it is a Low, not the High it was filed as.
+- **The checkout stopped jumping** — it told a buyer with a full cart
+  that it was empty, then grew by the height of the form and moved the
+  footer 870px. Score 61 → 98.
+
+---
+
 ## Still to build
 
 ### 1. Scrollytelling exhibition — 3 days
