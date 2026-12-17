@@ -105,15 +105,23 @@ export function FaqAccordion({
                   by Tab and still read aloud while collapsed. Collapse
                   unmounts them once the exit has played, and animates
                   the same measured-height movement. */}
-              {/* The id stays on the <dd>, which is always in the
+              {/* The id stays inside the <dd>, which is always in the
                   document, so the button's aria-controls never points at
                   a node that has been animated away. */}
-              <dd id={panelId} role="region" aria-labelledby={buttonId}>
-                <Collapse open={isOpen}>
-                  <p className="pb-6 pr-10 leading-relaxed text-ink-muted">
-                    {item.answer}
-                  </p>
-                </Collapse>
+              {/* `role="region"` sits on the div, NOT on the <dd>: a role
+                  replaces an element's implicit one, so a <dd role="region">
+                  is no longer a <dd> to anything reading the tree, and the
+                  <dl> is then a definition list whose children are not
+                  terms and definitions. axe fails it, and so would a
+                  screen reader announcing the list. */}
+              <dd>
+                <div id={panelId} role="region" aria-labelledby={buttonId}>
+                  <Collapse open={isOpen}>
+                    <p className="pb-6 pr-10 leading-relaxed text-ink-muted">
+                      {item.answer}
+                    </p>
+                  </Collapse>
+                </div>
               </dd>
             </div>
           );

@@ -163,7 +163,13 @@ Closed since the eleventh update:
 ### Continuous integration (§14.6)
 - [x] GitHub Actions: typecheck, lint, test, indexes, seed, integrity, build
 - [x] Runs against a throwaway MongoDB service container
-- [ ] Accessibility (axe) and Lighthouse budgets in CI
+- [x] **Accessibility (axe) and Lighthouse budgets in CI** — `npm run
+      audit:a11y` scans 23 pages in both languages against WCAG 2.1 A and
+      AA, at a phone width, under reduced motion and after walking the
+      page so every scroll reveal has landed; `npm run audit:lighthouse`
+      measures four routes on the mobile preset, three runs each, against
+      a floor per category and a ceiling on LCP, CLS and TBT. Both need
+      the built app running, and CI starts it before them
 
 ### Admin panel
 - [x] Grouped sidebar — Overview, Catalogue, Shop, Writing, People — with
@@ -565,10 +571,12 @@ Closed since the eleventh update:
 
 ### Quality (§16)
 - [x] Unit tests for the pure logic (state machine, zones, order numbers)
-- [ ] Integration tests for the order action itself
+- [x] Integration tests for the order action itself  *(done 17/12 — 12
+      tests against a real MongoDB, `npm run test:integration`)*
 - [ ] Integrity tests (`scripts/verify-integrity.mjs` exists; needs a seeded MongoDB)
-- [ ] Accessibility audit, axe in CI
-- [ ] Lighthouse budgets in CI
+- [x] Accessibility audit, axe in CI  *(done 17/12 — 23 pages, both
+      languages, 0 violations)*
+- [x] Lighthouse budgets in CI  *(done 17/12)*
 - [ ] Localisation QA pass
 
 ---
@@ -577,6 +585,8 @@ Closed since the eleventh update:
 
 | Issue | Severity | Note |
 |---|---|---|
+| An unknown URL answers 200, not 404 | **High** | `/this-does-not-exist` and `/ne/this-does-not-exist` render the 404 UI with HTTP 200 — a soft 404. A crawler indexes it as a real page, and §8's sitemap and canonical work is undone by it. There is no `not-found.tsx` anywhere in `src/app`, so this is Next's default under the locale layout. Found by the accessibility audit on 17/12, which is why that audit now refuses to scan a page whose `h1` is "404". |
+| The checkout shifts as it loads | Medium | CLS 0.43 against a standard of 0.1, measured 17/12. It is the one page that cannot be prerendered — cart, account and a live shipping quote all arrive after the shell — and something in that sequence moves the layout under the reader's thumb. The Lighthouse budget holds it at 0.45 so it cannot get worse; the fix is to reserve the space before the content lands. |
 | Policy text is not legally reviewed | **High** | The six policies at `/policies` were drafted during the build and have not been seen by a lawyer qualified in Nepal. Each page says so while `draft` is true in `lib/legal/policies.ts`. Clear that flag per policy once reviewed — not to tidy the page. |
 | Policy bodies are English only | Medium | Deliberate. Titles and summaries are bilingual; the terms are not, because a mistranslated refund clause is worse than an untranslated one. The Nepali pages say so. Supply `bodyNe` and the page renders it with no code change. |
 | The map has no outline of Nepal | Low | Pins are plotted from real coordinates inside the country's bounding box, so relative positions are correct, but the border is not drawn — sketching one from memory would be confidently wrong, including along a disputed stretch. Drop in a licensed GeoJSON and the existing projection fits it. |

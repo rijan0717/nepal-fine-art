@@ -112,8 +112,34 @@ replica set.
 | `npm run db:verify` | Prove the section 10.5 guarantees hold |
 | `npm run db:verify:checkout` | Prove the checkout guarantees hold (needs the app running) |
 | `npm test` | Unit tests |
+| `npm run test:integration` | The order action against a real MongoDB (its own database — see below) |
+| `npm run audit:a11y` | axe over 23 pages in both languages (needs the built app running) |
+| `npm run audit:lighthouse` | Lighthouse budgets on four routes (needs the built app running) |
 | `npm run cms:migrate` | Apply the CMS migrations |
 | `npm run cms:studio` | Browse the CMS database |
+
+### Tests and audits
+
+`npm test` is the unit suite: pure logic, nothing to install, nothing to
+start. The other three need something running.
+
+`npm run test:integration` drives `placeOrder` against a real database. It
+empties collections between tests and drops the database at the end, so it
+refuses to run against one whose name does not contain `test`. The default
+is `mongodb://127.0.0.1:27017/nepal_fine_art_test`; `TEST_MONGODB_URI`
+moves it.
+
+The two audits read a **built** app, not the dev server, because `next dev`
+measures its own overhead and serves unoptimised assets:
+
+```bash
+npm run build && npm start
+npm run audit:a11y
+npm run audit:lighthouse
+```
+
+Both drive Playwright's Chromium, so `npx playwright install chromium`
+once. `AUDIT_BASE_URL` points them somewhere other than localhost:3000.
 
 ### URLs
 

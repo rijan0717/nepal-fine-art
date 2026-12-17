@@ -1,0 +1,209 @@
+import { chromium } from "playwright";
+import { AxeBuilder } from "@axe-core/playwright";
+
+/**
+ * axe over the pages a visitor actually meets.
+ *
+ * Proposal section 16 asks for an accessibility audit in CI. This is it:
+ * every page below is loaded in a real browser and scanned against the
+ * WCAG 2.1 A and AA rules, in both languages, and any violation fails the
+ * run with the rule, the impact and the element that broke it.
+ *
+ * WHAT IT CANNOT DO. axe finds perhaps a third of what a human would. It
+ * cannot tell whether an alt text is *true*, whether a focus order makes
+ * sense, or whether the Nepali reading of a label matches the English one.
+ * A clean run here is a floor, not a pass.
+ *
+ * WHY BOTH LOCALES. Nepali sets longer words in a script with taller
+ * ascenders, which is where contrast and truncation break first. Running
+ * English alone would check half the site.
+ *
+ * It needs the app running:
+ *
+ *     npm run build && npm start
+ *     npm run audit:a11y
+ */
+
+const BASE = process.env.AUDIT_BASE_URL ?? "http://127.0.0.1:3000";
+
+/**
+ * One per *kind* of page, not one per URL.
+ *
+ * The gallery has hundreds of artwork pages built from one template; the
+ * second one tests the template again and costs another browser load. What
+ * earns a place here is a layout nothing else covers.
+ */
+const PATHS = [
+  "/",
+  "/artworks",
+  "/artworks?view=list",
+  "/about",
+  "/contact",
+  "/faq",
+  "/commissions",
+  "/glossary",
+  "/places",
+  "/map",
+  "/policies",
+  "/cart",
+  "/checkout",
+  "/login",
+  "/register",
+  "/verify",
+  "/blog",
+];
+
+/** The Nepali side of the same pages. `localePrefix` is `as-needed`, so
+ *  English is unprefixed and Nepali lives under /ne with its own slugs —
+ *  hence the handful rather than a mechanical /ne + path. */
+const NE_PATHS = [
+  "/ne",
+  "/ne/kalakriti",
+  "/ne/hamro-barema",
+  "/ne/sampark",
+  "/ne/prashnottar",
+  "/ne/nitiharu",
+];
+
+/**
+ * WCAG 2.1 A and AA. `best-practice` is deliberately left out: it carries
+ * rules that are reasonable advice and not a standard, and a CI gate should
+ * fail on the thing we committed to.
+ */
+const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
+
+const browser = await chromium.launch();
+// An explicit context, not `browser.newPage()`: axe opens a page of its own
+// to finish the run and refuses to work against a browser-owned default.
+const context = await browser.newContext({
+  viewport: { width: 390, height: 844 },
+  /**
+   * `prefers-reduced-motion: reduce`, for correctness rather than courtesy.
+   *
+   * The storefront reveals most of its text by animating opacity on scroll
+   * and on load. axe measures the pixels in front of it, so a run without
+   * this reports a contrast failure for whatever happened to be mid-fade —
+   * different elements on every run, none of them real. Under reduced
+   * motion the reveal is skipped and every element is scanned at its
+   * settled opacity, which is also exactly what a motion-sensitive visitor
+   * is served.
+   */
+  reducedMotion: "reduce",
+});
+const page = await context.newPage();
+
+let violations = 0;
+let scanned = 0;
+
+for (const path of [...PATHS, ...NE_PATHS]) {
+  const url = `${BASE}${path}`;
+  try {
+    const response = await page.goto(url, { waitUntil: "load", timeout: 30_000 });
+    if (!response || response.status() >= 400) {
+      console.log(`  FAIL  ${path} — HTTP ${response?.status() ?? "no response"}`);
+      violations += 1;
+      continue;
+    }
+  } catch (error) {
+    console.log(`  FAIL  ${path} — ${(error instanceof Error ? error.message : String(error)).split("\n")[0]}`);
+    violations += 1;
+    continue;
+  }
+
+  /**
+   * Refuse to scan the not-found page.
+   *
+   * An unknown path currently answers 200 with the 404 UI (a soft 404 —
+   * see the note in PROGRESS.md), so an HTTP check alone cannot tell a
+   * mistyped entry in the list above from a real page. Without this, a
+   * renamed route would quietly turn into "one more clean page" and the
+   * audit would report a pass for something nobody can reach.
+   */
+  const heading = await page
+    .locator("h1")
+    .first()
+    .textContent()
+    .catch(() => null);
+  if (heading?.trim() === "404") {
+    console.log(`  FAIL  ${path} — the not-found page; fix the path list`);
+    violations += 1;
+    continue;
+  }
+
+  // Webfonts change both metrics and antialiasing, and a page scanned
+  // against the fallback face is not the page anyone sees.
+  await page.evaluate(() => document.fonts.ready);
+
+  /**
+   * Walk the page to the bottom before scanning.
+   *
+   * Most of the storefront's text arrives through a scroll reveal, which
+   * holds an element at opacity 0 until its observer fires. axe scans what
+   * is in the DOM, not what is in the viewport, so anything below the fold
+   * would be measured at zero opacity — reported as a contrast failure
+   * that no reader could ever meet, and a different set of them on every
+   * run depending on timing. Scrolling fires every observer, and the walk
+   * also loads the lazy images whose alt text is part of what we audit.
+   */
+  await page.evaluate(async () => {
+    const step = window.innerHeight;
+    for (let y = 0; y < document.body.scrollHeight; y += step) {
+      window.scrollTo(0, y);
+      await new Promise((r) => setTimeout(r, 120));
+    }
+    window.scrollTo(0, 0);
+    await new Promise((r) => setTimeout(r, 250));
+  });
+
+  /**
+   * Then wait for the reveals to land.
+   *
+   * The stagger gives each item its own delay, so on a long page — the
+   * checkout form, say — the last of them is still mid-fade when the
+   * scroll pass ends. Measuring there reports the footer's build credit as
+   * failing contrast, which it does, at an opacity no reader ever sees.
+   * The motion library drives these through the Web Animations API, so
+   * asking the document directly is exact where another sleep is a guess.
+   */
+  await page
+    .waitForFunction(
+      () =>
+        document
+          .getAnimations()
+          .every((animation) => animation.playState !== "running"),
+      null,
+      { timeout: 8000 },
+    )
+    .catch(() => {});
+
+  const result = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  scanned += 1;
+
+  if (result.violations.length === 0) {
+    console.log(`  ok    ${path}`);
+    continue;
+  }
+
+  console.log(`  FAIL  ${path}`);
+  for (const v of result.violations) {
+    violations += 1;
+    console.log(`          ${v.impact ?? "unknown"}  ${v.id}: ${v.help}`);
+    for (const node of v.nodes.slice(0, 3)) {
+      console.log(`            ${node.target.join(" ")}`);
+    }
+    if (v.nodes.length > 3) {
+      console.log(`            …and ${v.nodes.length - 3} more`);
+    }
+    console.log(`            ${v.helpUrl}`);
+  }
+}
+
+await browser.close();
+
+console.log(
+  `\n${scanned} pages scanned, ${violations} violation${violations === 1 ? "" : "s"}\n`,
+);
+
+// A phone viewport on purpose: it is where most of this audience is, and
+// where reflow, target size and truncation fail first.
+process.exit(violations > 0 ? 1 : 0);

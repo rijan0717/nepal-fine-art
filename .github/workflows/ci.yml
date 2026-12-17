@@ -107,3 +107,26 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      # One browser for both audits below. --with-deps because a GitHub
+      # runner has none of the shared libraries Chromium needs.
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      # The built app, served the way a visitor meets it. Both audits need
+      # a real server: axe scans rendered pages and Lighthouse measures a
+      # cold load, and `next dev` would measure the dev server's overhead.
+      - name: Start the app
+        run: |
+          npm start &
+          for i in $(seq 1 60); do
+            curl -sf -o /dev/null http://127.0.0.1:3000/ && exit 0
+            sleep 1
+          done
+          echo "the app did not start"; exit 1
+
+      - name: Accessibility (axe)
+        run: npm run audit:a11y
+
+      - name: Lighthouse budgets
+        run: npm run audit:lighthouse
