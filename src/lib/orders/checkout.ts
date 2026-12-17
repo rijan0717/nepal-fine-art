@@ -2,7 +2,7 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
 import { connectDb, Artwork, Order, Payment, Reservation } from "@/lib/db";
-import { peekSessionUser } from "@/lib/auth/session";
+import { peekSessionUser, type SessionUser } from "@/lib/auth/session";
 import {
   ALL_DISTRICTS,
   codAvailable,
@@ -86,8 +86,11 @@ export const checkoutSchema = z.object({
   paymentMethod: z.enum(PAYMENT_CHOICES),
   note: z.string().trim().max(1000).optional(),
 
-  // Honeypot, as on the public forms.
-  website: z.string().max(0).optional(),
+  // Honeypot, as on the public forms. It accepts anything on purpose:
+  // `max(0)` made the parse fail first, so the branch below never ran and
+  // the refusal came back as a validation error naming this field — which
+  // tells a bot exactly what caught it.
+  website: z.string().optional(),
 });
 
 export type CheckoutInput = z.input<typeof checkoutSchema>;
@@ -173,8 +176,23 @@ async function createOrderDocument(
   throw new Error("Could not allocate an order number.");
 }
 
+/**
+ * Who is placing the order.
+ *
+ * `peekSessionUser` is the one request-bound read in this file — everything
+ * else is the input, the database and arithmetic. Passing the buyer in lets
+ * the integration tests drive the real action against a real database
+ * without a request to read a cookie from; omit it and the action reads the
+ * session itself, which is what every caller in the app does.
+ *
+ * Deliberately checked with `in` rather than `?? await`: `{ user: null }`
+ * means "a guest", and must not be mistaken for "nobody said".
+ */
+export type PlaceOrderOptions = { user?: SessionUser | null };
+
 export async function placeOrder(
   input: CheckoutInput,
+  options: PlaceOrderOptions = {},
 ): Promise<PlaceOrderResult> {
   const parsed = checkoutSchema.safeParse(input);
   if (!parsed.success) {
@@ -272,7 +290,7 @@ export async function placeOrder(
     };
   }
 
-  const user = await peekSessionUser();
+  const user = "user" in options ? options.user : await peekSessionUser();
   const rawTrackingToken = randomBytes(24).toString("base64url");
 
   const { id: orderId, orderNo } = await createOrderDocument({

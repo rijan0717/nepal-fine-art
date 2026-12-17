@@ -17,6 +17,7 @@
     "db:palette": "node --import tsx scripts/backfill-palette.mjs",
     "db:verify": "node scripts/verify-integrity.mjs",
     "test": "node --import tsx --test \"src/**/*.test.ts\"",
+    "test:integration": "node --import tsx --import ./tests/integration/node-stubs.mjs --test \"tests/integration/*.test.mts\"",
     "db:verify:checkout": "node scripts/verify-checkout.mjs",
     "postinstall": "prisma generate",
     "cms:migrate": "prisma migrate deploy",

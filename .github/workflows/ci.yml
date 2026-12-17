@@ -86,6 +86,14 @@ jobs:
       - name: Test
         run: npm test
 
+      # The order action against a real database. Its own database, not the
+      # one the seed and the build share: it empties collections between
+      # tests, and it refuses to run anywhere the name does not say so.
+      - name: Integration tests
+        run: npm run test:integration
+        env:
+          TEST_MONGODB_URI: mongodb://127.0.0.1:27017/nepal_fine_art_ci_test
+
       # Indexes before seed: the seed data must not be able to violate a
       # constraint that only gets created later.
       - name: Create indexes
