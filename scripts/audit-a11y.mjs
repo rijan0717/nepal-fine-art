@@ -31,7 +31,9 @@ const BASE = process.env.AUDIT_BASE_URL ?? "http://127.0.0.1:3000";
  *
  * The gallery has hundreds of artwork pages built from one template; the
  * second one tests the template again and costs another browser load. What
- * earns a place here is a layout nothing else covers.
+ * earns a place here is a layout nothing else covers. The templates that
+ * need a record behind them are not listed — they are discovered below,
+ * because a slug written here goes stale the first time one is renamed.
  */
 const PATHS = [
   "/",
@@ -94,10 +96,54 @@ const context = await browser.newContext({
 });
 const page = await context.newPage();
 
+/**
+ * The templates that only exist once there is a record behind them.
+ *
+ * An artwork page, a place page and a post are three of the most
+ * elaborate layouts on the site — gallery, structured data, related
+ * works, a narration player — and none of them has a fixed URL, so a
+ * hand-written list would either miss them or go stale the first time a
+ * slug changed. The first link of each index is as good a specimen as any
+ * and is always current.
+ *
+ * A missing one is not a failure: a catalogue with no places yet, or a
+ * journal with nothing published, is a state this site is allowed to be
+ * in. It says so and carries on.
+ */
+async function firstLinkOn(indexPath, pattern) {
+  try {
+    const response = await page.goto(`${BASE}${indexPath}`, {
+      waitUntil: "load",
+      timeout: 30_000,
+    });
+    if (!response || response.status() >= 400) return null;
+    const href = await page
+      .locator(`a[href*="${pattern}"]`)
+      .first()
+      .getAttribute("href", { timeout: 5_000 });
+    return href && href !== indexPath ? href : null;
+  } catch {
+    return null;
+  }
+}
+
+const discovered = [];
+for (const [index, pattern] of [
+  ["/artworks", "/artworks/"],
+  ["/places", "/places/"],
+  ["/blog", "/blog/"],
+  ["/policies", "/policies/"],
+  ["/ne/kalakriti", "/ne/kalakriti/"],
+]) {
+  const found = await firstLinkOn(index, pattern);
+  if (found) discovered.push(found);
+  else console.log(`  skip  ${index} — nothing to follow into`);
+}
+
 let violations = 0;
 let scanned = 0;
 
-for (const path of [...PATHS, ...NE_PATHS]) {
+for (const path of [...PATHS, ...NE_PATHS, ...discovered]) {
   const url = `${BASE}${path}`;
   try {
     const response = await page.goto(url, { waitUntil: "load", timeout: 30_000 });
