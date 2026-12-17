@@ -76,6 +76,8 @@ const browser = await chromium.launch();
 // An explicit context, not `browser.newPage()`: axe opens a page of its own
 // to finish the run and refuses to work against a browser-owned default.
 const context = await browser.newContext({
+  // A phone viewport on purpose: it is where most of this audience is, and
+  // where reflow, target size and truncation fail first.
   viewport: { width: 390, height: 844 },
   /**
    * `prefers-reduced-motion: reduce`, for correctness rather than courtesy.
@@ -159,10 +161,10 @@ for (const path of [...PATHS, ...NE_PATHS]) {
   /**
    * Refuse to scan the not-found page.
    *
-   * An unknown path currently answers 200 with the 404 page (a soft 404 —
-   * see the note in PROGRESS.md), so the status alone cannot tell a
-   * mistyped entry in the list above from a real page. Without this, a
-   * renamed route would quietly turn into "one more clean page" and the
+   * An unknown path answers 200 with the 404 page — streaming commits the
+   * status before notFound() runs, see PROGRESS.md — so the status alone
+   * cannot tell a mistyped entry in the list above from a real page. A
+   * renamed route would otherwise turn into "one more clean page" and the
    * audit would report a pass for something nobody can reach. The marker
    * is set on the not-found page itself for exactly this.
    *
@@ -204,6 +206,4 @@ console.log(
   `\n${scanned} pages scanned, ${violations} violation${violations === 1 ? "" : "s"}\n`,
 );
 
-// A phone viewport on purpose: it is where most of this audience is, and
-// where reflow, target size and truncation fail first.
 process.exit(violations > 0 ? 1 : 0);

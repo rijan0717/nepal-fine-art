@@ -19,11 +19,12 @@ import { Link } from "@/i18n/navigation";
  * languages and costs nothing: the markup is static, and the only
  * JavaScript is the two links.
  *
- * It does NOT fix the status code. An unknown URL still answers 200: a
- * path the i18n middleware rewrites loses the 404 somewhere between the
- * rewrite and the render, while a path it leaves alone — `/nope.txt`,
- * `/api/nope` — answers 404 correctly. Tracked in PROGRESS.md. This page
- * is the right page in the wrong envelope until that is found.
+ * It does NOT fix the status code, and cannot. An unknown URL answers 200
+ * because streaming commits the response the moment a Suspense fallback
+ * renders — with `cacheComponents` and a `loading.tsx` on these routes,
+ * that is immediately — and `notFound()` firing afterwards cannot take
+ * the status back. Next injects `<meta name="robots" content="noindex">`
+ * instead, so nothing is indexed. See the note in PROGRESS.md.
  */
 export default function NotFound() {
   const t = useTranslations("common");
