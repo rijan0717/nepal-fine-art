@@ -86,6 +86,11 @@ jobs:
       - name: Test
         run: npm test
 
+      # Needs neither a database nor a browser — it reads two JSON files —
+      # so it runs with the unit tests rather than with the audits below.
+      - name: Message catalogues
+        run: npm run audit:i18n
+
       # The order action against a real database. Its own database, not the
       # one the seed and the build share: it empties collections between
       # tests, and it refuses to run anywhere the name does not say so.

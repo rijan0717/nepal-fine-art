@@ -577,7 +577,12 @@ Closed since the eleventh update:
 - [x] Accessibility audit, axe in CI  *(done 17/12 — 23 pages, both
       languages, 0 violations)*
 - [x] Lighthouse budgets in CI  *(done 17/12)*
-- [ ] Localisation QA pass
+- [~] Localisation QA pass — the mechanical half is done and in CI
+      (`npm run audit:i18n`: key parity both ways, ICU placeholder and
+      rich-text tag parity, empty strings, and a report of every string
+      identical in both languages). 420 keys, 0 problems. The half that
+      matters — whether the Nepali is *right* — is still the §6.4 gate
+      and still needs a Nepali speaker
 
 ---
 

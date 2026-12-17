@@ -113,6 +113,7 @@ replica set.
 | `npm run db:verify:checkout` | Prove the checkout guarantees hold (needs the app running) |
 | `npm test` | Unit tests |
 | `npm run test:integration` | The order action against a real MongoDB (its own database — see below) |
+| `npm run audit:i18n` | The two message catalogues checked against each other |
 | `npm run audit:a11y` | axe over 23 pages in both languages (needs the built app running) |
 | `npm run audit:lighthouse` | Lighthouse budgets on four routes (needs the built app running) |
 | `npm run cms:migrate` | Apply the CMS migrations |
@@ -129,7 +130,16 @@ refuses to run against one whose name does not contain `test`. The default
 is `mongodb://127.0.0.1:27017/nepal_fine_art_test`; `TEST_MONGODB_URI`
 moves it.
 
-The two audits read a **built** app, not the dev server, because `next dev`
+`npm run audit:i18n` needs nothing running. It fails on a key present in
+one catalogue and not the other, on an ICU placeholder or rich-text tag
+that does not match across them, and on an empty string. It also lists
+every string identical in both languages, which is either English still
+waiting for a translator or deliberate — mark the deliberate ones with a
+`_<key>_note` beside them in `messages/ne.json` saying why, as
+`site._tagline_note` does for the brand name. It cannot read Nepali, and
+none of it replaces the §6.4 review by a Nepali speaker.
+
+The other two audits read a **built** app, not the dev server, because `next dev`
 measures its own overhead and serves unoptimised assets:
 
 ```bash

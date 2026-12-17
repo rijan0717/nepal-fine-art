@@ -19,6 +19,7 @@
     "test": "node --import tsx --test \"src/**/*.test.ts\"",
     "test:integration": "node --import tsx --import ./tests/integration/node-stubs.mjs --test \"tests/integration/*.test.mts\"",
     "audit:a11y": "node scripts/audit-a11y.mjs",
+    "audit:i18n": "node scripts/audit-i18n.mjs",
     "audit:lighthouse": "node scripts/audit-lighthouse.mjs",
     "db:verify:checkout": "node scripts/verify-checkout.mjs",
     "postinstall": "prisma generate",
