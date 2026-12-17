@@ -21,7 +21,20 @@ Built against `Proposal v2.0`.
 
 ## Getting started
 
+**Node 22.** `.nvmrc` says so, `engines` in `package.json` enforces it
+(`.npmrc` sets `engine-strict=true`), and CI reads the same `.nvmrc`
+rather than a number of its own. `nvm use` picks it up.
+
+This is not housekeeping. `sharp` and `@node-rs/argon2` are native
+modules compiled against one Node ABI, and `node_modules` holds the
+binaries for the platform that installed them. Install under one
+runtime and run under another — Node 26 on Windows against a tree
+installed by Node 22 in WSL, say — and the app dies at the first image
+upload with an ABI error that names neither cause. Install and run in
+the same place, and let the pin fail loudly when they differ.
+
 ```bash
+nvm use          # Node 22, per .nvmrc
 npm install
 npm run dev
 ```

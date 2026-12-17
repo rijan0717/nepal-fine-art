@@ -146,6 +146,9 @@ Carried from PROGRESS.md because it gates the lot:
   the storefront rebuild, the media library, the animation system, the
   admin work, everything in this file, and the two decisions that
   removed features: cash on delivery only, and the scale visualiser.
-- CI pins Node 22 while the dev server runs Node 26, with no `.nvmrc`
-  and no `engines` field. That gap is what produced the native-module
-  ABI mismatch earlier in the week.
+- ~~CI pins Node 22 while the dev server runs Node 26~~ — closed on
+  17/12/2026. `.nvmrc` says 22, `engines` enforces `>=22.12 <23` with
+  `engine-strict=true`, and CI reads `.nvmrc` rather than a number of
+  its own. Install and run in the same place: `node_modules` carries
+  native binaries for whichever platform installed them, which is what
+  produced the ABI mismatch earlier in the week.

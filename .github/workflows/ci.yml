@@ -61,9 +61,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # From .nvmrc, not a number written here. The version CI installs
+      # and the version a developer's shell picks up have to be the same
+      # one, and two places to change it is how they stopped being.
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Install
