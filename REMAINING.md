@@ -142,9 +142,10 @@ Carried from PROGRESS.md because it gates the lot:
 
 - Nepali copy has never been reviewed by a Nepali speaker (§6.4 makes
   that a mandatory gate).
-- `PROGRESS.md` is behind — it has no mention of the media library,
-  footer accordions, activity log, the animation system or anything in
-  this file.
+- ~~`PROGRESS.md` is behind~~ — caught up on 17/12/2026. It now carries
+  the storefront rebuild, the media library, the animation system, the
+  admin work, everything in this file, and the two decisions that
+  removed features: cash on delivery only, and the scale visualiser.
 - CI pins Node 22 while the dev server runs Node 26, with no `.nvmrc`
   and no `engines` field. That gap is what produced the native-module
   ABI mismatch earlier in the week.

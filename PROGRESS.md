@@ -3,8 +3,14 @@
 What is built, what is not, and what is blocked. Tracked against
 `Proposal v2.0`. Updated as work lands.
 
-**Last updated:** 04/12/2026 (eleventh update — account area, policies,
-places and map, glossary, translation workflow, commissions, USD prices)
+**Last updated:** 17/12/2026 (twelfth update — the storefront rebuild of
+06–16/12: media library, animation system, reviews, search, list view,
+filters, multiple artists, site settings, badges and discounts, colour
+and size browsing, audio narration, cash on delivery, loading states)
+
+This file had fallen about ten days behind the branch. Where it
+disagreed with the code, the code was right; several rows below moved
+straight from "not done" to done, and two moved to "not doing".
 
 ---
 
@@ -12,9 +18,18 @@ places and map, glossary, translation workflow, commissions, USD prices)
 
 | # | Blocker | Impact | Owner |
 |---|---|---|---|
-| 1 | **No `.env.local` in the repo.** Writing it is blocked by permission settings. | App will not start without it. Every variable is listed in the README; `CRON_SECRET` is new and the reservation sweep is inert without it. | Create locally |
-| 2 | **No email provider.** The outbox, worker and templates are built; no transport is configured, so messages queue and are written to the server log instead of delivered. | Order confirmations and password resets reach nobody until `EMAIL_TRANSPORT` and a key are set. The admin dashboard states this plainly. | Gallery — choose a provider |
-| 3 | **No payment gateway credentials.** Khalti / eSewa / Fonepay merchant onboarding. | Payment cannot be integrated beyond sandbox stubs. §13 flags this as long-lead. | Gallery |
+| 1 | **No email provider.** The outbox, worker and templates are built; no transport is configured, so messages queue and are written to the server log instead of delivered. | Order confirmations and password resets reach nobody until `EMAIL_TRANSPORT` and a key are set. The admin dashboard states this plainly, and the gallery can now enter the key itself at `/admin/settings` rather than editing a file. | Gallery — choose a provider |
+| 2 | **No job scheduler.** `/api/cron/sweep` and `/api/cron/email` have to be called once a minute by something outside the app. | Nothing drives them today: reservations are not swept and queued mail is not sent, however good the provider is. | Deployment |
+| 3 | **Nepali copy unreviewed.** Every Nepali string was written during the build. | §6.4 makes artist review a mandatory gate before publishing, and the newest features — colour names, size bands, narration, auth — all added more of it. | Gallery / artist |
+
+Closed since the eleventh update:
+
+- *No `.env.local`.* Written locally. Every variable is still listed in
+  the README, and `MONGODB_URI` is now required rather than defaulting
+  to a database name, so a missing file fails loudly at boot.
+- *No payment gateway credentials.* Not a blocker any more because the
+  gallery decided not to onboard Khalti, eSewa or Fonepay. See
+  **Cash on delivery** below.
 
 ---
 
@@ -101,7 +116,13 @@ places and map, glossary, translation workflow, commissions, USD prices)
 - [x] **Checkout page** — contact, address, delivery and payment in one form
 - [x] All 7 provinces and 77 districts; district validated against its province
 - [x] Delivery zones and rates (valley / domestic), free over a threshold
-- [x] Cash on delivery, restricted by zone and order value, enforced server-side
+- [x] Cash on delivery — now the only method, so checkout states it rather
+      than asking. `codAvailable()` is kept as a function taking no
+      arguments, so a zone or value bound is one edit away
+- [x] Checkout fills in what the gallery already knows — a signed-in
+      buyer's default address — and says what it cannot know
+- [x] One order per press: the submit is guarded, and the total the
+      confirmation shows is the total the cart adds up
 - [x] **Order creation from a reserved cart** — prices and totals computed
       server-side from the held reservations, never from the browser
 - [x] Order numbers: random, unambiguous alphabet, unique index with retry
@@ -133,7 +154,7 @@ places and map, glossary, translation workflow, commissions, USD prices)
 - [x] Transparent shield layer so "Save image as…" never targets the file
 - [x] Printing omits the image and prints a copyright line instead
 - [x] Full-size view dims when the tab loses focus
-- [x] **Downscale on upload to 1600px** — the part that actually protects
+- [x] **Downscale on upload to `MAX_EDGE`, 1400px** — the part that actually protects
       the work: a copied file cannot be printed at a useful size
 - [x] Visible watermarking, optional, via `MEDIA_WATERMARK`
 - [x] EXIF stripped, including GPS from phone photography
@@ -189,16 +210,28 @@ places and map, glossary, translation workflow, commissions, USD prices)
 - [x] The owner is never shown: whoever is checking is often not the buyer
 - [x] Admin list, with withdraw and restore, audited
 
-### Payments
-- [x] Receipt upload, authorised by the tracking token or account ownership
-- [x] Receipts stored OUTSIDE the web root — a bank slip carries an account
-      number, so there is no URL to one
-- [x] Served only through an admin-guarded route, as an attachment, never
-      rendered inline
-- [x] Images decoded and re-encoded; PDFs checked by magic bytes
-- [x] Rate limited, since the endpoint is unauthenticated and writes a file
-- [x] Verifying the payment is a separate action from advancing the order,
-      so one mis-click cannot both confirm money and release the artwork
+### Payments — cash on delivery only (12/12/2026)
+- [x] Khalti, eSewa and Fonepay were never onboarded and the gallery
+      decided not to pursue them. Bank transfer went with them: a radio
+      group with one option is a question whose answer is already known,
+      and it invites the reader to look for the others
+- [x] Removed with it — the buyer's receipt upload, the private storage
+      and admin-only download route behind it, the decode and re-encode
+      of an uploaded slip, its rate-limit bucket, the "receipts to
+      verify" counters on the dashboard and sidebar, and the paragraph
+      in the privacy policy describing a file the gallery no longer holds
+- [x] `payments/receipts.ts` is down to `payments/queries.ts` — reading
+      an order's payment, which the admin order page still needs
+- [x] The admin panel stays, renamed: `verifyBankTransferAction` is now
+      `recordPaymentReceivedAction`. Still audited, and still separate
+      from advancing the order, because confirming money arrived and
+      releasing the artwork are two decisions
+- [x] COD's zone and value bounds are gone. Refusing anything outside the
+      valley and over Rs 50,000 was reasonable while bank transfer carried
+      everything else; with nothing to fall back to those bounds would
+      decide whether a piece could be bought at all, and most of the
+      catalogue is over Rs 50,000. The risk did not disappear — it moved
+      into the courier contract, which is why it is in Known issues
 
 ### Platform hardening
 - [x] Security headers on every response: CSP, HSTS (production), X-Frame-Options,
@@ -210,8 +243,12 @@ places and map, glossary, translation workflow, commissions, USD prices)
 - [x] Order number alone is never a credential — the token or the account is
 
 ### Tests
-- [x] `npm test` — 35 unit tests over the state machine, delivery zones and
-      order numbers
+- [x] `npm test` — 186 unit tests in 21 files, over the order state
+      machine and order numbers, delivery zones and phone numbers, the
+      media pipeline (edge sizes, crop, colour families), pricing
+      (discount, FX, rates), cart totals, search ranking, certificate
+      codes, session policy, email templates and backoff, form
+      validation, admin taxonomy and user validation, CMS and geography
 - [x] `npm run db:verify:checkout` — proves the order/stock guarantees against
       a live database, including sweep survival
 
@@ -344,26 +381,126 @@ places and map, glossary, translation workflow, commissions, USD prices)
 - [x] Per-page metadata, both languages
 - [x] Cached queries with tag invalidation; artwork pages prerendered
 
+### Storefront rebuild (06–07/12)
+- [x] Header, footer, hero, profile menu and typography reset; body,
+      labels and inputs in a sans, with darker ink and heavier headings
+- [x] Mobile navigation and footer accordions, with open and close
+      animations on both desktop and mobile menus
+- [x] Site search in the header: live suggestions from one letter,
+      ranked, and the panel stays shut on an empty box
+- [x] A currency the visitor chooses, beside the NPR price
+- [x] Social links, a connect block and the build credit in the footer
+- [x] The current language marked by weight, not by a second control
+
+### Gallery browsing
+- [x] List view beside the grid, each piece keeping its own proportions
+      in the list where the grid squares them
+- [x] Filters stand in a column, and rise as a sheet on a phone
+- [x] One `FilterRow` behind category, theme and size, and a shared
+      `queryWith` helper, so a click never discards `q`, `sort`,
+      `availability` or `place` — each row used to rebuild only the
+      other's parameters by hand
+- [x] Size filter row, with `SIZE_BANDS` read by both `deriveSizeBand`
+      and the UI so labels cannot drift from the centimetre ranges;
+      `?size=SMALL` and `?size=small` agree, and an unrecognised value
+      shows the whole gallery rather than nothing
+- [x] Browse by colour — twelve named families rather than dominant
+      colours, extracted from a 64px copy at upload, families under 8%
+      dropped and the count capped at 4, kept in step when the first
+      photograph is reordered or removed, backfilled by
+      `npm run db:palette` (idempotent, `--dry` and `--force`). The
+      swatch row lists only families the catalogue actually holds
+- [x] A short description per work, shown in the list
+- [x] A piece's other photographs slide on hover, and on a phone
+- [x] Cards in a row line up: one shape per grid row
+
+### Conversion features
+- [x] Editorial badges — CRUD at `/admin/badges`, chosen on the artwork
+      form, shown on cards and the detail page
+- [x] Discount badge, the percentage derived from two prices and never
+      stored. Sold outranks it: a saving on something nobody can buy is
+      worse than no badge at all
+- [x] Sold ribbon on cards and the detail page, turned through the
+      corner inside its own square box so the crop cannot shear its tip
+- [x] Audio narration, a track per language, as a native
+      `<audio controls>` — keyboard operable and announced correctly for
+      free. No autoplay, `preload="none"`, the reader's own language
+      first and the other track labelled and carrying `lang`. Admin
+      upload and removal per language, through the storage adapter and
+      audited
+- [~] 2D scale visualiser — built 09/12, removed 14/12 at the gallery's
+      request. The drawing, its disclosure, the component and the eight
+      strings it read went together; the measurements stay in the
+      details beside the title
+
+### Reviews and the wishlist
+- [x] Ratings and reviews, with placement an editor controls, and the
+      account asked for at submit rather than at the first star
+- [x] Wishlist drawer, heart animations, and a check that a piece is
+      still for sale before it is added
+
+### Motion and loading states
+- [x] One motion vocabulary in `components/animations`: scroll, navigation,
+      load and press, all honouring `prefers-reduced-motion`
+- [x] Route-level skeletons that hold the page's shape, and — for the
+      prerendered storefront, which has no skeleton — two pixels of
+      accent across the top edge after 150ms, giving up at twelve
+      seconds, from one document-level listener rather than a hint
+      inside every link
+
+### Forms
+- [x] Validation messages in our own words, under the field they belong
+      to, in both languages
+- [x] A form is never emptied to complain about one field
+
+### Media library
+- [x] `/admin/media` — everything uploaded, in one place
+- [x] Artwork orientations recorded, and WebP compression on upload
+
+### Admin (06–12/12)
+- [x] Categories, themes and places: create, edit, delete, with cover
+      image upload on a category
+- [x] The deletes that were missing across the admin, completed
+- [x] Several artists represented, each work attributed to one; the
+      artist record editable rather than hard-coded
+- [x] `/admin/settings` — the gallery's own contact details, and its
+      email and Google keys, entered in the admin rather than a file
+- [x] The gallery chooses what the home page shows
+- [x] FAQ as an accordion, ten default questions, drag to reorder,
+      rows collapsed to a line with edit and delete icons
+- [x] The waitlist and the activity log surfaced
+- [x] Users created and promoted from the admin
+- [x] A colour-coded collapsible sidebar, and the dashboard back on the
+      palette with its KPI layout and chart fixed (the chart was failing
+      hydration)
+
+### Authentication (continued)
+- [x] Auth modal — "Create an account" and "Sign in" open the real forms
+      over the page, so a half-written review survives signing up
+- [x] Cart merge on sign-in: the account's cart is UNIONED with the
+      browser's rather than either replacing the other
+- [x] An account offered on the way to checkout, not demanded
+- [x] Remember-me, and a confirmation before signing out of either the
+      storefront or the admin
+
+### Catalogue content
+- [x] Thirty more works, with a seeder that checks them
+
 ---
 
 ## Not done
 
 ### Commerce — what is left
-- [ ] **Payment integrations** — Khalti, eSewa, Fonepay *(blocked: credentials)*
-- [x] **Bank transfer receipt upload** — the buyer attaches a photo or PDF
-      from the confirmation page, guest or signed in; the admin downloads
-      it and marks the payment received or not
-- [ ] Bank account details are still not *sent* — that needs the email
-      provider, not more code
 - [ ] PDF invoice
 - [ ] Magic-link order access (number + email works today)
-- [ ] Cart merge on login (§5.2) *(the account area now exists; merging
-      the guest cart into it is still to do)*
-- [x] USD display beside the rupee price  *(done — settlement is still NPR
-      only; a second settlement currency is a payment-gateway question)*
-- [ ] Abandoned-cart recovery
+- [ ] Abandoned-cart recovery — needs the email provider first
 - [ ] Framing configurator
 - [ ] Gift options
+- [x] USD display beside the rupee price  *(done — settlement is still NPR
+      only, and with COD the question does not arise)*
+- [x] Cart merge on login (§5.2)  *(done 08/12 — unioned, not replaced)*
+- [—] Payment integrations, bank transfer and the receipt upload —
+      **not doing.** Decided 12/12; see Payments above
 
 ### Infrastructure
 - [ ] **Email provider** — the outbox is built and working; a provider must be
@@ -409,12 +546,22 @@ places and map, glossary, translation workflow, commissions, USD prices)
 - [x] Translation workflow UI and "Suggest Nepali"  *(done)*
 
 ### Conversion features (§7 of this file's proposal)
-- [ ] Deep-zoom viewer
-- [ ] Browse by colour / by size
-- [ ] 2D scale visualiser
-- [ ] Audio narration
-- [ ] Bikram Sambat festival calendar
-- [ ] Scrollytelling exhibition
+- [ ] **Deep-zoom viewer** — ~4 days. Tiles capped at 3000px and
+      watermarked, `MAX_EDGE` left at 1400 for everything else, master
+      untouched outside the web root. Three parts, and the first is most
+      of the work: the pyramid at upload time through the storage
+      adapter, the viewer itself (pinch, wheel, keyboard), and the admin
+      path for regenerating tiles on existing pieces. Worth doing AFTER
+      the object-storage adapter: a pyramid multiplies the file count
+      per artwork, and local disk will not survive a deploy
+- [ ] **Scrollytelling exhibition** — ~3 days. The motion vocabulary
+      already covers the mechanics; the real cost is editorial. It needs
+      a way for the gallery to compose one — an ordered list of works
+      with text between them — or it is a page only a developer can change
+- [x] Browse by colour / by size  *(done 09/12)*
+- [x] Audio narration  *(done 09/12)*
+- [—] 2D scale visualiser — built 09/12, **removed 14/12** on request
+- [—] Bikram Sambat festival calendar — **dropped** 08/12
 
 ### Quality (§16)
 - [x] Unit tests for the pure logic (state machine, zones, order numbers)
@@ -436,7 +583,7 @@ places and map, glossary, translation workflow, commissions, USD prices)
 | Machine translation is off by default | Low | `TRANSLATE_PROVIDER=none` unless configured. With NLLB-200 running locally it costs nothing and nothing leaves the machine; with Claude or Google it needs a key. Either way the output is a draft for the queue and never published unreviewed. |
 | "Any language" is drafting, not routing | Medium | `lib/translations/languages.ts` can draft into thirteen languages, but the SITE is still built for two: en and ne have routes, message catalogues, romanised slugs and hreflang. Publishing a third locale is a routing and data-model change, not another row in that table. |
 | Commission references are kept indefinitely | Low | A brief's reference photographs go to private storage and are never deleted. They are photographs of people's homes; a retention period belongs in the privacy policy and in a sweep job. |
-| Nepali copy is unreviewed | **High** | All Nepali strings were written during development and have **not** been checked by a Nepali speaker. §6.4 makes artist review a mandatory gate before publishing. |
+| Nepali copy is unreviewed | **High** | All Nepali strings were written during development and have **not** been checked by a Nepali speaker. §6.4 makes artist review a mandatory gate before publishing. The 08–09/12 work added more of it — size band names (`भव्य` for Statement especially), the twelve colour family names, the narration labels and the `auth` namespace. |
 | No real photography | Medium | The pipeline works; the gallery still has to supply actual photographs. Cards show plain tones until then. |
 | A Mongoose schema change needs a restart | Low | The model registry is cached on `globalThis` to survive hot reload, and that cache holds the schema. With `strict` on, writes to a newly added field are silently discarded until the dev server restarts — the action succeeds and the value never appears. Documented in the README. |
 | Two databases | Medium | Editorial content is in SQLite via Prisma; everything else is in MongoDB. Two migration and backup stories, and no query can join a post to an artwork. Was an explicit instruction; moving the CMS to Mongoose would remove the split. |
@@ -448,7 +595,8 @@ places and map, glossary, translation workflow, commissions, USD prices)
 | Nepali auth copy is machine-written | Medium | The new `auth` namespace in `messages/ne.json` was written during development like the rest and needs the same artist review (§6.4). |
 | No email is delivered until a provider is configured | **High** | The outbox, worker and templates work end to end, but with no `EMAIL_TRANSPORT` set the messages are written to the server log. Nothing is lost — they stay queued — but the buyer hears nothing. Blocks launch. |
 | Image protection cannot stop a screenshot | **High** | `ProtectedImage` blocks right-click saving, dragging, printing and the iOS long-press menu, and dims when the tab loses focus. It does **not** stop a screenshot, and no browser code can: the pixels must reach the screen. The real protection is never serving a printable resolution, which needs the media pipeline, plus watermarking and a takedown process. Do not describe the site as screenshot-proof. |
-| Delivery rates are placeholders | **High** | The figures in `src/lib/shipping/nepal.ts` and the Rs 50,000 cash-on-delivery ceiling stand in for the gallery's real courier contract and risk appetite. Confirm both before launch. |
+| Delivery rates are placeholders | **High** | The figures in `src/lib/shipping/nepal.ts` stand in for the gallery's real courier contract. Confirm them before launch. |
+| Cash on delivery carries the whole catalogue, unbounded | **High** | The Rs 50,000 ceiling and the valley-only zone rule were removed on 12/12 when COD became the only method: with nothing to fall back to, those bounds would have decided whether most of the catalogue could be bought at all. An unpaid courier returning a large original across the country is now a loss the gallery absorbs, so that risk belongs in the courier contract. `codAvailable()` takes no arguments, so reinstating a bound is one edit. |
 | District names are Latin in both locales | Medium | Devanagari district names were deliberately not guessed — a misspelt place name on a shipping label is worse than a Latin one. Needs the artist, like the rest of the Nepali copy. |
 | CSP allows `'unsafe-inline'` for scripts | Medium | Required by Next's bootstrap and the JSON-LD blocks. A nonce would make every page dynamic and cost the prerendering the SEO strategy depends on. Revisit if the app ever renders user-supplied HTML. |
 | Admin area is English only | Low | Deliberate — it is an internal tool. The content edited through it is bilingual. |
