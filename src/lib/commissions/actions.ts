@@ -3,6 +3,7 @@
 import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { COMMISSION_KINDS, DEFAULT_COMMISSION_KIND } from "./kinds";
 import { connectDb, AuditLog, CommissionWork } from "@/lib/db";
 import { requireRole } from "@/lib/auth/guards";
 import { slugify } from "@/lib/artworks/schema";
@@ -40,7 +41,8 @@ async function audit(
     action,
     entityType: "CommissionWork",
     entityId,
-    before: before === undefined ? undefined : JSON.parse(JSON.stringify(before)),
+    before:
+      before === undefined ? undefined : JSON.parse(JSON.stringify(before)),
     after: after === undefined ? undefined : JSON.parse(JSON.stringify(after)),
   });
 }
@@ -75,6 +77,9 @@ const number = z
   });
 
 const commissionSchema = z.object({
+  /* Defaulted rather than required: a piece whose kind nobody chose is
+     still a piece worth publishing, and OTHER is honest about it. */
+  kind: z.enum(COMMISSION_KINDS).default(DEFAULT_COMMISSION_KIND),
   titleEn: z.string().trim().min(1, "A title is required").max(200),
   titleNe: z.string().trim().max(200).optional(),
   slugEn: z.string().trim().max(200).optional(),
@@ -99,6 +104,7 @@ const commissionSchema = z.object({
 
 function parse(formData: FormData) {
   return commissionSchema.safeParse({
+    kind: formData.get("kind") || undefined,
     titleEn: formData.get("titleEn"),
     titleNe: formData.get("titleNe") || undefined,
     slugEn: formData.get("slugEn") || undefined,
@@ -146,7 +152,13 @@ export async function createCommissionAction(
     publishedAt: v.published ? new Date() : null,
   });
 
-  await audit(user.id, "commission.create", String(created._id), undefined, created);
+  await audit(
+    user.id,
+    "commission.create",
+    String(created._id),
+    undefined,
+    created,
+  );
 
   updateTag(COMMISSIONS_TAG);
   revalidatePath("/admin/commissions");
@@ -159,7 +171,8 @@ export async function updateCommissionAction(
   formData: FormData,
 ): Promise<CommissionFormState> {
   const user = await requireRole("EDITOR");
-  if (!/^[a-f0-9]{24}$/i.test(id)) return { error: "That record no longer exists." };
+  if (!/^[a-f0-9]{24}$/i.test(id))
+    return { error: "That record no longer exists." };
 
   const parsed = parse(formData);
   if (!parsed.success) {
@@ -224,7 +237,9 @@ export async function deleteCommissionAction(id: string): Promise<void> {
  *  overwrite a stored value with `undefined` on update. */
 function stripUndefined<T extends Record<string, unknown>>(value: T) {
   return Object.fromEntries(
-    Object.entries(value).filter(([key, v]) => v !== undefined && key !== "published"),
+    Object.entries(value).filter(
+      ([key, v]) => v !== undefined && key !== "published",
+    ),
   );
 }
 
@@ -264,7 +279,10 @@ export async function uploadCommissionImageAction(
   }
 
   await connectDb();
-  const work = await CommissionWork.findOne({ _id: commissionId, deletedAt: null });
+  const work = await CommissionWork.findOne({
+    _id: commissionId,
+    deletedAt: null,
+  });
   if (!work) return { error: "That record no longer exists." };
 
   const processed = await processUpload(
@@ -344,7 +362,13 @@ export async function removeCommissionImageAction(
     { $pull: { images: { _id: imageId } } },
   );
 
-  await audit(user.id, "commission.image.remove", commissionId, { imageId }, undefined);
+  await audit(
+    user.id,
+    "commission.image.remove",
+    commissionId,
+    { imageId },
+    undefined,
+  );
 
   updateTag(COMMISSIONS_TAG);
   revalidatePath(`/admin/commissions/${commissionId}`);

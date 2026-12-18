@@ -6,7 +6,32 @@ import {
   updateCommissionAction,
   type CommissionFormState,
 } from "@/lib/commissions/actions";
-import { Field, FormError, fieldAria, inputClass } from "@/components/ui/field";
+import {
+  Field,
+  FormError,
+  SelectShell,
+  fieldAria,
+  inputClass,
+  selectClass,
+} from "@/components/ui/field";
+import { COMMISSION_KINDS } from "@/lib/commissions/kinds";
+
+/**
+ * English labels for the admin's own select.
+ *
+ * The public pages read these from the message catalogue, in whichever
+ * language the visitor is in. The admin is an internal tool and English
+ * only (see PROGRESS.md), and loading a translation catalogue to label
+ * six options in a form nobody sees in Nepali would be ceremony.
+ */
+const ADMIN_KIND_LABELS: Record<string, string> = {
+  CANVAS_PAINTING: "Painting on canvas",
+  WALL_PAINTING: "Wall painting",
+  PORTRAIT: "Portrait",
+  SKETCH: "Sketch or drawing",
+  PAUBHA: "Paubha",
+  OTHER: "Something else",
+};
 
 type Values = {
   titleEn?: string;
@@ -19,6 +44,7 @@ type Values = {
   briefNe?: string | null;
   processEn?: string | null;
   processNe?: string | null;
+  kind?: string | null;
   mediumEn?: string | null;
   mediumNe?: string | null;
   clientCreditEn?: string | null;
@@ -112,6 +138,35 @@ export function CommissionForm({
         ne={values.processNe ?? ""}
         hint="The decisions, the materials, what changed along the way."
       />
+
+      {/*
+        The kind, before the medium and before the measurements.
+
+        It is the first thing the portfolio filters on, so it is the first
+        thing an editor should be asked for — and the admin is English
+        only by design, so these read as the plain English words rather
+        than through the message catalogue the public page uses.
+      */}
+      <Field
+        label="Kind of work"
+        htmlFor="cw-kind"
+        hint="What a client would call it. Decides which filter the piece appears under on /commissions."
+      >
+        <SelectShell>
+          <select
+            id="cw-kind"
+            name="kind"
+            defaultValue={values.kind ?? "OTHER"}
+            className={selectClass}
+          >
+            {COMMISSION_KINDS.map((kind) => (
+              <option key={kind} value={kind}>
+                {ADMIN_KIND_LABELS[kind]}
+              </option>
+            ))}
+          </select>
+        </SelectShell>
+      </Field>
 
       <Pair
         label="Medium"

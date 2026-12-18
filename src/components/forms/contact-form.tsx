@@ -145,7 +145,17 @@ export function ContactForm({ variant }: { variant: "GENERAL" | "COMMISSION" }) 
         remember(data);
         action(data);
       }}
-      className="space-y-5 max-w-lg mx-auto"
+      /*
+        `@container`, not `sm:`, because this form has three homes of very
+        different widths — the home page's half-column, the narrow panel
+        on /contact, and the reading measure on /commissions — and a
+        viewport breakpoint cannot tell them apart. On a 1440px screen
+        `sm:grid-cols-2` would pair the fields in all three, including
+        the 448px panel where two inputs leave no room to read what you
+        typed. The container query asks the only question that matters:
+        how wide is THIS form.
+      */
+      className="@container space-y-5 max-w-lg"
       noValidate
     >
       <input type="hidden" name="type" value={variant} />
@@ -184,32 +194,47 @@ export function ContactForm({ variant }: { variant: "GENERAL" | "COMMISSION" }) 
         </label>
       </div>
 
-      <Field label={c("name")} htmlFor="c-name" errors={f.name}>
-        <input
-          id="c-name"
-          name="name"
-          required
-          autoComplete="name"
-          placeholder={c("namePlaceholder")}
-          onBlur={(e) => v.handleBlur("name", e.target.value)}
-          className={inputClass}
-          {...fieldAria("c-name", Boolean(f.name))}
-        />
-      </Field>
+      {/* Two short fields on one line once the FORM — not the window —
+          is 30rem wide. Three stacked single-line inputs made the form
+          tall enough that the home page's contact block ran a long way
+          past the column of details beside it, which read as a layout
+          fault rather than as space.
 
-      <Field label={c("email")} htmlFor="c-email" errors={f.email}>
-        <input
-          id="c-email"
-          name="email"
-          type="email"
-          required
-          autoComplete="email"
-          placeholder={c("emailPlaceholder")}
-          onBlur={(e) => v.handleBlur("email", e.target.value)}
-          className={inputClass}
-          {...fieldAria("c-email", Boolean(f.email))}
-        />
-      </Field>
+          30rem is measured, not chosen for being round. The form comes
+          to 448px in the panel on /contact, where it must stay in one
+          column, and to 510px and 512px in its other two homes, where
+          it should pair. A named breakpoint put the line at one end of
+          that range or the other: `@md` is 448px exactly, and `@lg` is
+          512px, which the home page missed by two pixels. 480px sits
+          clear of both edges, so neither side turns on a rounding. */}
+      <div className="grid gap-5 @min-[30rem]:grid-cols-2">
+        <Field label={c("name")} htmlFor="c-name" errors={f.name}>
+          <input
+            id="c-name"
+            name="name"
+            required
+            autoComplete="name"
+            placeholder={c("namePlaceholder")}
+            onBlur={(e) => v.handleBlur("name", e.target.value)}
+            className={inputClass}
+            {...fieldAria("c-name", Boolean(f.name))}
+          />
+        </Field>
+
+        <Field label={c("email")} htmlFor="c-email" errors={f.email}>
+          <input
+            id="c-email"
+            name="email"
+            type="email"
+            required
+            autoComplete="email"
+            placeholder={c("emailPlaceholder")}
+            onBlur={(e) => v.handleBlur("email", e.target.value)}
+            className={inputClass}
+            {...fieldAria("c-email", Boolean(f.email))}
+          />
+        </Field>
+      </div>
 
       <Field label={c("phone")} htmlFor="c-phone" errors={f.phone}>
         <input
@@ -330,8 +355,15 @@ export function ContactForm({ variant }: { variant: "GENERAL" | "COMMISSION" }) 
 
       {/* aria-busy, not just a changed label: it tells assistive
           technology the region is working, which a label change alone
-          does not. */}
-      <div className="flex justify-center pt-1">
+          does not.
+
+          LEFT, NOT CENTRED. This was the only form on the site that
+          centred its submit — every other one, from sign-in to checkout
+          to /verify, starts it at the same edge as the fields above it.
+          A centred button under four left-aligned inputs reads as
+          something that came loose, and it puts the primary action
+          furthest from where the eye leaves the last field. */}
+      <div className="flex pt-1">
         <button
           type="submit"
           disabled={pending}

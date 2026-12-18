@@ -549,37 +549,52 @@ p {
 }
 
 /* ---------------------------------------------------------------------------
-   The category rail
+   Marquee bands
 --------------------------------------------------------------------------- */
 
 /*
-   A seamless loop. The track holds its items twice and slides by exactly
-   half its own width, so the second copy arrives where the first began
-   and there is no jump to hide.
+   One rule for every band that loops: the `Marquee` primitive and
+   `CategoryRail`, which this was generalised out of. They turned out to
+   need the same shift — the rail's items are all siblings of one list
+   and the primitive's are two copies in a flex track, but both come to
+   `2W + G` wide with the second copy starting at `W + G` — so keeping
+   two keyframes only kept two chances to fix a bug once.
 
-   The duration is deliberately slow. This is a gallery, not a ticker: the
-   rail should drift, and a visitor who stops to read a label gets it held
-   still by the pause-on-hover rule in the component.
+   THE HALF-GAP. The track holds its contents twice with a gap between
+   the copies, so its full width is `2W + G` and half of that is
+   `W + G/2` — half a gap short of where the second copy actually
+   starts. Sliding by a bare `-50%` therefore jumps backwards by `G/2`
+   on every loop. Subtracting the half gap lands the second copy exactly
+   where the first began.
+
+   Duration and direction arrive as custom properties from the call
+   site. DURATION IS TIME PER PASS, NOT SPEED, which is the trap: a band
+   holding twice as much content covers twice the distance in the same
+   seconds and therefore drifts twice as fast. A call site whose content
+   varies — the rail, whose length is however many themes, categories
+   and places the gallery has — must scale the duration with it rather
+   than pass a constant. See `SECONDS_PER_TILE` in `category-rail.tsx`.
 */
-@keyframes marquee {
+@keyframes marquee-track {
   from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
+  to   { transform: translateX(calc(-50% - var(--marquee-gap, 0px) / 2)); }
 }
 
-.marquee {
-  animation: marquee 60s linear infinite;
+.marquee-track {
+  animation: marquee-track var(--marquee-duration, 60s) linear infinite;
+  animation-direction: var(--marquee-direction, normal);
   /* The animation moves the element; telling the browser so keeps it off
      the main thread. */
   will-change: transform;
 }
 
 /*
-   Motion that starts on its own is exactly what this preference is for.
-   With it set the rail does not animate at all and stays an ordinary
-   horizontal scroller — still complete, still usable, simply still.
+   Same policy as the rail: motion that starts on its own is exactly what
+   this preference is for. The band stays complete and readable, simply
+   still, and the viewport's own `overflow-x-auto` keeps it scrollable.
 */
 @media (prefers-reduced-motion: reduce) {
-  .marquee {
+  .marquee-track {
     animation: none;
     will-change: auto;
   }

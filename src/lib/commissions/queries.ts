@@ -1,6 +1,12 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { connectDb, CommissionWork } from "@/lib/db";
+import {
+  COMMISSION_KINDS,
+  DEFAULT_COMMISSION_KIND,
+  parseCommissionKind,
+  type CommissionKind,
+} from "./kinds";
 
 /**
  * Reads for the custom-work pages.
@@ -36,6 +42,7 @@ export type CommissionImage = {
 
 export type CommissionListItem = {
   id: string;
+  kind: CommissionKind;
   slugEn: string;
   slugNe: string;
   titleEn: string;
@@ -85,6 +92,9 @@ function toImage(img: any): CommissionImage {
 function toListItem(doc: any): CommissionListItem {
   return {
     id: String(doc._id),
+    // Records written before this field existed come back undefined, and a
+    // filter chip cannot show a kind that is not one of the six.
+    kind: parseCommissionKind(doc.kind) ?? DEFAULT_COMMISSION_KIND,
     slugEn: doc.slugEn,
     slugNe: doc.slugNe,
     titleEn: doc.titleEn,
@@ -116,18 +126,55 @@ function toListItem(doc: any): CommissionListItem {
 
 export async function listCommissionWorks(
   take = 24,
+  kind: CommissionKind | null = null,
 ): Promise<CommissionListItem[]> {
   "use cache";
   cacheTag(COMMISSIONS_TAG);
   cacheLife("hours");
 
   await connectDb();
-  const docs = await CommissionWork.find(PUBLIC_WHERE)
+  const docs = await CommissionWork.find(
+    kind ? { ...PUBLIC_WHERE, kind } : PUBLIC_WHERE,
+  )
     .sort({ position: 1, publishedAt: -1 })
     .limit(take)
     .lean();
 
   return docs.map(toListItem);
+}
+
+/**
+ * The kinds the portfolio actually holds, with how many of each.
+ *
+ * Only these are offered as filters. A chip that leads to an empty page is
+ * a dead end, and on a portfolio it is worse than that: it advertises that
+ * the artist paints murals and then shows none.
+ */
+export async function listCommissionKinds(): Promise<
+  { kind: CommissionKind; count: number }[]
+> {
+  "use cache";
+  cacheTag(COMMISSIONS_TAG);
+  cacheLife("hours");
+
+  await connectDb();
+  const rows: any[] = await CommissionWork.aggregate([
+    { $match: PUBLIC_WHERE },
+    { $group: { _id: "$kind", count: { $sum: 1 } } },
+  ]);
+
+  const counts = new Map<CommissionKind, number>();
+  for (const row of rows) {
+    const kind = parseCommissionKind(row._id) ?? DEFAULT_COMMISSION_KIND;
+    counts.set(kind, (counts.get(kind) ?? 0) + row.count);
+  }
+
+  // In the taxonomy's own order, not the aggregation's: a filter row that
+  // reshuffles itself as the portfolio grows is one nobody learns.
+  return COMMISSION_KINDS.filter((kind) => counts.has(kind)).map((kind) => ({
+    kind,
+    count: counts.get(kind) ?? 0,
+  }));
 }
 
 export async function getCommissionWorkBySlug(

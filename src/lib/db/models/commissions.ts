@@ -1,4 +1,14 @@
-import { Schema, model, models, type InferSchemaType, type Model } from "mongoose";
+import {
+  Schema,
+  model,
+  models,
+  type InferSchemaType,
+  type Model,
+} from "mongoose";
+import {
+  COMMISSION_KINDS,
+  DEFAULT_COMMISSION_KIND,
+} from "@/lib/commissions/kinds";
 
 /**
  * Commissioned work — the pieces the artist made to order.
@@ -63,6 +73,21 @@ const commissionWorkSchema = new Schema(
      *  way and how long it took. */
     processEn: translatable(),
     processNe: translatable(),
+
+    /**
+     * What kind of commission it is — a mural, a portrait, a paubha.
+     *
+     * Indexed because the portfolio filters on it, and defaulted rather
+     * than required so that adding this to a collection that already has
+     * records cannot leave any of them unpublishable. See
+     * lib/commissions/kinds.ts for why there are six.
+     */
+    kind: {
+      type: String,
+      enum: COMMISSION_KINDS,
+      default: DEFAULT_COMMISSION_KIND,
+      index: true,
+    },
 
     mediumEn: translatable(),
     mediumNe: translatable(),
