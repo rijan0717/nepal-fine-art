@@ -110,8 +110,22 @@ them locally just saves a round trip.
 ```bash
 npx tsc --noEmit     # types
 npm run lint         # eslint
+npm test             # unit tests
+npm run audit:i18n   # the two message catalogues against each other
 npm run build        # production build
 ```
+
+Those four need nothing running. Three more do, and CI runs them too:
+
+```bash
+npm run test:integration   # the order action, against a test database
+npm start                  # after the build above
+npm run audit:a11y         # axe over 28 pages, both languages
+npm run audit:lighthouse   # budgets on four routes
+```
+
+Run the audits when you have touched a page a visitor sees. They are
+quick to read and they fail with the rule, the element and a link.
 
 ---
 
@@ -122,7 +136,9 @@ Adapted from §14.4 of the project proposal. A change is not done until:
 - [ ] Types, lint and build all pass
 - [ ] Verified in **both** English and Nepali
 - [ ] Verified at mobile **and** desktop widths
-- [ ] Keyboard operable, sensible focus order, adequate contrast
+- [ ] Keyboard operable, sensible focus order, adequate contrast — and
+      `npm run audit:a11y` clean, which checks the half of that a machine
+      can see
 - [ ] SEO fields, structured data and both-language metadata present, where the
       change produces a public page
 - [ ] No hard-coded user-facing strings — everything goes through the message

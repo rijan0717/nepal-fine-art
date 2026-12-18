@@ -244,47 +244,69 @@ export function WhatsAppFloat({
         )}
       </AnimatePresence>
 
-      <motion.button
-        type="button"
-        onClick={toggle}
-        aria-expanded={open}
-        aria-controls={panelId}
-        aria-label={labels.button}
-        whileHover={{ scale: 1.06 }}
-        whileTap={{ scale: 0.94 }}
-        transition={SPRING}
-        className="relative flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-[0_10px_24px_-6px_rgba(37,211,102,0.65)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#25D366]"
-      >
-        {/*
+      {/* The circle and its dot, in a box of their own: the dot is
+          positioned against the button, not against the column that also
+          holds the teaser card. */}
+      <div className="relative">
+        <motion.button
+          type="button"
+          onClick={toggle}
+          aria-expanded={open}
+          aria-controls={panelId}
+          aria-label={labels.button}
+          whileHover={{ scale: 1.06 }}
+          whileTap={{ scale: 0.94 }}
+          transition={SPRING}
+          className="relative flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-[0_10px_24px_-6px_rgba(37,211,102,0.65)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#25D366]"
+        >
+          {/*
           The halo, and the reason it is a sibling rather than a ring on
           the button: an animated ring would scale the glyph with it. It
           stops once the card has been seen, because a pulse that never
           ends is an advertisement rather than a hint.
         */}
-        {!open && (
-          <motion.span
-            aria-hidden="true"
-            className="absolute inset-0 rounded-full bg-[#25D366]"
-            initial={{ opacity: 0.45, scale: 1 }}
-            animate={{ opacity: 0, scale: 1.5 }}
-            transition={{
-              duration: 2,
-              ease: "easeOut",
-              repeat: 3,
-              repeatDelay: 1.2,
-            }}
-          />
-        )}
-        <WhatsAppGlyph className="relative h-7 w-7" />
+          {!open && (
+            <motion.span
+              aria-hidden="true"
+              className="absolute inset-0 rounded-full bg-[#25D366]"
+              initial={{ opacity: 0.45, scale: 1 }}
+              animate={{ opacity: 0, scale: 1.5 }}
+              transition={{
+                duration: 2,
+                ease: "easeOut",
+                repeat: 3,
+                repeatDelay: 1.2,
+              }}
+            />
+          )}
+          <WhatsAppGlyph className="relative h-7 w-7" />
+        </motion.button>
+
+        {/*
+        The notification dot, OUTSIDE the button.
+
+        It used to sit inside it, and the "1" it draws is rendered text
+        however `aria-hidden` it is — which made the button an element
+        whose visible text is "1" and whose accessible name is "Chat on
+        WhatsApp". axe fails that as a label/content mismatch, and it is
+        right to: voice control works by saying what is written on a
+        control, and there is nothing to say here. Writing the "1" into
+        the label instead would be worse, because it would promise a
+        message that does not exist — the dot is an attention mark, not
+        a count.
+
+        A sibling pinned to the same corner, with `pointer-events-none`
+        so the circle underneath still takes the press.
+      */}
         {!open && (
           <span
             aria-hidden="true"
-            className="absolute -right-0.5 -top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-danger text-[11px] font-semibold leading-none text-white ring-2 ring-paper"
+            className="pointer-events-none absolute right-0 top-0 flex h-5 w-5 -translate-y-0.5 translate-x-0.5 items-center justify-center rounded-full bg-danger text-[11px] font-semibold leading-none text-white ring-2 ring-paper"
           >
             1
           </span>
         )}
-      </motion.button>
+      </div>
     </div>
   );
 }

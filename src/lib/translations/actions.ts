@@ -184,7 +184,10 @@ const suggestionSchema = z.object({
     .optional()
     .or(z.literal("")),
   // Honeypot, as on every other public form here.
-  website: z.string().max(0).optional(),
+  // Accepts anything on purpose. `max(0)` made the parse fail first, so the
+  // branch below never ran and the refusal came back as a validation error
+  // naming this field — which tells a bot exactly what caught it.
+  website: z.string().optional(),
 });
 
 export type SuggestionState = {

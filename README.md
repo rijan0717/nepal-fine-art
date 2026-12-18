@@ -21,7 +21,20 @@ Built against `Proposal v2.0`.
 
 ## Getting started
 
+**Node 22.** `.nvmrc` says so, `engines` in `package.json` enforces it
+(`.npmrc` sets `engine-strict=true`), and CI reads the same `.nvmrc`
+rather than a number of its own. `nvm use` picks it up.
+
+This is not housekeeping. `sharp` and `@node-rs/argon2` are native
+modules compiled against one Node ABI, and `node_modules` holds the
+binaries for the platform that installed them. Install under one
+runtime and run under another — Node 26 on Windows against a tree
+installed by Node 22 in WSL, say — and the app dies at the first image
+upload with an ABI error that names neither cause. Install and run in
+the same place, and let the pin fail loudly when they differ.
+
 ```bash
+nvm use          # Node 22, per .nvmrc
 npm install
 npm run dev
 ```
@@ -99,8 +112,44 @@ replica set.
 | `npm run db:verify` | Prove the section 10.5 guarantees hold |
 | `npm run db:verify:checkout` | Prove the checkout guarantees hold (needs the app running) |
 | `npm test` | Unit tests |
+| `npm run test:integration` | The order action against a real MongoDB (its own database — see below) |
+| `npm run audit:i18n` | The two message catalogues checked against each other |
+| `npm run audit:a11y` | axe over 23 pages in both languages (needs the built app running) |
+| `npm run audit:lighthouse` | Lighthouse budgets on four routes (needs the built app running) |
 | `npm run cms:migrate` | Apply the CMS migrations |
 | `npm run cms:studio` | Browse the CMS database |
+
+### Tests and audits
+
+`npm test` is the unit suite: pure logic, nothing to install, nothing to
+start. The other three need something running.
+
+`npm run test:integration` drives `placeOrder` against a real database. It
+empties collections between tests and drops the database at the end, so it
+refuses to run against one whose name does not contain `test`. The default
+is `mongodb://127.0.0.1:27017/nepal_fine_art_test`; `TEST_MONGODB_URI`
+moves it.
+
+`npm run audit:i18n` needs nothing running. It fails on a key present in
+one catalogue and not the other, on an ICU placeholder or rich-text tag
+that does not match across them, and on an empty string. It also lists
+every string identical in both languages, which is either English still
+waiting for a translator or deliberate — mark the deliberate ones with a
+`_<key>_note` beside them in `messages/ne.json` saying why, as
+`site._tagline_note` does for the brand name. It cannot read Nepali, and
+none of it replaces the §6.4 review by a Nepali speaker.
+
+The other two audits read a **built** app, not the dev server, because `next dev`
+measures its own overhead and serves unoptimised assets:
+
+```bash
+npm run build && npm start
+npm run audit:a11y
+npm run audit:lighthouse
+```
+
+Both drive Playwright's Chromium, so `npx playwright install chromium`
+once. `AUDIT_BASE_URL` points them somewhere other than localhost:3000.
 
 ### URLs
 

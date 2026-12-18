@@ -61,9 +61,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # From .nvmrc, not a number written here. The version CI installs
+      # and the version a developer's shell picks up have to be the same
+      # one, and two places to change it is how they stopped being.
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Install
@@ -83,6 +86,19 @@ jobs:
       - name: Test
         run: npm test
 
+      # Needs neither a database nor a browser — it reads two JSON files —
+      # so it runs with the unit tests rather than with the audits below.
+      - name: Message catalogues
+        run: npm run audit:i18n
+
+      # The order action against a real database. Its own database, not the
+      # one the seed and the build share: it empties collections between
+      # tests, and it refuses to run anywhere the name does not say so.
+      - name: Integration tests
+        run: npm run test:integration
+        env:
+          TEST_MONGODB_URI: mongodb://127.0.0.1:27017/nepal_fine_art_ci_test
+
       # Indexes before seed: the seed data must not be able to violate a
       # constraint that only gets created later.
       - name: Create indexes
@@ -96,3 +112,26 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      # One browser for both audits below. --with-deps because a GitHub
+      # runner has none of the shared libraries Chromium needs.
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      # The built app, served the way a visitor meets it. Both audits need
+      # a real server: axe scans rendered pages and Lighthouse measures a
+      # cold load, and `next dev` would measure the dev server's overhead.
+      - name: Start the app
+        run: |
+          npm start &
+          for i in $(seq 1 60); do
+            curl -sf -o /dev/null http://127.0.0.1:3000/ && exit 0
+            sleep 1
+          done
+          echo "the app did not start"; exit 1
+
+      - name: Accessibility (axe)
+        run: npm run audit:a11y
+
+      - name: Lighthouse budgets
+        run: npm run audit:lighthouse

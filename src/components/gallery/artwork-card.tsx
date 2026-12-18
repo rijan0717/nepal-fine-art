@@ -178,6 +178,7 @@ export async function ArtworkCard({
         {isSold ? (
           <SoldBadge
             locale={locale}
+            corner
             /*
               ACROSS THE CORNER, NOT ALONG THE TOP.
 
@@ -190,15 +191,27 @@ export async function ArtworkCard({
               and is the way a "sold" band is drawn on a real picture
               anyway.
 
-              The tail runs off the left edge, which the figure's
-              `overflow-hidden` crops — that is what makes it read as a
-              length of ribbon passing behind the work rather than a
-              sticker placed on it.
+              The turn is the badge's own, not a `-rotate-` and a pair of
+              offsets out here: rotating the flat 3:1 box about its centre
+              threw its point above the figure, and the `overflow-hidden`
+              sheared the tip off. `corner` draws the same ribbon turned
+              inside a square, so it sits in the corner at any width, and
+              the swallowtail is still cropped by the figure's left edge.
 
-              Width only; the ribbon keeps its own 3:1 proportion.
+              Width only, and it pins to the corner it is drawn in. The
+              list is narrower than the grid in proportion, not wider:
+              the turned ribbon reaches across 95% of its own box, and
+              at 120px — the narrowest a list picture gets — anything
+              above about two thirds puts the point under the heart.
+
+              It takes no clicks. The badge sits above the link that
+              covers the picture, and turned through the corner it spans
+              half the figure's width and half its height — without
+              `pointer-events-none` that whole quarter of the card stops
+              opening the piece it is describing.
             */
-            className={`absolute left-[-14%] z-20 block -rotate-[32deg] drop-shadow-[0_2px_6px_rgba(28,25,23,0.35)] ${
-              isList ? "top-[14%] w-[72%] sm:w-[62%]" : "top-[11%] w-[52%] sm:w-[46%]"
+            className={`pointer-events-none absolute top-0 left-0 z-20 block drop-shadow-[0_2px_6px_rgba(28,25,23,0.35)] ${
+              isList ? "w-[64%] sm:w-[56%]" : "w-[52%] sm:w-[46%]"
             }`}
           />
         ) : (
@@ -206,7 +219,9 @@ export async function ArtworkCard({
             <DiscountBadge
               percent={discount.percent}
               locale={locale}
-              className="absolute top-2 left-2 z-20 block h-12 w-12 sm:h-14 sm:w-14 drop-shadow-[0_2px_6px_rgba(28,25,23,0.35)]"
+              /* Above the overlay link like the ribbon, and for the
+                 same reason not in front of it. */
+              className="pointer-events-none absolute top-2 left-2 z-20 block h-12 w-12 sm:h-14 sm:w-14 drop-shadow-[0_2px_6px_rgba(28,25,23,0.35)]"
             />
           )
         )}

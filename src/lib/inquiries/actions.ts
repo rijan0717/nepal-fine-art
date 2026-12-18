@@ -98,7 +98,10 @@ const inquirySchema = z.object({
     }),
   // Honeypot. A real person never fills this in because it is hidden; a bot
   // fills every field it finds. Cheaper and less hostile than a captcha.
-  website: z.string().max(0).optional(),
+  // Accepts anything on purpose. `max(0)` made the parse fail first, so the
+  // branch below never ran and the refusal came back as a validation error
+  // naming this field — which tells a bot exactly what caught it.
+  website: z.string().optional(),
 });
 
 const waitlistSchema = z.object({

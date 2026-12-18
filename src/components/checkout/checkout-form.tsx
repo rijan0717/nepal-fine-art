@@ -18,7 +18,12 @@ import {
   inputClass,
   selectClass,
 } from "@/components/ui/field";
-import { Spinner } from "@/components/ui/skeleton";
+import {
+  LoadingShell,
+  SkeletonForm,
+  SkeletonRows,
+  Spinner,
+} from "@/components/ui/skeleton";
 import { useKeepTypedValues } from "@/lib/forms/keep-values";
 import { clearCart, priceOf, useCart, type CartLine } from "@/lib/cart/store";
 import { beginCheckoutAction } from "@/lib/cart/actions";
@@ -84,6 +89,42 @@ function useNow(): number {
     subscribeClock,
     () => clock,
     () => 0,
+  );
+}
+
+/** Never fires. `useHydrated` only needs the two snapshots. */
+const neverChanges = () => () => {};
+
+/**
+ * The height every stand-in for the form occupies.
+ *
+ * One constant rather than a number per branch, because the whole point
+ * is that the skeleton and the empty state are the SAME height: whichever
+ * replaces the other must not move the footer. It is roughly what the
+ * six-field skeleton renders to, which is tall enough to read as a page
+ * and short enough not to leave a screen of nothing under one sentence.
+ */
+const PLACEHOLDER_HEIGHT = "min-h-[56rem]";
+
+/**
+ * False on the server and through hydration, true immediately after.
+ *
+ * The cart lives in the browser, so `useCart` returns an empty one until
+ * hydration — which used to mean every buyer was shown "your cart is
+ * empty" for the moment before their own cart arrived, and the footer
+ * then dropped the height of the whole form when it did. Lighthouse
+ * measured that as a 0.43 layout shift, with the footer as the element
+ * that moved.
+ *
+ * `useSyncExternalStore` rather than a flag set in an effect, because the
+ * server render and the first client render have to agree or React
+ * replaces the tree instead of hydrating it.
+ */
+function useHydrated(): boolean {
+  return useSyncExternalStore(
+    neverChanges,
+    () => true,
+    () => false,
   );
 }
 
@@ -172,6 +213,7 @@ export function CheckoutForm({
   );
 
   const now = useNow();
+  const hydrated = useHydrated();
 
   const lines: CartLine[] = cart.lines;
   const ids = lines.map((l) => l.artworkId).join(",");
@@ -222,8 +264,47 @@ export function CheckoutForm({
       ? Math.max(0, Math.floor((hold.expiresAt - now) / 1000))
       : null;
 
+  /*
+    Until the cart is readable, hold the shape of the page that is coming.
+
+    The same two columns as `checkout/loading.tsx`, for the same reason it
+    gives: the form and the summary arrive together or the Place order
+    button moves under the reader's thumb. This is the second half of that
+    — loading.tsx covers the wait for the server, this covers the wait for
+    the browser's own storage, and without it the page told a buyer with a
+    full cart that it was empty and then grew by the height of a form.
+  */
+  if (!hydrated) {
+    return (
+      <div className={PLACEHOLDER_HEIGHT}>
+        <LoadingShell label="Loading checkout…">
+          <div className="grid gap-10 lg:grid-cols-[1fr_22rem]">
+            <SkeletonForm fields={6} />
+            <SkeletonRows count={2} height="h-40" />
+          </div>
+        </LoadingShell>
+      </div>
+    );
+  }
+
+  /*
+    The empty state is held to the same height as the skeleton above it.
+
+    Both are what stands in for the form, and if they are different
+    heights then the one that follows the other moves everything below —
+    which on a page this short is the entire footer. Measured before this:
+    the footer sat at y=1340 while the skeleton showed and at y=470 once
+    an empty cart had hydrated, an 870px jump that Lighthouse scored as a
+    0.43 layout shift.
+  */
   if (lines.length === 0) {
-    return <p className="text-ink-muted">{t("emptyCart")}</p>;
+    return (
+      <div
+        className={`${PLACEHOLDER_HEIGHT} flex items-start justify-center pt-24`}
+      >
+        <p className="text-ink-muted">{t("emptyCart")}</p>
+      </div>
+    );
   }
 
   if (hold?.kind === "failed" || secondsLeft === 0) {
