@@ -163,7 +163,19 @@
     "howHeading": "How it was made",
     "tookWeeks": "Took {weeks} weeks",
     "viewCommission": "See this commission",
-    "backToCommissions": "← Commissions"
+    "backToCommissions": "← Commissions",
+    "_kinds_note": "Codes live in lib/commissions/kinds.ts; these are the labels. Keep them short — they are read as a row of filter chips.",
+    "kinds": {
+      "CANVAS_PAINTING": "Painting on canvas",
+      "WALL_PAINTING": "Wall painting",
+      "PORTRAIT": "Portrait",
+      "SKETCH": "Sketch or drawing",
+      "PAUBHA": "Paubha",
+      "OTHER": "Something else"
+    },
+    "kindLabel": "Kind of work",
+    "kindAll": "Everything",
+    "kindFilterLabel": "Filter the portfolio by kind of work"
   },
   "faq": {
     "title": "Frequently asked questions"
@@ -366,7 +378,15 @@
     "shipReturnsBody": "Tell us within seven days of delivery and we will arrange the return. An original should feel right in the room, and sometimes it does not.",
     "pressTitle": "Press",
     "railTitle": "Browse by category",
-    "railLead": "Every piece is catalogued by subject, place and kind. Start wherever the eye goes."
+    "railLead": "Every piece is catalogued by subject, place and kind. Start wherever the eye goes.",
+    "bandOriginal": "Original works",
+    "bandHand": "Painted by hand",
+    "bandSigned": "Signed by the artist",
+    "bandCertified": "Certificate of authenticity",
+    "bandKathmandu": "Made in Kathmandu",
+    "bandShipped": "Shipped worldwide",
+    "bandLabelWork": "What the work is",
+    "bandLabelProvenance": "Provenance and delivery"
   },
   "account": {
     "title": "Your account",

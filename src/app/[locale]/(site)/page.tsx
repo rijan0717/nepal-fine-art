@@ -27,6 +27,7 @@ import {
 } from "@/components/home/home-sections";
 import { HomeReviews } from "@/components/reviews/home-reviews";
 import { HeroShowcase } from "@/components/home/hero-showcase";
+import { KineticBand } from "@/components/home/kinetic-band";
 import { BrandMark } from "@/components/layout/brand-mark";
 import { HeaderSearch } from "@/components/layout/header-search";
 import { ArtworkCard } from "@/components/gallery/artwork-card";
@@ -235,6 +236,12 @@ export default async function HomePage({
         </section>
       )}
 
+      {/* The band of claims, between the work and the painter. It is
+          the sentence that carries a visitor from "these are nice" to
+          "who made them", which is the question the next section
+          answers. */}
+      <KineticBand locale={l} />
+
       <ArtistIntro locale={locale as Locale} />
 
       <CategoryRailSection locale={l} items={railItems} />
@@ -289,6 +296,13 @@ export default async function HomePage({
           intent, and asking them to navigate away to ask a question loses
           most of them. The form writes to the same inbox as /contact. */}
       <section id="contact" className="container-page section border-t border-line">
+        {/* `items-start` and not `items-center`: these two columns are
+            not a pair of blocks to be balanced against each other, they
+            are a heading with its details and a form, and both start at
+            the top of the section. The form carries its own surface so
+            that the difference in their heights reads as two objects of
+            different sizes rather than as one of them having failed to
+            fill its half. */}
         <div className="grid gap-12 lg:grid-cols-2 items-start">
           {/* An alternating two-column block: the words come in from the
               left, the form from the right, so the pair reads as one
@@ -334,7 +348,9 @@ export default async function HomePage({
           </Reveal>
 
           <Reveal direction="right" delay={0.09}>
-            <ContactForm variant="GENERAL" />
+            <div className="border border-line bg-paper-sunk p-6 sm:p-8">
+              <ContactForm variant="GENERAL" />
+            </div>
           </Reveal>
         </div>
       </section>

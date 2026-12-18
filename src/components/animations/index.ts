@@ -10,6 +10,7 @@ export { Stagger, StaggerItem } from "./stagger";
 export { LoadIn, LoadInItem } from "./load-in";
 export { Tap } from "./tap";
 export { Collapse } from "./collapse";
+export { Marquee } from "./marquee";
 export {
   DISTANCE,
   DURATION,

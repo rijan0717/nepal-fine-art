@@ -278,21 +278,38 @@ export async function JournalPreview({
 }
 
 /**
- * Shipping and framing.
+ * Shipping and framing, as a bento.
  *
  * Both are the questions that stop a purchase at the last moment, and
  * both were previously answered nowhere a buyer would look before
  * reaching checkout.
+ *
+ * WHY THE TILES ARE DIFFERENT SIZES. These four facts are not of equal
+ * weight. "Will it arrive intact" is the one that stops the sale, and
+ * four identical columns said the opposite — that packing, framing and
+ * returns are all equally worth a glance, which in practice means none
+ * of them gets one. The grid now says which to read first by making it
+ * the biggest thing on the row.
+ *
+ * HOW THE SPANS ADD UP. Four columns by two rows is eight cells: the
+ * lead tile takes four of them (two by two), the second takes two, and
+ * the last two take one each. Change a span and the grid will leave a
+ * hole, so the arithmetic is written out in `TILES` rather than left
+ * for a reader to work out from the class strings.
+ *
+ * Below `lg` none of this applies — the spans are all `lg:` prefixed
+ * and the tiles fall back to one column, then two. A bento on a phone is
+ * a list with extra steps.
  */
 export async function ShippingAndFraming() {
   const t = await getTranslations("homeSections");
 
-  const facts = [
-    { title: t("shipPackTitle"), body: t("shipPackBody") },
-    { title: t("shipNepalTitle"), body: t("shipNepalBody") },
-    { title: t("shipFrameTitle"), body: t("shipFrameBody") },
-    { title: t("shipReturnsTitle"), body: t("shipReturnsBody") },
-  ];
+  const TILES = [
+    { key: "shipPack", span: "lg:col-span-2 lg:row-span-2", lead: true },
+    { key: "shipFrame", span: "lg:col-span-2", lead: false },
+    { key: "shipNepal", span: "", lead: false },
+    { key: "shipReturns", span: "", lead: false },
+  ] as const;
 
   return (
     <section className="bg-paper-sunk border-y border-line">
@@ -300,13 +317,39 @@ export async function ShippingAndFraming() {
         <SectionHead title={t("shipTitle")} lead={t("shipLead")} />
 
         {/* The per-item delay that used to be computed here (`idx * 70`)
-            is now the Stagger's job, so adding a fifth fact no longer
-            means remembering to keep the arithmetic right. */}
-        <Stagger as="dl" className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-          {facts.map((fact) => (
-            <StaggerItem key={fact.title} direction="up">
-              <dt className="text-lg text-ink mb-2">{fact.title}</dt>
-              <dd className="text-sm text-ink-muted">{fact.body}</dd>
+            is the Stagger's job, so adding a fifth fact no longer means
+            remembering to keep the arithmetic right.
+
+            `auto-rows-fr` so the two rows are equal and the lead tile
+            spanning both of them is exactly twice their height; without
+            it the row heights follow their content and the big tile
+            stops lining up with the small ones beside it. */}
+        <Stagger
+          as="dl"
+          className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:auto-rows-fr"
+        >
+          {TILES.map(({ key, span, lead }) => (
+            <StaggerItem
+              key={key}
+              direction="up"
+              className={`${span} border border-line bg-paper p-6 lg:p-7 flex flex-col justify-end`}
+            >
+              <dt
+                className={
+                  lead
+                    ? "text-2xl lg:text-3xl text-ink mb-3"
+                    : "text-lg text-ink mb-2"
+                }
+              >
+                {t(`${key}Title`)}
+              </dt>
+              <dd
+                className={
+                  lead ? "text-base text-ink-muted" : "text-sm text-ink-muted"
+                }
+              >
+                {t(`${key}Body`)}
+              </dd>
             </StaggerItem>
           ))}
         </Stagger>

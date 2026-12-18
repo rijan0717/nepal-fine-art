@@ -1,5 +1,6 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -40,6 +41,17 @@ export type RailItem = {
  * rail becomes an ordinary horizontal scroller, which is also what it
  * degrades to with no CSS animation support.
  */
+/**
+ * Seconds of travel per tile.
+ *
+ * A tile at the widest breakpoint is 18vw plus the gap — about 280px on
+ * a 1440px screen — so nine seconds apiece is roughly 30px per second.
+ * That is deliberately close to the hero's `DRIFT_PX_PER_SEC` of 26:
+ * two bands of pictures moving at visibly different speeds on the same
+ * page read as a fault rather than as a composition.
+ */
+const SECONDS_PER_TILE = 9;
+
 export function CategoryRail({
   items,
   labels,
@@ -103,7 +115,17 @@ export function CategoryRail({
     // `overflow-x-auto` so the rail is still scrollable by hand when the
     // animation is off.
     <div className="group relative -mx-4 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-      <ul className="marquee flex w-max gap-5 group-hover:[animation-play-state:paused] group-focus-within:[animation-play-state:paused]">
+      <ul
+        style={
+          {
+            "--marquee-duration": `${items.length * SECONDS_PER_TILE}s`,
+            // Must match the gap actually set below: the keyframe
+            // subtracts half of it to land the loop without a seam.
+            "--marquee-gap": "1.25rem",
+          } as CSSProperties
+        }
+        className="marquee-track flex w-max gap-[var(--marquee-gap)] group-hover:[animation-play-state:paused] group-focus-within:[animation-play-state:paused]"
+      >
         {tiles(false)}
         <li aria-hidden="true" className="contents">
           <ul className="contents">{tiles(true)}</ul>
