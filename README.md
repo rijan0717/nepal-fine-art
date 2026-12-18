@@ -25,6 +25,11 @@ Built against `Proposal v2.0`.
 (`.npmrc` sets `engine-strict=true`), and CI reads the same `.nvmrc`
 rather than a number of its own. `nvm use` picks it up.
 
+`engines` and `engine-strict` only govern **installs**, so `dev`, `build`
+and `start` each run `scripts/check-node.mjs` first. It takes
+milliseconds and refuses with the two version numbers and the commands
+to fix it — which beats finding out seven minutes into a build.
+
 This is not housekeeping. `sharp` and `@node-rs/argon2` are native
 modules compiled against one Node ABI, and `node_modules` holds the
 binaries for the platform that installed them. Install under one
