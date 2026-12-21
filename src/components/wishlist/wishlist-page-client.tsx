@@ -2,9 +2,12 @@
 
 import { Link } from "@/i18n/navigation";
 import { setWishlistItem, useWishlist } from "@/lib/wishlist/store";
+import { useCart } from "@/lib/cart/store";
 import { ProtectedImage } from "@/components/gallery/protected-image";
+import { Spinner } from "@/components/ui/skeleton";
 import { formatNpr } from "@/lib/content/localise";
 import type { Locale } from "@/i18n/routing";
+import { useAddFromWishlist } from "./use-add-from-wishlist";
 
 export function WishlistPageClient({
   locale,
@@ -23,7 +26,11 @@ export function WishlistPageClient({
   }[];
 }) {
   const localItems = useWishlist();
+  const cart = useCart();
   const ne = locale === "ne";
+  // The same availability check the drawer runs: a saved price may be
+  // months old and the piece may have sold since.
+  const { add, checking, blocked } = useAddFromWishlist(ne);
 
   // Merge account-saved works with any guest/browser-saved works without duplicates.
   const merged = [...serverItems];
@@ -86,6 +93,8 @@ export function WishlistPageClient({
         {merged.map((item) => {
           const title = ne && item.titleNe ? item.titleNe : item.titleEn;
           const price = item.priceNpr ? formatNpr(Number(item.priceNpr), locale) : null;
+          const inCart = cart.lines.some((line) => line.artworkId === item.artworkId);
+          const isChecking = checking === item.artworkId;
           return (
             <article key={item.artworkId} className="group">
               <div
@@ -123,6 +132,53 @@ export function WishlistPageClient({
                 <p className="mt-1 text-sm text-ink-muted tabular-nums">
                   {price ?? (ne ? "मूल्य सोध्नुहोस्" : "Price on request")}
                 </p>
+
+                {/* The real call to action, as a button rather than a text
+                    link: this page is where someone comes back to buy. A
+                    piece with no price cannot go in a cart, so it offers
+                    the enquiry route on the artwork page instead. */}
+                {item.priceNpr ? (
+                  inCart ? (
+                    <Link
+                      href="/cart"
+                      className="mt-3 block w-full rounded-lg border border-ink px-4 py-2.5 text-center text-sm text-ink hover:bg-ink hover:text-paper transition-colors"
+                    >
+                      {ne ? "कार्टमा छ · कार्ट हेर्नुहोस्" : "In cart · View cart"}
+                    </Link>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={isChecking}
+                      onClick={() => add(item)}
+                      className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-ink px-4 py-2.5 text-sm text-paper hover:bg-deep disabled:opacity-60 transition-colors"
+                    >
+                      {isChecking && <Spinner className="h-3.5 w-3.5 border border-paper/60" />}
+                      {isChecking
+                        ? ne
+                          ? "जाँच हुँदै…"
+                          : "Checking…"
+                        : ne
+                          ? "कार्टमा थप्नुहोस्"
+                          : "Add to cart"}
+                    </button>
+                  )
+                ) : (
+                  <Link
+                    href={{ pathname: "/artworks/[slug]", params: { slug: item.slug } }}
+                    className="mt-3 block w-full rounded-lg border border-line px-4 py-2.5 text-center text-sm text-ink hover:border-ink transition-colors"
+                  >
+                    {ne ? "मूल्य सोध्नुहोस्" : "Ask about this piece"}
+                  </Link>
+                )}
+
+                {/* Against the card, not in a toast: the answer is about
+                    this piece and belongs beside it. */}
+                {blocked[item.artworkId] && (
+                  <p role="status" className="mt-2 text-xs text-danger">
+                    {blocked[item.artworkId]}
+                  </p>
+                )}
+
                 <div className="mt-2.5 flex items-center gap-4">
                   <Link
                     href={{ pathname: "/artworks/[slug]", params: { slug: item.slug } }}
