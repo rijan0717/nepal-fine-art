@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { logoutAction } from "@/lib/auth/actions";
 
 /**
@@ -84,8 +85,18 @@ function ConfirmDialog({
     };
   }, [onCancel]);
 
-  return (
+  // Rendered into <body>, not where the button sits. The button lives
+  // inside the account dropdown, and that dropdown is animated with a
+  // transform — which makes it the containing block for anything
+  // `position: fixed` inside it. Left in place, the backdrop covered the
+  // menu and nothing else, and the dialog was clipped to the menu's
+  // width. The portal is only reached after a click, so `document` is
+  // always there.
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
     <div
+      data-menu-portal=""
       className="fixed inset-0 z-[80] flex items-center justify-center bg-ink/40 p-4"
       onMouseDown={(event) => {
         if (!panel.current?.contains(event.target as Node)) onCancel();
@@ -149,6 +160,7 @@ function ConfirmDialog({
           </form>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

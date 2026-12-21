@@ -15,6 +15,23 @@ import { useEffect, useRef, useState } from "react";
  * ways a person actually finishes with a menu. Escape returns focus to
  * the button, so a keyboard user is not dropped at the top of the page.
  */
+/**
+ * Is this element part of the menu, for the purpose of "clicked away"?
+ *
+ * Inside the wrapper, obviously. But the sign-out confirmation is
+ * rendered into <body> with a portal (the menu is transformed and
+ * scrollable, which would clip a fixed-position dialog to the menu's
+ * box), so by DOM position it is outside — and the first click on
+ * "Cancel" would close the menu, unmount the button, and take the dialog
+ * with it. Anything marked `data-menu-portal` counts as inside.
+ */
+function belongsToMenu(wrapper: HTMLElement | null, target: EventTarget | null): boolean {
+  if (!(target instanceof Node)) return false;
+  if (wrapper?.contains(target)) return true;
+  const element = target instanceof Element ? target : target.parentElement;
+  return Boolean(element?.closest("[data-menu-portal]"));
+}
+
 export function AccountDisclosure({
   label,
   subtitle,
@@ -40,7 +57,8 @@ export function AccountDisclosure({
     };
 
     const onPointerDown = (event: PointerEvent) => {
-      if (!wrapper.current?.contains(event.target as Node)) setOpen(false);
+      if (belongsToMenu(wrapper.current, event.target)) return;
+      setOpen(false);
     };
 
     document.addEventListener("keydown", onKey);
@@ -58,9 +76,8 @@ export function AccountDisclosure({
       // Tabbing past the last item should close it, the same as clicking
       // away would. `relatedTarget` is where focus is going.
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node)) {
-          setOpen(false);
-        }
+        if (belongsToMenu(event.currentTarget, event.relatedTarget)) return;
+        setOpen(false);
       }}
     >
       <button
