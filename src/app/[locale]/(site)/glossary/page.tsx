@@ -4,6 +4,7 @@ import { hasLocale } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
 import { routing, type Locale } from "@/i18n/routing";
 import { localePath, SITE_URL } from "@/lib/seo/urls";
+import { jsonLdScript } from "@/lib/seo/structured-data";
 import {
   GROUP_LABELS,
   definition,
@@ -94,7 +95,7 @@ export default async function GlossaryPage({ params }: Props) {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }}
       />
 
       <div className="container-reading py-20">

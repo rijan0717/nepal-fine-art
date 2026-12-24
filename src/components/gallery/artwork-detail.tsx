@@ -24,7 +24,7 @@ import {
 } from "@/lib/content/localise";
 import { ArtworkCard } from "@/components/gallery/artwork-card";
 import { ArtworkActions } from "@/components/gallery/artwork-actions";
-import { artworkJsonLd } from "@/lib/seo/structured-data";
+import { artworkJsonLd, jsonLdScript } from "@/lib/seo/structured-data";
 import { contactChannels, whatsappLink } from "@/lib/contact/channels";
 import { getSiteSettings } from "@/lib/settings/queries";
 import { WhatsAppFloat } from "@/components/gallery/whatsapp-float";
@@ -128,7 +128,7 @@ export async function ArtworkDetail({
           // Generated server side from the record, never from rendered
           // markup, so it cannot drift from what is actually sold.
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify(artworkJsonLd(artwork, l)),
+            __html: jsonLdScript(artworkJsonLd(artwork, l)),
           }}
         />
       )}

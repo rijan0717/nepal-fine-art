@@ -6,6 +6,7 @@ import { z } from "zod";
 import { redirect } from "next/navigation";
 import { localePath } from "@/lib/seo/urls";
 import { connectDb, User } from "@/lib/db";
+import { consume, consumeByIp, RULES } from "@/lib/security/rate-limit";
 import { hashPassword, verifyPassword, wasteTimeLikeAVerify } from "./password";
 import { createSession, destroySession, readSessionUser } from "./session";
 import { parseRememberMeFlag } from "./session-policy";
@@ -70,6 +71,17 @@ const registerSchema = z.object({
 const NO_MATCH =
   "Those details did not match an account. If you signed up with Google, use the Google button above.";
 
+/**
+ * Shown when either sign-in limit is reached.
+ *
+ * Deliberately not NO_MATCH: telling someone their details were wrong when
+ * they were in fact correct, and then letting them in a few minutes later
+ * with no explanation, is worse than saying plainly that they have tried
+ * too often.
+ */
+const TOO_MANY =
+  "Too many sign-in attempts just now. Please wait a few minutes and try again.";
+
 const loginSchema = z.object({
   email: emailSchema,
   password: z.string().min(1, "Password is required"),
@@ -101,6 +113,15 @@ export async function registerAction(
   }
 
   const { name, email, password } = parsed.data;
+
+  // Unthrottled until now, like sign-in. An open registration endpoint is
+  // how a database fills with thousands of accounts overnight, and every
+  // one of them is an Argon2 hash this server paid for.
+  if ((await consumeByIp(RULES.signUp)).limited) {
+    return {
+      error: "Too many accounts created from here just now. Please try again shortly.",
+    };
+  }
 
   await connectDb();
   const existing = await User.findOne({ email }).lean();
@@ -156,6 +177,31 @@ export async function loginAction(
   }
 
   const { email, password } = parsed.data;
+
+  /**
+   * Two limits, and both are needed.
+   *
+   * `RULES.login` has existed since the rate limiter was written and
+   * nothing called it, so until now sign-in was the one unthrottled path
+   * into the application: an attacker could guess passwords against this
+   * action as fast as Argon2 would answer, indefinitely.
+   *
+   * Per IP stops one machine working through a password list. Per address
+   * stops the same list being spread across many machines against one
+   * account, which is what credential stuffing actually looks like and
+   * which a per-IP limit alone does nothing about.
+   *
+   * The address bucket is incremented before the account is looked up, so
+   * it behaves identically for an address that exists and one that does
+   * not — this must not become the enumeration oracle that the rest of
+   * this file is careful to avoid.
+   */
+  const [byIp, byEmail] = await Promise.all([
+    consumeByIp(RULES.login),
+    consume(RULES.loginPerAccount, `email:${email}`),
+  ]);
+  if (byIp.limited || byEmail.limited) return { error: TOO_MANY };
+
   await connectDb();
   const user = await User.findOne({ email }).lean();
 
