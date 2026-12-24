@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { routing, type Locale } from "@/i18n/routing";
+import { jsonLdScript } from "@/lib/seo/structured-data";
 import { listFaqs } from "@/lib/faq/queries";
 import { FaqAccordion } from "@/components/faq/faq-accordion";
 
@@ -50,7 +51,7 @@ export default async function FaqPage({
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }}
       />
 
       <div className="container-reading py-20">

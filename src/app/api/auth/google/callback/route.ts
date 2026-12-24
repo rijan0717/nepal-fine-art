@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { connectDb, User } from "@/lib/db";
 import { exchangeCode, googleConfig, OAUTH_COOKIES } from "@/lib/auth/google";
 import { createSession } from "@/lib/auth/session";
+import { isNextKey, resolveNext } from "@/lib/auth/redirects";
 import { defaultLocale, locales, type Locale } from "@/i18n/routing";
 import { localePath } from "@/lib/seo/urls";
 
@@ -120,12 +121,13 @@ export async function GET(request: NextRequest) {
   const next = jar.get(OAUTH_COOKIES.next)?.value;
   clearFlowCookies(jar);
 
-  const destination =
-    next && next.startsWith("/") && !next.startsWith("//")
-      ? next
-      : user.role === "CUSTOMER"
-        ? localePath(locale, "/")
-        : localePath(locale, "/admin");
+  // A key from the allowlist, resolved to this locale's path — never a path
+  // taken from the query string. See the note in ../route.ts.
+  const destination = isNextKey(next)
+    ? resolveNext(next, locale)
+    : user.role === "CUSTOMER"
+      ? localePath(locale, "/")
+      : localePath(locale, "/admin");
 
   return NextResponse.redirect(new URL(destination, request.nextUrl.origin));
 }

@@ -110,3 +110,35 @@ export function organisationJsonLd() {
     image: `${SITE_URL}/opengraph-image`,
   };
 }
+
+/**
+ * JSON-LD as a string safe to put inside a `<script>` element.
+ *
+ * `JSON.stringify` escapes nothing an HTML parser cares about, so a value
+ * containing `</script>` closes the block and everything after it is
+ * markup. The copy that reaches these blocks — an artwork's story, a
+ * glossary entry, a place description — is free text, and a translation
+ * suggestion is something any visitor can submit and a TRANSLATOR can
+ * accept with one click. That is a stored-XSS path from an anonymous form
+ * to every visitor's page, and the CSP cannot stop it: `script-src` carries
+ * `'unsafe-inline'` so that these very blocks can render.
+ *
+ * Escaping `<`, `>` and `&` as JSON unicode escapes leaves the parsed value
+ * identical — a JSON reader resolves `<` back to `<` — while giving
+ * the HTML parser nothing to act on. U+2028 and U+2029 are escaped too:
+ * they are valid in JSON strings and illegal raw in JavaScript source.
+ */
+const SCRIPT_UNSAFE: Record<string, string> = {
+  "<": "\\u003c",
+  ">": "\\u003e",
+  "&": "\\u0026",
+  "\u2028": "\\u2028",
+  "\u2029": "\\u2029",
+};
+
+export function jsonLdScript(data: unknown): string {
+  return JSON.stringify(data).replace(
+    /[<>&\u2028\u2029]/g,
+    (character) => SCRIPT_UNSAFE[character],
+  );
+}

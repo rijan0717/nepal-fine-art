@@ -7,6 +7,7 @@ import {
   pkceChallenge,
   randomToken,
 } from "@/lib/auth/google";
+import { isNextKey } from "@/lib/auth/redirects";
 import { defaultLocale, locales, type Locale } from "@/i18n/routing";
 
 /**
@@ -38,13 +39,20 @@ export async function GET(request: NextRequest) {
     ? (requested as Locale)
     : defaultLocale;
 
-  // Only ever a path on this site. An absolute URL here would turn the
-  // callback into an open redirect.
-  const requestedNext = params.get("next") ?? "";
-  const next =
-    requestedNext.startsWith("/") && !requestedNext.startsWith("//")
-      ? requestedNext
-      : "";
+  /**
+   * A KEY from the allowlist in redirects.ts, never a path.
+   *
+   * This used to accept anything starting with one slash and not two,
+   * which is the usual half-fix and is not enough: the URL parser treats a
+   * backslash as a slash, so `/\evil.example` passes that test and the
+   * `new URL()` in the callback resolves it to `https://evil.example` — an
+   * open redirect wearing the gallery's own address, which is exactly what
+   * a phishing link wants. The email sign-in path has used the key
+   * allowlist from the start, for this reason; this is now the same thing,
+   * and it is locale-correct for free.
+   */
+  const requestedNext = params.get("next");
+  const next = isNextKey(requestedNext) ? requestedNext : "";
 
   const state = randomToken();
   const verifier = randomToken();

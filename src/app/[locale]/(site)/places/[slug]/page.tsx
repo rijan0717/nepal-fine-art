@@ -5,6 +5,7 @@ import { setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { locales, routing, type Locale } from "@/i18n/routing";
 import { localePath, SITE_URL } from "@/lib/seo/urls";
+import { jsonLdScript } from "@/lib/seo/structured-data";
 import { getPlaceBySlug, listAllPlaces } from "@/lib/places/queries";
 import { listArtworks } from "@/lib/artworks/queries";
 import { localise, slugFor } from "@/lib/content/localise";
@@ -124,7 +125,7 @@ export default async function PlacePage({ params }: Props) {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }}
       />
 
       <div className="container-page py-16">

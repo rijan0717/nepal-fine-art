@@ -139,6 +139,57 @@ from the one gate a machine cannot hold.
 
 ---
 
+## Done on 24/12/2026
+
+A security pass before hosting. Four real defects, all pre-existing, all
+fixed; the rest of the review found the application in good order.
+
+- **Stored XSS through the JSON-LD blocks.** `JSON.stringify` escapes
+  nothing an HTML parser reads, so a `</script>` in an artwork's story,
+  a glossary entry or a place description closed the block and everything
+  after it was markup — and the CSP carries `'unsafe-inline'` precisely
+  so these blocks can render, so it would have run. The path starts at an
+  anonymous form: anyone may submit a Nepali translation suggestion, and a
+  TRANSLATOR accepting one writes it straight into `storyNe`. `jsonLdScript`
+  now escapes `<`, `>`, `&`, U+2028 and U+2029 as JSON unicode escapes,
+  which leaves the parsed value byte-identical for a crawler. Five render
+  sites, five tests.
+- **Open redirect in Google sign-in.** `?next=` accepted anything starting
+  with one slash and not two. The URL parser treats a backslash as a
+  slash, so `/\evil.example` passed and resolved to `https://evil.example`.
+  It now takes a key from the same allowlist the email sign-in has always
+  used, which is locale-correct as a bonus. Nothing in the UI ever passed
+  `next` here, so the parameter was attacker surface only.
+- **Sign-in and registration were not rate limited.** `RULES.login` was
+  written when the limiter was and never called, so password guessing
+  against `loginAction` was unbounded. Now limited per IP *and* per email
+  address — the per-address rule is the one that matters, since a password
+  list spread over a botnet never trips a per-IP counter. Registration is
+  limited too. Both allowances are loose on the IP side on purpose: much of
+  this audience shares a carrier NAT.
+- **Anyone could reserve the whole catalogue.** `beginCheckoutAction` is a
+  server action with no session and no limit, and it takes originals off
+  the market for fifteen minutes. A loop with invented cart ids would have
+  shown every piece as RESERVED indefinitely. What is now counted is each
+  NEW original an address holds, not each call — counting calls would not
+  have helped, since one call holds twenty pieces.
+
+Also: `npm audit fix` for the `domutils` advisories, which reach the app
+through `sanitize-html`'s parser. Typecheck, lint, 218 unit tests, 12
+integration tests and a production build all pass.
+
+Two things noted and NOT changed:
+
+1. `prisma` pulls vulnerable `effect` and `mysql2`. Both are CLI-only —
+   nothing at runtime touches MySQL — and the fix is `prisma@8`, a major
+   upgrade that is not a thing to do the night before hosting.
+2. The per-address sign-in limit means someone who knows an email can keep
+   that account locked out for fifteen minutes at a time. That is the
+   accepted trade for stopping credential stuffing, and it is worth
+   revisiting if it is ever used against the gallery.
+
+---
+
 ## Still to build
 
 ### 1. Scrollytelling exhibition — 3 days

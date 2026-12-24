@@ -123,10 +123,42 @@ export const RULES = {
   publicForm: { name: "public-form", limit: 5, windowSeconds: 60 },
   /** Password reset requests, per IP. Deliberately tighter. */
   passwordReset: { name: "password-reset", limit: 5, windowSeconds: 900 },
-  /** Sign-in attempts, per IP. */
+  /**
+   * Sign-in attempts, per IP.
+   *
+   * Loose on purpose. Much of this audience reaches the site through a
+   * mobile carrier's NAT, so one address can legitimately be a whole
+   * town — a tight per-IP limit here locks out real buyers long before it
+   * inconveniences anyone guessing passwords. `loginPerAccount` is the
+   * rule that does the actual protecting.
+   */
   login: { name: "login", limit: 10, windowSeconds: 300 },
+  /**
+   * Sign-in attempts against ONE address, from anywhere.
+   *
+   * The limit that matters: a password list spread across a botnet never
+   * trips a per-IP counter, and this is the only thing standing between
+   * that and an unlimited number of guesses. Tighter than the per-IP rule
+   * because a genuine person signing into their own account does not need
+   * ten attempts in five minutes.
+   */
+  loginPerAccount: { name: "login-account", limit: 6, windowSeconds: 900 },
+  /**
+   * New accounts, per IP. Shares the carrier-NAT caveat above, so it is
+   * sized to stop a script rather than a street.
+   */
+  signUp: { name: "sign-up", limit: 10, windowSeconds: 900 },
   /** Placing an order. Generous, since a genuine buyer may retry. */
   checkout: { name: "checkout", limit: 10, windowSeconds: 600 },
+  /**
+   * Taking an original off the market for fifteen minutes.
+   *
+   * Sized to the hold window rather than to comfort: an address that has
+   * reserved fifteen one-of-a-kind paintings in a quarter of an hour is
+   * not shopping. A real buyer reaches checkout with a handful of pieces
+   * and may retry once or twice.
+   */
+  reserve: { name: "reserve", limit: 15, windowSeconds: 900 },
   /** Guest order lookups — the one place an order number can be guessed at. */
   orderLookup: { name: "order-lookup", limit: 8, windowSeconds: 600 },
 } as const satisfies Record<string, RateLimitRule>;

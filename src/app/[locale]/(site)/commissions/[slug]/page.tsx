@@ -5,6 +5,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { routing, type Locale } from "@/i18n/routing";
 import { localePath } from "@/lib/seo/urls";
+import { jsonLdScript } from "@/lib/seo/structured-data";
 import { getCommissionWorkBySlug } from "@/lib/commissions/queries";
 import { formatDimensions, localise, slugFor } from "@/lib/content/localise";
 import { ProtectedImage } from "@/components/gallery/protected-image";
@@ -116,7 +117,7 @@ export default async function CommissionPage({ params }: Props) {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }}
       />
 
       <div className="container-page py-16">
